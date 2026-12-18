@@ -1,6 +1,7 @@
 // Check the JavaScript fitter against Homer's native helper. Generates and
-// fits presets with catalog.generate + fitting.finish, sends every fitter
-// query to the native binary and compares the outputs exactly.
+// fits presets with catalog.generate + fitting.finish (Plant2 presets with
+// compose.generate, which mounts Flora organs on woody hosts), sends every
+// fitter query to the native binary and compares the outputs exactly.
 //   node tests/fit_check.mjs <mesh-fit binary> id1,id2,...
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
@@ -9,6 +10,7 @@ import { join } from 'node:path';
 import * as batch from '../src/flora/mesh_batch.js';
 import * as catalog from '../src/flora/catalog.js';
 import * as fitting from '../src/flora/fitting.js';
+import * as compose from '../src/compose.js';
 
 const [binary, list] = process.argv.slice(2);
 const dir = mkdtempSync(join(tmpdir(), 'polyflora-fit-'));
@@ -52,7 +54,10 @@ batch.observe((args, streams, result) => {
 for (const id of list.split(',')) {
   const before = queries, failed = failures, t0 = performance.now();
   let status = 'ok';
-  try { fitting.finish(catalog.generate({ id })); } catch (e) { status = `ERROR ${e.message}`; }
+  try {
+    if (catalog.entry(id)?.owner === 'homer_plant2') compose.generate(compose.recipe(id));
+    else fitting.finish(catalog.generate({ id }));
+  } catch (e) { status = `ERROR ${e.message}`; }
   const ms = performance.now() - t0;
   fitMs += ms;
   console.log(`${id}: ${queries - before} queries, ${failures - failed} mismatched, ${(ms / 1000).toFixed(1)} s ${status}`);

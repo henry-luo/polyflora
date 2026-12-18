@@ -7,6 +7,9 @@ import * as fitting from './flora/fitting.js';
 import * as surfaces from './flora/surfaces.js';
 import * as whole from './flora/whole.js';
 import * as meadow from './flora/meadow.js';
+import * as garden from './flora/garden.js';
+import * as templates from './flora/templates.js';
+import * as mount from './flora/mount.js';
 import * as trees from './plant2/catalog.js';
 import * as specimen from './plant2/specimen.js';
 import { raise, error } from './lambda/core.js';
@@ -18,16 +21,17 @@ export function recipe(id, settings = {}, standalone = null) {
   return { version: 2, generator: 'flora', ...(standalone == null ? {} : { standalone }), plant: { ...settings, id } };
 }
 export function hosted(req, host) {
-  raise(error('Flora organs on woody Plant2 hosts are not ported yet'));
+  const b = templates.binding(req, trees.entry(host.id));
+  // Both Prunus and Malus use the five-petal spray builder. Cones only
+  // share the variation controls, their anatomy comes from the host profile.
+  const sp = catalog.entry(['apple', 'douglas-cone'].includes(b.flora) ? 'cherry' : b.flora);
+  const settings = garden.settings(sp, req.plant);
+  const mounted = mount.fit(host, b, req, sp, settings);
+  return { ...mounted, version: 2, generator: 'flora', id: b.flora, request: req, hostSettings: host.settings,
+    settings: { ...settings, id: b.flora }, binding: b.id, diameter: mounted.heads[0].diameter };
 }
-// Plant2 routes are ported one at a time. Until a preset's route is
-// ported it keeps growing as a standalone Flora specimen.
-// The woody hosts already grow (tests/harness/host.mjs), but their Flora
-// organs wait for compose.hosted.
-const PORTED = ['sunflower', 'queen-annes-lace', 'leatherleaf-fern', 'pampas-grass', 'bunny-tail', 'banks-rose'];
 export function prepare(input_recipe) {
-  const grown = whole.request(input_recipe);
-  const req = grown.host != null && grown !== input_recipe && !PORTED.includes(grown.plant.id) ? { ...input_recipe, standalone: true } : grown;
+  const req = whole.request(input_recipe);
   if (req.version !== 2 || req.generator !== 'flora' || req.plant?.id == null) raise(error('Expected a Flora v2 recipe'));
   if (req.host == null) {
     if (req.binding != null) raise(error('Missing Plant2 host'));

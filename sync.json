@@ -22,6 +22,7 @@
   "home_flora/arid_thicket.ls": "2592bc27f47c083066194d9fa68b7f9cdfde33b519102952efa762ab7d3ae65e",
   "home_flora/bloom.ls": "e6d7dcf80961840d06bb15f42e54ea251a6c76dc9a8f8c98876fa02a37e29b1f",
   "home_flora/bougainvillea.ls": "fd43097be7fa49955621fcc55afaca34fca6f4dc2228ea2750b0f2a4b3de066c",
+  "home_flora/branch_flowers.ls": "fd330f9968f6145e41b194be49333ae87d57130755e2c058983dd01edd28fb2e",
   "home_flora/brush_bloom.ls": "272b62c5a50e6a7875e0311f1251f661691a8af819caa77f45f84243f1a1b373",
   "home_flora/buds.ls": "1f77f49cb98fff17d3857424556d62f421163acf213e7844966946b76945088d",
   "home_flora/cactus.ls": "e6d5e9defc9b1bab6c37a6a28829b344e71542c0d3619e8430d48ed341a4f828",
@@ -54,6 +55,7 @@
   "home_flora/meadow.ls": "3620221e13a3c15a8db3fcdd5098221bfb9009fced9cbae531500bc789b2d532",
   "home_flora/mesh_batch.ls": "b32cba8c18243d0aa040f4a0521c72bfbe2e5a52acc1042d4d38423aab072d3a",
   "home_flora/motion.ls": "6d4554a3ce0c333cea02cc6d2c8d5e36901b20775b1a73db815131f6a5d22af7",
+  "home_flora/mount.ls": "30182cf04f24bdb6b6730c9685b0de5a54fd0f3a9b178e0dd28fde62ec047dc3",
   "home_flora/organ_surface.ls": "4db320cdfe928e95bf0380940c7591c777fdd510f4fbce5a058354a212deeaf2",
   "home_flora/outcrops.ls": "b6f96e3c48a0c2cedc542d18e3db684f4e6a1ae96de2d1f791f5aa66f28837cd",
   "home_flora/pachypodium.ls": "4f846a6f2ca1f620fd9735408e68a1110891e78e8d8cc79806072e9b67562fff",
@@ -64,6 +66,7 @@
   "home_flora/racemes.ls": "3569da382489f729e8c2e74f25c821c7bc8dc5d6f9d72926708cdb7047b18393",
   "home_flora/sage.ls": "48736380fede8ce724c2537aa08758b9797ee82f28192c20b47bf73180148937",
   "home_flora/shrub_organs.ls": "2afc015280cd284667d1521fd3ebe14533821fdf9673e2f3c8042aa741d4072e",
+  "home_flora/shrub_sites.ls": "62d6e0b730d1e3909a9fc7d5a7ee7abc7e342e5f431c29c8451bef0a302ffc90",
   "home_flora/special.ls": "4341bef3222177c688c2d98372947eac64ee450891429916a2b2fa640417527f",
   "home_flora/sprays.ls": "40c5b77e8b425e4bd9fe89b18f152673f4a666ba068814883dd8c08685d6f6f4",
   "home_flora/stages.ls": "31ce097809272f9c0d9623ed2d62b8965849b83d1497b8459868a87475133aa3",
@@ -72,6 +75,7 @@
   "home_flora/succulent_leaf.ls": "fde65f0015d3ec3272413d836087fda710db83ab83b7fc93f669b7ed3cfd86ad",
   "home_flora/succulents.ls": "8f150fcfbaae90b4071d9b6cdacbff74728859b7e469607dfd4b83d96b48ef9d",
   "home_flora/surfaces.ls": "17c95a2d3c839ce3f56dbda0f61f6b5405ef1dcc5ca5e8969ae57c2820e17073",
+  "home_flora/templates.ls": "89c42fb87db8235f1f13af3be96a8da1462302e4836c361d7bc7810537ea6683",
   "home_flora/tools/leaf_fit.hpp": "0fd002d15751081051a26075bb0dbdd752464ac5e28a3639d64c738309452a31",
   "home_flora/tools/mesh_buffers.hpp": "39e5eaa71d8eeccdd9c01b45c64a5122f97cf9065945a51644cc4c0da9189d1e",
   "home_flora/tools/mesh_fit.cpp": "23643fcf71c14ff6344f614fdd74dd2b0582a5d4c4c209b05487fe38efe00965",
@@ -80,6 +84,7 @@
   "home_flora/tropical.ls": "b03b01a2e221082f96ec981c02898056490089b3a730ca38dafb681f02c6b3d3",
   "home_flora/variation.ls": "a917212f75fa8537a4b63947440f8c181761dc9cba5e3283bd393efa3c5a3313",
   "home_flora/whole.ls": "6c930494cd692f9532203ed13b93b9c91c1b8ec0ecd5a02119890d8c8dd941d0",
+  "plant2/attachments.ls": "e6ff41d013178db5aa6ee26a587eaf9c794be5f3ffaeb1049c0f2b7f98f32114",
   "plant2/autumn.ls": "792ffc3020d89a0ba23868813bd4038ebbf9d9cea38903795ab6e1fe1f430a18",
   "plant2/axes.ls": "21544fe6e1ad8dc948966dda041a8f9eeca04c9fd440b536f5801e8e1a886e10",
   "plant2/bark.ls": "b312f8bd47ff05d9d5a95445bdc1ac17e3790ea79d357373f8831fd3dd9075f0",
@@ -259,6 +264,21 @@
     "plant2/broadleaf.ls",
     "plant2/wood.ls",
     "plant2/catalog.ls"
+   ],
+   "uncommitted": []
+  },
+  {
+   "date": "2026-12-18",
+   "commit": "2100a0e01c1192da8b7998137ad04c8a2bf3d09f",
+   "dirty": false,
+   "note": "Mounting route: compose.hosted (templates.binding, garden.settings, mount.fit with shrub_sites and plant2/attachments). All 26 Plant2-hosted presets checked end to end against Homer 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh hosted, 19,741,732 numbers, worst relative error 2.20e-10; tests/fit_check.mjs ATTACHED queries identical for fuchsia, cherry, king-protea, golden-chain and almond. src/flora/fitting.js got a null-mesh fix but stays unmarked: Homer's fitting.ls has since added patch_fit's merged() path.",
+   "modules": [
+    "home_flora/templates.ls",
+    "home_flora/mount.ls",
+    "home_flora/shrub_sites.ls",
+    "home_flora/branch_flowers.ls",
+    "plant2/attachments.ls",
+    "home_flora/compose.ls"
    ],
    "uncommitted": []
   }

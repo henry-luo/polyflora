@@ -1,6 +1,7 @@
 // Compare two JSON documents numerically. Usage:
 //   node tests/compare.mjs expected.json actual.json [tolerance]
-// Reports the first structural mismatches and the largest numeric error.
+// Reports the first structural mismatches and the largest numeric error,
+// and one line per specimen when both documents are lists of {id, ...}.
 import { readFileSync } from 'node:fs';
 import { expand } from './png.mjs';
 
@@ -42,6 +43,12 @@ export function compare(a, b, tol = 1e-6) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [, , fa, fb, t] = process.argv;
   const r = compare(expand(JSON.parse(readFileSync(fa, 'utf8'))), expand(JSON.parse(readFileSync(fb, 'utf8'))), t ? Number(t) : 1e-6);
+  const ea = expand(JSON.parse(readFileSync(fa, 'utf8'))), eb = expand(JSON.parse(readFileSync(fb, 'utf8')));
+  if (Array.isArray(ea) && Array.isArray(eb) && ea.length > 1 && ea.every((x) => x?.id != null))
+    ea.forEach((x, i) => {
+      const q = compare(x, eb[i], t ? Number(t) : 1e-6);
+      console.log(`  ${x.id}: numbers ${q.count}, worst ${q.worst.toExponential(2)}${q.issues.length ? `, ${q.issues.length} issues` : ''}`);
+    });
   console.log(`numbers ${r.count}, worst relative error ${r.worst.toExponential(2)} at ${r.where}`);
   for (const i of r.issues.slice(0, 20)) console.log('  ' + i);
   process.exit(r.issues.length ? 1 : 0);

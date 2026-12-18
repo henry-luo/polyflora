@@ -51,7 +51,8 @@ function turn(m, v) {
 }
 const geometry = (mesh) => [Math.trunc(mesh.positions.length / 3), mesh.positions, Math.trunc(mesh.indices.length / 3), mesh.indices];
 function request(part) {
-  const mesh = part.mesh;
+  // A mounted batch has no mesh of its own: Lambda reads null fields as null.
+  const mesh = part.mesh ?? {};
   // A zero vertex count in the mounted protocol introduces instanced
   // buffers. Avoid formatting every copy of a floret as decimal text.
   return [...(part.assembly == null ? geometry(mesh)

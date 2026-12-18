@@ -5,12 +5,16 @@ import * as flesh from './arid_leaf.js';
 import * as b from '../botany/brush.js';
 import * as flora from './outcrops.js';
 import * as flower from './brush_bloom.js';
+import * as relief from './spine_relief.js';
 import { add, mul, max, range, idiv } from '../lambda/core.js';
 
 export const FORMS = ['milii', 'leuconeura', 'lophogona', 'geroldii'];
 function euphorbia(p, i, count) {
   const a = p.phase + i * m.TURN;
-  const path = (t) => m.radial(a, (i / count) * (p.spiny ? 0.558 : p.bare ? 0.577 : 0.423) * t + 0.038 * Math.sin(t * 5.64),
+  // A uniform radial increment packs the first few flower clusters
+  // into the centre. Give each spiny shoot an equal share of the crown.
+  const rank = p.spiny ? Math.sqrt(i / count) : i / count;
+  const path = (t) => m.radial(a, rank * (p.spiny ? 0.558 : p.bare ? 0.577 : 0.423) * t + 0.038 * Math.sin(t * 5.64),
     t * (0.826 - (0.29 * i) / count + 0.061 * Math.sin(i * 11)));
   const r = p.jewel ? 0.053 : p.pink ? 0.031 : p.spiny ? 0.021 : 0.013;
   const main = b.sweep(p, path, (t) => r * (1 - 0.61 * t ** 11), p.wood, {
@@ -47,7 +51,8 @@ function euphorbia(p, i, count) {
         crests.push(b.stem(p, at, add(add(at, mul(d, 0.019)), mul(m.UP, 0.007)), 0.007, 0.0004, m.linear('#d1b288'), { cols: 4, closeOnly: true }));
       }
   const flowers = p.jewel || !p.flowering ? [] : range(0, heads - 1).flatMap((j) => flora.euphorbia(p, k + 2 * n + 2 * j, path(0.972), a + m.TURN * j));
-  return [main, ...thorns, ...crests, ...leaves, ...flowers];
+  const skin = spine ? relief.shoot(main, 3, 'single', a, m.TURN, 0.0, 1 / 34, 32) : main;
+  return [skin, ...thorns, ...crests, ...leaves, ...flowers];
 }
 export function grow(settings) {
   const f = settings.m.form, jewel = f === 'leuconeura', pink = f === 'lophogona', spiny = f === 'milii';
@@ -72,8 +77,8 @@ function carpet(p, i) {
     return [b.stem(p, path[j], tip, 0.012, 0.008, tint),
       ...[-1, 1].map((sign, s) => {
         const axis = m.unit(m.radial(a + sign * 1.12, 1.0, 0.74 + 0.72 * b.draw(p, k + 2 + 3 * j + s)));
-        return b.bead(p, add(tip, mul(axis, 0.054)), p.w * 0.71, 0.073, tint, {
-          axis, cols: 7, rows: 6, minCols: 3,
+        return b.bead(p, add(tip, mul(axis, 0.072)), p.w * 0.71, 0.068, tint, {
+          axis, blade: true, cols: 7, rows: 6, minCols: 3,
           shape: (z) => 1 + 0.3 * z, fine: j % 2 === 0, closeOnly: j === 2 || j === 6,
         });
       })];

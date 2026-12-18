@@ -53,7 +53,7 @@ function layered(sp, k, opening) {
     : camellia ? { point: 0.42, flare: 0.61, fold: 0.14, curl: 0.18, frill: 0.025 }
     : { point: 0.47, flare: 0.84, fold: 0.075, curl: 0.11, notch: 0.028 };
   const petals = rows.flatMap((row, i) => {
-    const f = i / layers, color = p.mix(sp.tip, sp.base, f * (peony ? 0.32 : 0.61));
+    const f = i / layers, color = p.mix(sp.tip, sp.base, f * (V2 ? (peony ? 0.17 : 0.46) : peony ? 0.32 : 0.61));
     return p.tier('flower' + String(i), { ...profile, old: sp.old, tip: color, base: sp.base, phase: i * 2.4 }, rows, i, k + i * 11, sp.variation);
   });
   const middle = camellia || peony ? p.stamens(62, 10.0, 22.0, 2.0, p.GOLD, k)

@@ -55,6 +55,7 @@ function hole(i, d, age) {
   const radius = 0.34 + 0.092 * Math.cos(j * 3.42 + age + d);
   return age !== 2 && (i % 16 === 7 || i % 16 === 8) && j > 0 && j < 7 && (v > radius || (j < 6 && v > 0.076 && v < 0.25));
 }
+export const midrib = (sp, s, age) => sample(sp, s, age, 0.5, 0.0).p;
 export function sheet(sp, s, age) {
   const palm = sp.id === 'monstera';
   const rows = palm ? 128 : sp.id === 'dusty-miller' ? 142 : 38;

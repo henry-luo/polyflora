@@ -8,10 +8,12 @@
 // The bounding volume hierarchy reproduces libc++'s nth_element so that
 // leaf groupings, and hence near-contact decisions, match the native build.
 //
-// JavaScript-only speedups. Each keeps every answer identical to the C++;
+// Search speedups. Each keeps every answer identical to the C++;
 // tools/bench.mjs (model hashes) and tests/fit_check.mjs (native answers)
 // check that after any change here. When porting a mesh_fit.cpp change,
-// keep them in step with it:
+// keep them in step with it. Since Homer 9ee620d4 mesh_fit.cpp has the
+// last-hit search, the plane skips and the per-pair plane terms as well;
+// the others are JavaScript-only:
 // - crosses() takes triangles as offsets into Float64Arrays and runs the two
 //   plane axes on locals, so V8 never boxes doubles in the hot path.
 // - A trial fails on its first collision, so the fitter looks where the

@@ -1,10 +1,14 @@
 // Port of home_flora/racemes.ls. Long axes carry individual flowers on
 // short pedicels.
+import * as fruit from './fruit.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as p from './petals.js';
 import * as f from './foliage.js';
 import * as stages from './stages.js';
-import { add, mul, div, max, sum, idiv } from '../lambda/core.js';
+import { add, sub, mul, div, max, sum, idiv } from '../lambda/core.js';
+
+const unscaled = (m) => [...mul(m.slice(0, 12), 0.01), ...m.slice(12, 16)];
 
 // The oldest flowers are near the base. Adjacent axes reach anthesis
 // at different times, with a little scatter between neighbouring sites.
@@ -62,7 +66,7 @@ function spike(sp, s, axes) {
   const grape = sp.id === 'grape-hyacinth';
   const n = grape ? 49 : 32;
   const unitSize = grape ? 7.2 : 55.0;
-  const sites = [];
+  const raw = [];
   for (const ax of axes)
     for (let i = 0; i <= n - 1; i++) {
       const t = i / n;
@@ -72,17 +76,30 @@ function spike(sp, s, axes) {
       const pos = add(origin, g.radial(a, size * (grape ? 0.58 : 0.21), size * 0.092));
       const phase = maturity(s, ax, t, k);
       const tilt = grape ? 2.27 - 1.4 * t ** 4.0 : 1.89 + 0.34 * g.random(k + 8) - 1.56 * t ** 5.0;
-      sites.push({ origin, pos, phase, m: p.scaled(pos, a, -tilt - (phase === 'fading' ? 0.39 : 0.0), size * (phase === 'half' ? 0.82 : 1.0)) });
+      raw.push({
+        origin, pos, phase, yaw: a, pitch: tilt, size,
+        m: p.scaled(pos, a, -tilt - (phase === 'fading' ? 0.39 : 0.0), size * (phase === 'half' ? 0.82 : 1.0)),
+      });
     }
+  const sites = bloom.sites(s, raw).map((q, i) => {
+    const w = bloom.depth(s, q.phase);
+    if (w === 0) return q;
+    const pos = sub(q.pos, [0.0, 0.17 * q.size * w, 0.0]);
+    const pitch = p.mix(q.pitch, 2.71 + 0.33 * g.random(s.seed + i), w);
+    return { ...q, pos, m: p.scaled(pos, q.yaw, -pitch, q.size) };
+  });
   const stalks = sites.map((site) => {
     const m = site.m, axis = [m[4], m[5], m[6]];
-    return g.pedicel(site.origin, site.pos, div(axis, Math.sqrt(sum(mul(axis, axis)))), grape ? 0.34 : 1.78, p.GREEN, 6);
+    return g.pedicel(site.origin, site.pos, div(axis, Math.sqrt(sum(mul(axis, axis)))), grape ? 0.34 : 1.78, p.mix(p.GREEN, [0.46, 0.36, 0.131], bloom.season(s)), 6);
   });
   const parts = stages.NAMES.flatMap((phase) => {
     const mats = sites.filter((site) => site.phase === phase).map((site) => site.m);
-    return mats.length > 0 ? stages.tag(phase, bells(grape, stages.profile(sp, s, phase), mats)) : [];
+    return mats.length > 0 ? stages.tag(phase, bells(grape, stages.profile(sp, s, phase), mats), s) : [];
   });
-  return { focus: sites[idiv(n, 3)].pos, branches: stalks, groups: parts };
+  return {
+    focus: sites[idiv(n, 3)].pos, branches: stalks,
+    groups: [...parts, ...fruit.groups(s, sites.filter((q) => q.phase === 'fruit').map((q) => unscaled(q.m)))],
+  };
 }
 
 // Pouched outer petals share a short pink neck. Their narrow ends turn
@@ -122,7 +139,7 @@ function hearts(v, mats) {
 }
 function bleeding(sp, s, axes) {
   // The last 27 rings of the continuous stem form the leafless arch.
-  const sites = [];
+  const raw = [];
   for (const ax of axes)
     for (let j = 0; j <= 8; j++) {
       const k = ax.k + j, a = ax.fan;
@@ -132,19 +149,20 @@ function bleeding(sp, s, axes) {
       const dir = g.radial(yaw, Math.sin(swing), -Math.cos(swing));
       const pos = add(root, g.radial(a + 0.44 * Math.sin(j * 3.6), 3.0 + 3.0 * g.random(k + 2), -13.0 - 8 * g.random(k) + 0.71 * j));
       const scale = sp.diameter * 0.01 * s.size * (0.95 + 0.1 * g.random(k + 11) - 0.039 * j);
-      sites.push({
+      raw.push({
         phase, m: p.scaled(pos, yaw, swing, scale), pos,
         bract: g.pose(root, a, 0.24 - j * 0.093, 3.7, 10.1 - j * 0.61, 10.1 - j * 0.61),
         stem: g.pedicel(root, pos, dir, 0.69 - 0.029 * j, [0.62, 0.255, 0.254], 9, 0.08),
       });
     }
+  const sites = bloom.sites(s, raw);
   const parts = stages.NAMES.flatMap((phase) => {
     const mats = sites.filter((site) => site.phase === phase).map((site) => site.m);
-    return mats.length > 0 ? stages.tag(phase, hearts(stages.profile(sp, s, phase), mats)) : [];
+    return mats.length > 0 ? stages.tag(phase, hearts(stages.profile(sp, s, phase), mats), s) : [];
   });
   return {
     focus: sites[2].pos, branches: sites.map((site) => site.stem),
-    groups: [p.group('bract', p.blade({ base: [0.49, 0.26, 0.19], tip: [0.62, 0.39, 0.27], point: 0.83, curl: -0.24 }),
+    groups: [...fruit.groups(s, sites.filter((q) => q.phase === 'fruit').map((q) => unscaled(q.m))), p.group('bract', p.blade({ base: [0.49, 0.26, 0.19], tip: [0.62, 0.39, 0.27], point: 0.83, curl: -0.24 }),
       sites.map((site) => site.bract)), ...parts],
   };
 }

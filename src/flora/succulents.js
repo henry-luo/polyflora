@@ -5,6 +5,7 @@ import * as layout from './placement.js';
 import * as cactus from './cactus.js';
 import * as bloom from './succulent_bloom.js';
 import * as g from './geometry.js';
+import * as stages from './bloom_stage.js';
 import * as p from './petals.js';
 import * as leaf from './succulent_leaf.js';
 import * as ages from './leaf_stages.js';
@@ -124,7 +125,7 @@ export function settings(sp, options) {
     const val = options[key] == null ? defaults[key] : options[key];
     values[key] = Math.trunc(max(row[2], min(row[3], val)));
   }
-  return { id: sp.id, ...values };
+  return { id: sp.id, ...values, ...(values.opening == null ? {} : stages.setting(options)) };
 }
 export function live(sp, options) {
   const s = settings(sp, options);
@@ -142,5 +143,5 @@ export const legacy = (id) => DATA.find((item) => item.plant2 === id) ?? null;
 export function tree(sp, recipe) {
   const item = legacy(sp.id);
   if (item.units != null) return arid.geometry(item, recipe);
-  return bridge.geometry(organic.expand(generate(item, { seed: recipe.seed })), recipe);
+  return bridge.geometry(organic.expand(generate(item, { seed: recipe.seed, bloomStage: recipe.bloomStage })), recipe);
 }

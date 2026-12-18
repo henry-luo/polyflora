@@ -4,6 +4,7 @@
 import * as tr from '../lambda/scene/transform.js';
 import * as organic from './variation.js';
 import * as batch from './mesh_batch.js';
+import * as patches from './patch_fit.js';
 import * as desert from './succulents.js';
 import * as catalog from './catalog.js';
 import * as g from './geometry.js';
@@ -94,7 +95,24 @@ export function resolve(groups, options, result) {
   });
   return { parts: fitted, blocked: result.filter((n) => n < 0).length };
 }
+// Fit the heads first. Their poses are pinned to their stalk ends. Blades
+// can then turn away from both their neighbours and the fitted flowers.
+function merged(model) {
+  const body = model.groups[0];
+  const flowers = model.groups[1] ?? null;
+  const heads = flowers == null ? [] : patches.split(flowers, false);
+  const stems = patches.supports(body);
+  const joined = patches.mounted(body, heads, stems);
+  const fitted = fit(joined.heads, UNIFORM, joined.stems);
+  const bloom = flowers == null ? [] : [patches.rebuild(flowers, fitted.parts)];
+  const blades = patches.split(body, true);
+  const fixed = [...stems, ...bloom.map((q) => ({ ...q, joint: -1.0 }))];
+  const leaves = fit(blades, FAN, fixed, '', true);
+  const stem = patches.rebuild(body, leaves.parts);
+  return { ...model, groups: [stem, ...bloom], blocked: fitted.blocked + leaves.blocked };
+}
 export function finish(model, live = false) {
+  if (model.groups[0].mesh.parts != null) return merged(model);
   const s = model.settings;
   const groups = model.groups;
   const leaves = groups.filter((part) => part.kind.startsWith('leaf') || part.kind.startsWith('basal') || part.kind === 'broad');
@@ -105,7 +123,7 @@ export function finish(model, live = false) {
   const fruit = ['winterberry', 'pussy-willow', 'seeded-eucalyptus', 'hypericum'].includes(s.id);
   const flowers = [];
   groups.forEach((part, i) => {
-    if (!((part.kind.startsWith('flower') || (florist && part.kind === 'bud') || (fruit && part.kind.startsWith('fruit'))) &&
+    if (!(part.parentHead == null && (part.kind.startsWith('flower') || (florist && part.kind === 'bud') || part.kind.startsWith('fruit')) &&
       (!vine || part.kind.startsWith('flower-bract')))) return;
     flowers.push(vine ? { ...part, mesh: g.merge([part.mesh, groups[i + 1].mesh]) }
       : part.mesh.bladeRows != null || part.mesh.layerRows != null ? { ...part, flexGrid: true } : part);
@@ -126,7 +144,9 @@ export function finish(model, live = false) {
   // Joint tolerances are millimetres, independent of later trial scales.
   const joint = mounted ? 0.0 : fruit ? (sp.layout === 'winter' ? 0.0 : 2.1)
     : florist ? max(0.54, min(sp.diameter * s.size * 0.00081, sp.gauge * 1.78)) : 0.0;
-  const fitted = fit(flowers.map((part) => ({ ...part, joint })), options, supports);
+  // A new cohort can open several neighbouring bracts at once. Retry
+  // trapped flowers with the wider pivots while keeping the joint fixed.
+  const fitted = fit(flowers.map((part) => ({ ...part, joint })), options, supports, '', s.bloomStage != null);
   const blades = fit(foliage, trials, supports, live && leaves.length > 0 && flowers.length > 0 ? '.leaves' : '', true);
   const table = new Map([...blades.parts, ...fitted.parts].map((part) => [part.kind, part]));
   const out = groups.flatMap((part, i) => {

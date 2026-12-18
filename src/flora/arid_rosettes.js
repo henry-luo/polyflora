@@ -4,6 +4,7 @@
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';
 import * as flora from './brush_bloom.js';
+import * as relief from './spine_relief.js';
 import { add, sub, mul, max, min, range } from '../lambda/core.js';
 
 export const FORMS = ['agave', 'blueAgave', 'zebra', 'aeonium', 'sedum', 'pearls', 'lithops', 'thor'];
@@ -24,11 +25,11 @@ function pendant(p, acc, i) {
     const color = b.varied(p, k + 2 * j + 1, b.mix(p.base, p.accent, b.draw(p, k + 2 * j) * 0.44));
     if (pearl)
       return b.bead(p, add(path(j / (sites - 1)), mul(dir, w)), w * (0.91 + 0.11 * b.signed(p, k + j)), w * 1.05, color, {
-        axis: dir, cols: 10, rows: 7, minCols: 3, closeOnly: j % 3 === 1, fine: j === 0 && i % 2 === 1, shape: (z) => 1 - 0.37 * z ** 8,
+        axis: dir, blade: true, cols: 10, rows: 7, minCols: 3, closeOnly: j % 3 === 1, fine: j === 0 && i % 2 === 1, shape: (z) => 1 - 0.37 * z ** 8,
         paint: (t, x, c) => mul(c, 0.86 + 0.25 * t - 0.56 * max(0.0, Math.cos(x)) ** 22),
       });
-    return b.bead(p, add(path(j / n), mul(dir, w * 0.79)), w * 0.83, w * 1.57, color, {
-      axis: dir, cols: p.close ? 9 : 5, rows: p.close ? 6 : 4,
+    return b.bead(p, add(path(j / n), mul(dir, w * 1.42 + 0.004)), w * 0.83, w * 1.42, color, {
+      axis: dir, blade: true, cols: p.close ? 9 : 5, rows: p.close ? 6 : 4,
       shape: (z, a) => (1 - 0.29 * z) * (1 - 0.32 * z ** 4 + 0.062 * Math.cos(3 * a)),
       fine: j % 4 === 1, closeOnly: j % 14 === 5,
     });
@@ -57,7 +58,7 @@ function lithops(p, acc, i) {
       const ink = max(0.0, mark - 0.14) * max(0.0, 1.0 - r ** 7);
       const window = mul(mul(b.mix(c, [0.19, 0.093, 0.044], 0.56 - 0.34 * mark), 1 - 0.92 * ink), r > 0.83 ? 1.53 : 0.84);
       return [pos, b.mix(mul(c, 0.53 + 0.52 * z), window, min(1.0, cap * 5))];
-    }, { wrap: true, minRows: 6, minCols: 8 });
+    }, { wrap: true, blade: true, minRows: 6, minCols: 8 });
   });
   const flower = i === 0 ? flora.bloom(p, k + 3, add(pt, mul(m.UP, h - 0.013)), 0.337, p.accent, 24, 2, 0.15, { point: 0.39 }) : { k: k + 3, parts: [] };
   return { k: flower.k, parts: [...acc.parts, ...halves, ...flower.parts] };
@@ -91,7 +92,7 @@ function arm(p, k, at, a, h, reach, w, forks) {
     const pt = add(path(0.81 + 0.034 * j), m.radial(j * m.TURN, w * 0.81));
     return b.bead(p, pt, w * 0.38, w * 0.42, m.linear('#b9343d'), { rows: 4, cols: 5, closeOnly: true });
   });
-  return [stem, cap, ...spines, ...buds, ...children];
+  return [relief.shoot(stem, 1, 'pair', a + b.TAU / 5, b.TAU / 5, 1 / n, 1 / n, n - 1), cap, ...spines, ...buds, ...children];
 }
 function thorn(p, i) {
   const k = 1 + i * 21 + Math.trunc(i / 2) * 7;
@@ -107,9 +108,12 @@ function leaf(p, k, at, s, i, j) {
   const h = l * ((p.wide ? -0.17 : zebra ? 0.43 : p.tequila ? 0.175 : 0.09) + (p.wide ? 0.87 * t * t : 1.23 * t) + 0.055 * b.signed(p, k + 1)), r = l * (1 - t * 0.87);
   const c = b.varied(p, k + 2, p.base);
   const dir = m.radial(a), side = m.radial(a + Math.PI / 2);
-  const mid = (u) => add(add(at, mul(dir, r * (u + 0.06 * Math.sin(u * Math.PI)))),
+  const mid = (u) => add(add(sub(at, mul(m.UP, p.wide ? (1 - t) * 0.024 : 0.0)), mul(dir, r * (u + 0.06 * Math.sin(u * Math.PI)))),
     mul(m.UP, h * u + (p.sword ? (p.tequila ? 0.063 : 0.22) * (1 - t) + 0.047 * Math.sin(i * 7) : -0.066) * l * Math.sin(Math.PI * u)));
-  const width = (u) => s * p.m.width * (0.012 + (zebra ? (1 - u) ** 0.71 * (1.09 + 0.46 * Math.sin(Math.PI * u))
+  // A rosette shares a crown, not a full blade cross-section. Ease
+  // out of the insertion before opening the fleshy margins.
+  const neck = (u) => min(1.0, 0.026 + u * (zebra ? 1.42 : p.wide ? 1.86 : 2.62));
+  const width = (u) => s * p.m.width * neck(u) * (0.012 + (zebra ? (1 - u) ** 0.71 * (1.09 + 0.46 * Math.sin(Math.PI * u))
     : p.wide ? Math.sin(Math.PI * u) ** 0.38 * (0.49 + u) * 1.61
     : (0.7 + 0.48 * Math.sin(u * Math.PI)) * (1 - u) ** 0.52));
   const blade = b.patch(zebra && p.close ? 48 : p.close ? 16 : 10, p.close ? 12 : 8, 2, (x, u, jj, ii) => {
@@ -137,7 +141,7 @@ function leaf(p, k, at, s, i, j) {
           { rows: 3, cols: 4, fine: true, closeOnly: z % 3 !== 0 }));
       }
   const point = p.sword ? [b.stem(p, mid(0.975), add(mid(1.0), mul(sub(mid(1.0), mid(0.94)), 0.72)), 0.007, 0.0002, p.horn, { cols: 5, fine: true })] : [];
-  return [blade, ...teeth, ...point];
+  return [{ ...blade, blade: true, carry: teeth.length + point.length }, ...teeth, ...point];
 }
 function rosette(p, j) {
   const aeonium = p.m.form === 'aeonium';

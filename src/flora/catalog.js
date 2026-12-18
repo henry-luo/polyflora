@@ -39,6 +39,7 @@ const ALIASES = { 'vegetation-allium': 'allium', 'vegetation-daisy': 'daisy', 'v
 export function entry(id) {
   const key = Number.isInteger(id) ? id : ALIASES[id] ?? id;
   return LIBRARY.find((item) => item.id === key || item.latin === key ||
+    (item.collection === 'fungi' && (item.title === key || (item.treegen != null && item.treegen === key))) ||
     (item.plant2 != null && (item.plant2 === key || item.alias === key || item.title === key)) || (item.source != null && item.source === key));
 }
 function draft(sp, options) {

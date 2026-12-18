@@ -25,5 +25,5 @@ export function blade(p, k, at, angle, size, rise, width, c, opts) {
       const q = pts[start + u], lower = i > w && i < 2 * w;
       rings.push([add(q.p, mul(n, thick * y * (lower ? -1.42 : 0.58))), lower && p.copper ? b.mix(q.c, [0.49, 0.46, 0.38], 0.76) : mul(q.c, lower ? 0.81 : 1.0)]);
     }
-  return b.grid(h, 2 * w, 2, rings, { wrap: true, minRows: opts.minRows ?? 3, minCols: max(4, opts.minCols ?? 4) });
+  return b.grid(h, 2 * w, 2, rings, { wrap: true, blade: true, minRows: opts.minRows ?? 3, minCols: max(4, opts.minCols ?? 4) });
 }

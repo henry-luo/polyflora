@@ -1,4 +1,5 @@
 // Port of home_flora/foliage.ls. Garden leaves, shoots and stems.
+import * as bloom from './bloom_stage.js';
 import * as growth from '../plant2/clonal_growth.js';
 import * as owners from '../botany/ownership.js';
 import * as contact from './contact.js';
@@ -50,7 +51,7 @@ function sample(sp, s, stage, t, v, phase) {
   const grain = Math.sin(39.0 * t + phase) * Math.cos(17.0 * v + t * 5.0);
   const vein = narrow ? 0.0 : (0.5 + 0.5 * rib) ** 6.0;
   const relief = narrow ? 0.004 * d : 0.071 * d - 0.09 * d * d - 0.012 * vein + 0.009 * grain;
-  const green = sp.id === 'lisianthus' ? [0.35, 0.53, 0.45]
+  const green = sp.collection === 'wildflowers' ? sp.green : sp.id === 'lisianthus' ? [0.35, 0.53, 0.45]
     : sp.layout === 'orchid' || sp.id === 'anthurium' ? [0.14, 0.37, 0.19]
     : ['king-protea', 'banksia', 'pincushion-protea'].includes(sp.id) ? [0.29, 0.44, 0.29]
     : divided ? [0.245, 0.47, 0.33] : lily ? [0.176, 0.417, 0.18]
@@ -93,17 +94,19 @@ function pad(sp, s, stage, u, v) {
   const pos = g.radial(a, r * sp.width, y * sp.width);
   return ages.point(s, stage, u, 0.0, sp.width, sp.blade, pos, shade);
 }
-function sheet(sp, s, i) {
-  const cols = sp.outline === 'paddle' ? 32 : sp.width < 18 ? 6 : 22;
+export function sheet(sp, s, i) {
+  const herb = sp.collection === 'wildflowers' && sp.count >= 4;
+  const rows = herb ? 36 : 68;
+  const cols = sp.outline === 'paddle' ? 32 : sp.width < 18 ? 6 : herb ? 12 : 22;
   const points = [];
   if (['floating', 'shield'].includes(sp.outline)) {
     for (let u = 0; u <= 24; u++) for (let v = 0; v <= 86; v++) points.push(pad(sp, s, i, u / 24.0, v / 86.0));
     return g.grid(24, 86, false, points);
   }
-  for (let r = 0; r <= 68; r++) for (let c = 0; c <= cols; c++) points.push(sample(sp, s, i, r / 68.0, (2.0 * c) / cols - 1.0, 1.5 + i * 3.7));
-  return g.grid(68, cols, false, points);
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) points.push(sample(sp, s, i, r / rows, (2.0 * c) / cols - 1.0, 1.5 + i * 3.7));
+  return g.grid(rows, cols, false, points);
 }
-export function axis(sp, s, i) {
+export function axis(sp, s, i, phase = null) {
   const k = s.seed * 101 + i * 79;
   const a = sp.layout === 'orchid' ? (i % 2 === 0 ? -1.18 : 1.24) + 0.64 * Math.sin(i * 3.51)
     : sp.id === 'orchid' ? (i % 2 === 0 ? -1.35 : 1.36) + 0.8 * (g.random(k) - 0.5) + i * 0.31
@@ -115,12 +118,12 @@ export function axis(sp, s, i) {
   const radial = s.spread * (sp.id === 'lily-raceme' && i === 0 && s.stems > 1 ? 0.67 : i === 0 && sp.id !== 'orchid' ? 0.075 : 0.77 + 0.34 * g.random(k + 2));
   const r = i === 0 || sp.form === 'spray' || (sp.layout != null && sp.layout !== 'solo') ? radial : layout.reach(radial, sp.diameter * s.size * 0.009);
   return {
-    a, h, r, k, id: sp.id,
+    a, h, r, k, id: sp.id, dry: bloom.season(s),
     cut: sp.form === 'florist' && s.preparation !== 0,
     spray: sp.layout === 'orchid' ? (sp.id === 'oncidium' ? 0.4 : 0.24) : null,
     fan: (i === 0 ? 1.38 : Math.sin(a) > 0 ? 1.68 : -1.36) + 0.32 * Math.sin(2.7 * i) + 0.19 * (g.random(k + 6) - 0.5),
     archLength: (0.68 + 0.08 * g.random(k + 7)) * s.height,
-    hook: ['iceland-poppy', 'blue-poppy'].includes(sp.id) && stages.stage(s.seed, i, s.stems) === 'bud',
+    hook: ['iceland-poppy', 'blue-poppy'].includes(sp.id) && (phase || stages.stage(s.seed, i, s.stems)) === 'bud',
     tree: sp.layout === 'wood' || ['angel-trumpet', 'golden-chain', 'wisteria', 'frangipani', 'southern-magnolia', 'lilac'].includes(sp.id),
     base: s.height * 0.31,
   };
@@ -162,16 +165,28 @@ function terminal(ax, t0, pos, dir, length = 0.0, gauge = null) {
   const base = shoot(ax, t0);
   const incoming = sub(base, shoot(ax, t0 - 0.002));
   const tangent = div(incoming, Math.sqrt(norm2(incoming)));
-  const reach = Math.sqrt(sum(pow(sub(pos, base), 2)));
+  const curve = g.terminal_curve(base, tangent, pos, dir);
   const run = Math.sqrt(sum(pow(sub(shoot(ax, 1.0), base), 2)));
   const steps = sum(mul(tangent, dir)) < (gauge == null ? 0.75 : 0.1) ? 36 : 20;
   const node = round((steps * run) / (run + length)) / steps;
   const tip = {
     t0, base, node, pos, axis: dir, r: gauge, steps,
-    first: add(base, mul(tangent, 0.4 * reach)), last: sub(pos, mul(dir, 0.36 * reach)),
+    first: curve.first, last: curve.last,
     over: gauge == null ? 0.0 : min(0.065 * length, 0.83 * gauge),
   };
   return { ...ax, tip };
+}
+// Drooping starts below the flower. Integrate an arc of the free
+// stem's length to find its endpoint, then use the same tangent and
+// start ring in direct() so the flower stays seated on the curved neck.
+export const neck_start = (wilt) => 0.87 - 0.093 * wilt;
+export function neck(ax, yaw, pitch, wilt) {
+  const t0 = neck_start(wilt);
+  const tip = shoot(ax, 1.0);
+  const base = shoot(ax, t0);
+  const run = Math.sqrt(sum(pow(sub(tip, base), 2)));
+  const end = add(base, g.radial(yaw, run * (1 - Math.cos(pitch)) / pitch, run * Math.sin(pitch) / pitch));
+  return p.mix(tip, end, wilt);
 }
 export function direct(ax, m, t0 = 0.87) {
   const dir = m.slice(4, 7);
@@ -194,36 +209,26 @@ export function pedicels(axes, sites, color) {
     const t0 = max(sites[k - 1].node, 1.0 - min(0.12, (0.85 * length) / ax.h));
     return terminal(ax, t0, q.pos, q.dir, length, q.gauge);
   });
+  const wilt = axes[0].dry || 0.0;
+  const pigment = p.mix(color, [0.54, 0.40, 0.142], wilt);
   const branches = [];
   sites.forEach((q, i) => {
-    if (!single || i % n !== n - 1) branches.push(g.pedicel(q.root, q.pos, q.dir, q.gauge, color, q.steps, q.arch));
+    if (!single || i % n !== n - 1) branches.push(g.pedicel(q.root, q.pos, q.dir, q.gauge, pigment, q.steps, q.arch));
   });
   const bracts = sites[0].bract == null ? [] : [p.lily_bracts(sites.map((q, i) =>
-    (single && i % n === n - 1 ? { ...q, bract: contact.moved(q.bract, at(stems[idiv(i, n)], 1.0)) } : q)))];
+    (single && i % n === n - 1 ? { ...q, bract: contact.moved(q.bract, at(stems[idiv(i, n)], 1.0)) } : q)), wilt)];
   return { axes: stems, branches, bracts };
-}
-// A thick spike can be wider than its last bend. Limit the tube to the
-// local radius of curvature so the inside rings don't turn back on themselves.
-function bend_radius(points) {
-  const legs = [];
-  for (let i = 1; i <= points.length - 1; i++) {
-    const v = sub(points[i], points[i - 1]), d = Math.sqrt(norm2(v));
-    legs.push({ dir: div(v, d), length: d });
-  }
-  const out = [];
-  for (let i = 1; i <= legs.length - 1; i++) {
-    const a = legs[i - 1], b = legs[i];
-    out.push(min(a.length, b.length) / Math.sqrt(sum(pow(sub(b.dir, a.dir), 2)) + 1e-12));
-  }
-  return 0.8 * min(out);
 }
 export function stem(sp, ax) {
   const bark = ['peony', 'camellia', 'hibiscus', 'hydrangea'].includes(sp.id);
   const heart = sp.id === 'bleeding-heart';
   const steps = heart ? 75 : ['daffodil', 'snowdrop', 'blue-poppy', 'iceland-poppy'].includes(sp.id) ? 76 : ax.tree || sp.id === 'cherry' || sp.id === 'orchid' ? 44 : 28;
   const color = ax.tree || sp.id === 'cherry' ? [0.34, 0.19, 0.13] : bark ? [0.34, 0.33, 0.133] : [0.331, 0.483, 0.165];
-  const base = heart ? [0.38, 0.48, 0.29] : mul(color, 0.81);
-  const pigment = heart ? [0.61, 0.325, 0.254] : ax.tree || sp.id === 'cherry' ? [0.43, 0.284, 0.128] : [0.41, 0.552, 0.195];
+  const fade = ax.dry || 0.0;
+  const healthy = heart ? [0.38, 0.48, 0.29] : mul(color, 0.81);
+  const green = heart ? [0.61, 0.325, 0.254] : ax.tree || sp.id === 'cherry' ? [0.43, 0.284, 0.128] : [0.41, 0.552, 0.195];
+  const base = p.mix(healthy, [0.36, 0.26, 0.10], fade);
+  const pigment = p.mix(green, [0.62, 0.46, 0.17], fade);
   const tip = ax.tip;
   const stop = tip == null ? 1.0 : tip.t0;
   const radii = range(0, steps).map((j) => {
@@ -241,7 +246,7 @@ export function stem(sp, ax) {
     return tip.r == null ? t * (1.6 - 0.6 * t) : t;
   });
   const curve = samples.map((u) => tip_at(tip, u));
-  const limit = bend_radius(curve);
+  const limit = g.bend_radius(curve);
   const r0 = min(radii[steps], limit);
   const r = tip.r == null ? null : min(tip.r, limit / 1.17);
   const widths = samples.map((u) => (r == null ? p.mix(r0, min(0.54 * sp.gauge, limit), u)
@@ -265,9 +270,11 @@ function unit(sp, s, a, pos, inclination, k, scale, rank, target = null) {
   // Reserve ground clearance for the drooping tip of a low leaf. Estimate
   // the drop in blade lengths, including the age-dependent bend.
   const droop = ['lily', 'lily-raceme', 'tiger-lily', 'madonna-lily'].includes(sp.id) ? 0.31 : sp.outline === 'paddle' ? 0.132 : 0.204;
-  const sag = droop + (stage === 3 ? 0.087 * s.leafAge * 0.01 : 0.0);
-  const floorAngle = (sag + 0.029 - pos[1] / length) / (1 + petiole);
-  const angle = ['shield', 'floating'].includes(sp.outline) ? inclination : max(inclination, floorAngle);
+  const wilt = bloom.season(s);
+  const sag = droop + 0.52 * wilt + (stage === 3 ? 0.087 * s.leafAge * 0.01 : 0.0);
+  const floorAngle = wilt === 0 ? (sag + 0.029 - pos[1] / length) / (1 + petiole)
+    : Math.atan2(sag + 0.048 - pos[1] / length, 1 + petiole - 0.58 * wilt);
+  const angle = ['shield', 'floating'].includes(sp.outline) ? inclination : max(inclination - wilt * (0.15 + 0.74 * g.random(k + 215)), floorAngle);
   const reach = sp.id === 'banksia' ? 1.57 * sp.gauge : length * petiole;
   const end = target != null ? target : add(pos, g.radial(a, Math.cos(angle) * reach, Math.sin(angle) * reach));
   const r = sp.id === 'bird-of-paradise' ? 0.015 * length : min(2.25, length * 0.013);
@@ -282,7 +289,8 @@ function unit(sp, s, a, pos, inclination, k, scale, rank, target = null) {
   const axisDir = g.radial(a, Math.cos(angle), Math.sin(angle));
   const vein = basal ? [] : [g.stalk([...path, add(end, mul(axisDir, 0.54 * r)), add(end, mul(axisDir, 0.85 * r)), add(end, mul(axisDir, r))],
     [...range(0, 6).map((j) => r * (1.13 - 0.078 * j)), 0.56 * r, 0.35 * r, 0.015 * r], 8,
-    [0.22, 0.358, 0.119], divided ? [0.41, 0.55, 0.322] : [0.381, 0.536, 0.205],
+    p.mix([0.22, 0.358, 0.119], [0.41, 0.30, 0.096], wilt),
+    p.mix(divided ? [0.41, 0.55, 0.322] : [0.381, 0.536, 0.205], [0.58, 0.43, 0.12], wilt),
     sp.batch === true && s.preparation !== 3 && sp.id !== 'banksia')];
   const n = feather ? 8 : rose ? 3 : sp.id === 'wisteria' ? 5 : 2;
   let side;
@@ -311,6 +319,14 @@ function leaves(sp, s, axes) {
   const paired = sp.habit === 'paired' || sp.id === 'banksia' || ['dahlia', 'cosmos', 'african-marigold'].includes(sp.id);
   // Reserve one sector for each basal leaf. Preserve the phyllotactic
   // order, with bounded jitter so two wide sheaths cannot start together.
+  // The outer fruiting shoot on a multistem rosette can emerge right
+  // inside a leaf sheath. Start the ring outside all the stem bases.
+  const radius = basal && sp.form === 'florist' && axes.length > 1
+    ? max(0.15 * s.spread, 2 * sp.gauge + max(axes.map((ax) => {
+      const foot = at(ax, 0.0);
+      return Math.sqrt(sum(mul(foot, foot)));
+    })))
+    : 0.15 * s.spread;
   const ring = basal ? range(0, s.leaves - 1).map((j) => [j, (2.39996 * j) % g.TAU]).sort((x, y) => x[1] - y[1]).map((x) => x[0]) : [];
   const top = sp.layout === 'orchid' ? 0.51 : sp.layout === 'cloud' ? 0.52 : sp.id === 'angel-trumpet' ? 1.01 : ['spike', 'spray', 'tiers', 'panicle'].includes(sp.layout) ? 0.57
     : ['astilbe', 'lavender', 'tulip'].includes(sp.id) ? 0.53
@@ -324,7 +340,7 @@ function leaves(sp, s, axes) {
       const angle = sp.id === 'bird-of-paradise' ? 0.81 + 0.71 * f : sp.outline === 'shield' ? 0.55 + 0.69 * f : sp.outline === 'floating' ? 0.12 + 0.09 * f
         : sp.id === 'orchid' ? 0.31 + 0.49 * f : ['calla', 'anthurium'].includes(sp.id) ? 0.72 + 0.68 * f
         : sp.outline === 'spoon' ? 0.27 + 0.51 * f : basal ? 0.95 + 0.62 * f : 0.36 + 0.8 * f;
-      return unit(sp, s, a, g.radial(a, 0.15 * s.spread, 0.0), angle, k, 1.0, j / (s.leaves - 1.0));
+      return unit(sp, s, a, g.radial(a, radius, 0.0), angle, k, 1.0, j / (s.leaves - 1.0));
     });
   const out = [];
   for (const ax of axes)

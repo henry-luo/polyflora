@@ -3,6 +3,7 @@
 // same curved shoot through deformation.
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';
+import * as stalks from './flower_stalk.js';
 import * as v from '../lambda/scene/camera.js';
 import { add, sub, mul, max, min, range } from '../lambda/core.js';
 
@@ -23,13 +24,24 @@ function armoured(p, path, radius, rows, cols, sites, key) {
   });
   // Use actual ring samples. A world-horizontal offset buries one side
   // of a thorn pair on an inclined branch and leaves the other floating.
+  const nodes = range(0, sites - 1).map((i) =>
+    [Math.trunc(((i * m.TURN + p.phase) * cols) / b.TAU) % cols, 1 + Math.trunc(((rows - 1) * (i + 0.5)) / sites)]);
+  const skin = {
+    ...wood, spineMap: {
+      panel: key === 1 ? 3 : 2,
+      // The broad trunk needs more texels around its circumference.
+      wide: !p.tree, style: p.tree ? 'triple' : 'pair',
+      // Compensate for a squat base without shrinking marks below a texel.
+      stretch: min(2.0, max(1.0, 3 * p.girth / p.heightBase)),
+      sites: nodes.map((pt) => [pt[0] / cols, pt[1] / rows]),
+    },
+  };
   const spines = [];
   const every = p.f === 'baronii' ? 7 : p.tree ? 6 : p.horombe ? 5 : 4;
   for (let i = 0; i <= sites - 1; i++)
     for (const sign of p.tree ? [-1, 0, 1] : [-1, 1]) {
       const k = key + 3 * i;
-      const j = 1 + Math.trunc(((rows - 1) * (i + 0.5)) / sites), t = j / rows;
-      const col = Math.trunc(((i * m.TURN + p.phase) * cols) / b.TAU) % cols;
+      const col = nodes[i][0], j = nodes[i][1], t = j / rows;
       const pt = wood.points[j * (cols + 1) + col].p, out = m.unit(sub(pt, path(t)));
       const axis = m.unit(sub(path(t + 0.001), path(t - 0.001))), side = v.cross(axis, out);
       const h = p.spine * (p.f === 'geayi' ? 0.34 + 0.79 * t : 1.0) * (0.73 + 0.27 * t + 0.24 * b.signed(p, k));
@@ -40,7 +52,7 @@ function armoured(p, path, radius, rows, cols, sites, key) {
         paint: (z, a, c) => mul(b.mix(p.bark, c, z ** 0.62), 1.1 - 0.35 * z),
       }));
     }
-  return [wood, ...spines];
+  return [skin, ...spines];
 }
 
 // A single sheet from the green calyx through the inflated throat into
@@ -74,13 +86,17 @@ function cluster(p, tip, a, k) {
   const sprays = range(0, p.blooms - 1).flatMap((i) => {
     const angle = a + i * m.TURN, r = p.flower * (1 + 0.13 * b.signed(p, k + i + 1));
     const dir = m.unit(m.radial(angle, 0.9, 0.48 + 0.37 * i + 0.22 * b.signed(p, k + 7 + i)));
-    const foot = add(top, mul(add(mul(dir, 0.68), mul(m.UP, 0.1)), r));
-    return [b.stem(p, top, foot, r * 0.054, r * 0.067, OLIVE, { cols: 5 }), ...corolla(p, foot, dir, r, angle)];
+    // Open flowers branch below the apical bud cluster. The buds
+    // stay on the tip instead of starting inside every pedicel.
+    const base = path(max(0.54, 1 - 0.38 * r / length));
+    const foot = add(base, mul(add(mul(dir, 0.76), mul(m.UP, 0.1)), r));
+    return [stalks.lateral(p, base, foot, dir, r * 0.054, r * 0.067, OLIVE, { rows: 4, cols: 5 }), ...corolla(p, foot, dir, r, angle)];
   });
   const buds = range(0, 2).flatMap((j) => {
     const d = m.unit(m.radial(a + j * m.TURN + 1.6, 0.32, 1.0));
     const span = p.flower * (0.7 + 0.21 * j);
-    return b.tagged([b.sweep(p, (t) => add(top, mul(d, span * t)), (t) => span * (0.03 + 0.118 * Math.sin(Math.PI * t ** 1.5)),
+    const base = add(top, m.radial(a + j * m.TURN + 1.6, 0.00175));
+    return b.tagged([b.sweep(p, (t) => add(base, mul(d, span * t)), (t) => 0.00074 + span * 0.118 * Math.sin(Math.PI * t ** 1.5),
       OLIVE, { rows: 7, cols: 6, fine: true, paint: (t, x, c) => mul(b.mix(c, p.petals, t * t), 0.83 + 0.13 * Math.cos(5 * x + t)) })],
     'flower', null, 'bud');
   });
@@ -142,7 +158,7 @@ function cushion(p) {
     const w = p.w * (0.296 + 0.061 * b.signed(p, i + 1)), h = 0.124 + 0.027 * b.signed(p, i + 41);
     const pt = m.radial(a, q * p.w * 0.585, 0.159 - 0.051 * q), top = add(pt, mul(m.UP, h));
     const bud = b.bead(p, pt, w, h, p.bark, skin);
-    return [bud, ...crown(p, top, a, 311 * i + 92),
+    return [{ ...bud, spineMap: { panel: 2, style: 'single', sites: range(0, 10).map((j) => [j / 11, 0.88]) } }, ...crown(p, top, a, 311 * i + 92),
       ...range(0, 10).map((j) => {
         const d = m.radial(a + j * m.TURN), foot = sub(add(top, mul(d, w * 0.27)), mul(m.UP, 0.065 * h));
         return b.stem(p, foot, add(foot, mul(add(d, m.UP), 0.017)), 0.005, 0.0001, HORN, { cols: 3, fine: true });

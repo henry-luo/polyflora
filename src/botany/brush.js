@@ -134,8 +134,8 @@ function transformed(g, origin, scale, height, lean) {
 }
 // A flower or fruit can span multiple grids. A reduced mesh retains its
 // source grid numbers so the ranges can be recomputed after thinning.
-export const tagged = (parts, role, origin, style) =>
-  parts.map((g, i) => ({ ...g, organ: { role, origin, style, part: i, grids: parts.length } }));
+export const tagged = (parts, role, origin, style, traits = {}) =>
+  parts.map((g, i) => ({ ...g, organ: { role, origin, style, part: i, grids: parts.length, ...traits } }));
 export function ranges(grids) {
   const starts = cumsum([0, ...grids.map((g) => 6 * g.rows * g.cols)]);
   const out = [];
@@ -144,7 +144,9 @@ export function ranges(grids) {
     const a = g.organ;
     const end = i + a.grids;
     out.push({
-      role: a.role, origin: a.origin, style: a.style, owner: organs.owner(a), firstGrid: i, grids: end - i,
+      role: a.role, origin: a.origin, style: a.style,
+      ...(a.sex == null ? {} : { sex: a.sex, maturity: a.maturity, site: a.site, flowers: or(a.flowers, 1) }),
+      owner: organs.owner(a), firstGrid: i, grids: end - i,
       firstIndex: starts[i], indices: starts[end] - starts[i],
     });
   });

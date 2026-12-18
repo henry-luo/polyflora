@@ -2,6 +2,7 @@
 // nature/arid.js. Named pear and cereus fruit develop from flowers. Keep
 // unclassified beads with the host.
 import * as b from '../botany/brush.js';
+import * as stalk from './flower_stalk.js';
 import * as m from '../botany/mesh.js';
 import * as flowers from './brush_bloom.js';
 import { add, sub, mul, range } from '../lambda/core.js';
@@ -32,8 +33,9 @@ export function pad(p, k, tip, axis, r, side) {
     // Retain the original 10+9 petal draw span for the next pad.
     return {
       k: k + 95 + (p.close ? 32 : 0),
-      parts: [...bloom.parts, ...range(0, 6).flatMap((j) =>
-        b.tagged([b.blade(p, k + j, tip, m.direction(m.around(axis), (j * b.TAU) / 7), r * 0.46, r * 0.53, r * 0.196, m.linear('#d9401a'), { axis, rows: 6, cols: 4, fine: true })], 'flower', null, 'sepal'))],
+      // The seven sepals are the calyx of this flower, sharing its pivot.
+      parts: b.tagged([...bloom.parts, ...range(0, 6).map((j) =>
+        b.blade(p, k + j, tip, m.direction(m.around(axis), (j * b.TAU) / 7), r * 0.46, r * 0.53, r * 0.196, m.linear('#d9401a'), { axis, rows: 6, cols: 4, fine: true }))], 'flower', null, 'bloom'),
     };
   }
   if (b.draw(p, k) > 0.33)
@@ -81,6 +83,6 @@ export function barrel(p, k, n) {
     const a = i * m.TURN + p.phase;
     const at = add(m.radial(a, 0.29 * p.w, 0.931), m.radial(p.phase, 0.104));
     const tip = add(add(at, mul(m.radial(a), p.w * 0.057)), mul(m.UP, 0.061));
-    return [b.stem(p, at, tip, 0.026, 0.021, p.base), ...flowers.bloom(p, k + i * draws, tip, p.w * 0.237, b.mix(p.accent, m.linear('#ffbc38'), 0.27), 12, 2, 0.97).parts];
+    return [stalk.lateral(p, at, tip, m.UP, 0.026, 0.021, p.base), ...flowers.bloom(p, k + i * draws, tip, p.w * 0.237, b.mix(p.accent, m.linear('#ffbc38'), 0.27), 12, 2, 0.97).parts];
   });
 }

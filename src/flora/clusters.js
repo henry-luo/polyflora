@@ -40,7 +40,7 @@ function site(v, i, n) {
   const k = v.key + i * 13;
   const radius = globe ? 42.0 + 1.9 * g.random(k) : show ? 39.0 : 33.0 * Math.sqrt((i - 15.0) / (n - 15.0));
   const angle = globe ? Math.acos(1.0 - (1.97 * (i + 0.5)) / n) : radius * 0.016;
-  const closed = v.stage === 'bud' || (!show && g.random(k + 9) < 0.59 * (1.0 - v.opening));
+  const closed = v.stage === 'bud' || (v.stage !== 'withered' && !show && g.random(k + 9) < 0.59 * (1.0 - v.opening));
   const factor = v.stage === 'bud' ? 0.49 : v.stage === 'half' ? 0.86 : 1.0;
   const pos = globe ? mul(g.radial(a, radius * Math.sin(angle), radius * Math.cos(angle) + 8), factor)
     : mul(g.radial(a, radius, 31.0 - 0.009 * radius * radius + 3.0 * g.random(k + 1)), factor);

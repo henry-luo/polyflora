@@ -3,7 +3,7 @@
 import * as batch from './mesh_batch.js';
 import * as v from '../lambda/scene/camera.js';
 import * as prim from '../lambda/procart/primitive.js';
-import { add, sub, mul, range } from '../lambda/core.js';
+import { add, sub, mul, div, pow, sum, min, range } from '../lambda/core.js';
 
 export const TAU = 2.0 * Math.PI;
 export function random(k) {
@@ -126,18 +126,40 @@ export function cubic(a, b, c, d, t) {
   const u = 1.0 - t;
   return add(add(add(mul(a, u * u * u), mul(b, 3 * t * u * u)), mul(c, 3 * t * t * u)), mul(d, t * t * t));
 }
+// A thick spike can be wider than its last bend. Limit the tube to the
+// local radius of curvature so the inside rings don't turn back on themselves.
+export function bend_radius(points) {
+  const legs = [];
+  for (let i = 1; i <= points.length - 1; i++) {
+    const w = sub(points[i], points[i - 1]), d = Math.sqrt(sum(mul(w, w)));
+    legs.push({ dir: div(w, d), length: d });
+  }
+  const limits = [];
+  for (let i = 1; i <= legs.length - 1; i++) {
+    const a = legs[i - 1], b = legs[i];
+    limits.push(min(a.length, b.length) / Math.sqrt(sum(pow(sub(b.dir, a.dir), 2)) + 1e-12));
+  }
+  return 0.8 * min(limits);
+}
+// Handle lengths are fractions of the chord, in either growing units or mm.
+export function terminal_curve(base, tangent, pos, axis) {
+  const reach = Math.sqrt(sum(pow(sub(pos, base), 2)));
+  return { first: add(base, mul(tangent, 0.4 * reach)), last: sub(pos, mul(axis, 0.36 * reach)) };
+}
+export function branch_curve(root, end, axis, lift) {
+  const delta = sub(end, root);
+  const span = Math.sqrt(v.dot(delta, delta));
+  return { first: add(add(root, mul(delta, 0.32)), [0.0, span * lift, 0.0]), last: sub(end, mul(axis, 0.39 * span)), span };
+}
 // A flower's local +Y is its growth axis. Match the final tangent and
 // carry the flared last ring a little way into the receptacle.
 export function pedicel(root, end, axis, r, color, steps, lift = 0.16, closed = false, defer = false) {
-  const delta = sub(end, root);
-  const span = Math.sqrt(v.dot(delta, delta));
-  const departure = add(add(root, mul(delta, 0.32)), [0.0, span * lift, 0.0]);
-  const handle = sub(end, mul(axis, 0.39 * span));
-  const over = Math.min(0.065 * span, 0.83 * r);
+  const curve = branch_curve(root, end, axis, lift);
+  const over = Math.min(0.065 * curve.span, 0.83 * r);
   // A narrow blade can pass straight through an open terminal ring.
   // Close a petiole across the insertion before the blade can pivot away.
   const pts = [
-    ...range(0, steps - 1).map((i) => cubic(root, departure, handle, end, i / steps)),
+    ...range(0, steps - 1).map((i) => cubic(root, curve.first, curve.last, end, i / steps)),
     end,
     add(end, mul(axis, over)),
     ...(closed ? [add(end, mul(axis, over + 0.41 * r)), add(end, mul(axis, over + 0.68 * r))] : []),

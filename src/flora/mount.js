@@ -7,6 +7,7 @@ import * as a from '../plant2/attachments.js';
 import * as organs from '../botany/organs.js';
 import * as t from './templates.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as fitting from './fitting.js';
 import { sub, mul, cumsum, unique, raise, error } from '../lambda/core.js';
 
@@ -37,14 +38,20 @@ export function region(host, b, req, s) {
   const anchor = req.focusSlot == null ? ordered[0] : sites.find((q) => q.slot === req.focusSlot) ?? null;
   if (anchor == null) raise(error('Focus slot is unavailable on this host'));
   const nearest = sortBy(sites.map((q) => ({ ...q, distance: distance(q, anchor.frame.position) })), (q) => q.distance);
-  return nearest.slice(0, Math.min(n, sites.length)).map((q) => {
-    const phase = t.phase(b, req, s, q);
+  const selected = nearest.slice(0, Math.min(n, sites.length));
+  const original = selected.map((q) => t.phase(b, req, s, q));
+  const flowers = original.filter((v) => v !== 'fruit');
+  const offset = cumsum([0, ...original.map((v) => (v === 'fruit' ? 0 : 1))]);
+  const phases = b.role === 'cone' || req.phase != null ? flowers : bloom.sequence(s, flowers);
+  return selected.map((q, i) => {
+    const phase = original[i] === 'fruit' ? 'fruit' : phases[offset[i]];
     const span = phase === 'young' ? 26 : b.flora === 'apple' && phase !== 'fruit' ? 38 : b.diameter;
     const scale = 1 + 0.002 * s.shapeVariation * (g.random(q.slot + s.variationSeed * 19) - 0.5);
     const parent = remap == null ? q.parent : remap.get(String(q.parent));
     const r = parent == null || host.structure.axes == null ? 0.0 : host.structure.axes[parent].radius;
     const joint = parent == null ? [0, 0, 0] : [offsets[parent], offsets[parent + 1], Math.min(11.0, 3.0 + 1000 * r)];
-    return { ...q, joint, phase, diameter_m: span * s.size * scale * 0.00001 };
+    const pose = phase === 'fruit' ? { ...q.frame, quaternion: tr.quaternion_axis_angle([1.0, 0.0, 0.0], 2.85) } : q.frame;
+    return { ...q, frame: pose, joint, phase, diameter_m: span * s.size * scale * 0.00001 };
   });
 }
 function batch(template, sites) {
@@ -64,7 +71,7 @@ function assemble(part) {
     groups: groups.map((group, i) => ({ ...group, stage: template.stage, slots: part.sites.map((q) => q.slot), perSlot: template.groups[i].matrices.length })),
     heads: part.sites.map((q, i) => {
       const m = poses[i];
-      return { slot: q.slot, stage: template.stage, pos: tr.point(m, tip), matrix: m,
+      return { slot: q.slot, stage: template.stage, sex: 'bisexual', pos: tr.point(m, tip), matrix: m,
         diameter: template.nominal_span * Math.sqrt(m.slice(4, 7).reduce((s, x) => s + x ** 2, 0)),
         requestedDiameter: q.diameter_m, trial: part.picks[i], axis: m.slice(4, 7) };
     }),
@@ -72,13 +79,13 @@ function assemble(part) {
 }
 export function fit(host, b, req, sp, s) {
   const candidates = region(host, b, req, s);
-  // Restoring blocked cards changes the obstacles, never the local blooms.
+  const peak = s.bloomStage === 100 && req.phase == null && b.role !== 'cone';
   const phases = unique(candidates.map((q) => q.phase));
-  const templates = b.phases.filter((phase) => phases.includes(phase)).map((phase) => t.build(b, sp, s, phase, host.settings));
+  const templates = b.phases.filter((phase) => phases.includes(phase) || (peak && phase === 'open'))
+    .map((phase) => t.build(b, sp, s, phase, host.settings));
   let sites = candidates;
   let fallback = [];
-  // Transfer the full immutable host once. Each pass restores the cards
-  // of rejected attachments, in the original order of the index buffer.
+  // Each pass restores the cards of rejected attachments in index order.
   const obstacles = host.groups.flatMap((part, i) => (i < 2 && part.mesh.indices.length > 0
     ? [{ mesh: part.mesh, matrices: [g.pose([0, 0, 0], 0, 0, 1000, 1000, 1000)], joint: i === 0 ? -2.0 : -1.0 }] : []));
   let rounds = null;
@@ -99,6 +106,18 @@ export function fit(host, b, req, sp, s) {
       // cards changes obstacles, so refit before publishing any replacement.
       fallback = [...fallback, ...failed];
       sites = sites.filter((q) => !failed.includes(q.slot));
+      // Rejected slots may have held most of the open flowers. When the
+      // remaining buds and half-blooms exceed the limit, open them and
+      // refit their larger geometry. Never change fruit or a pinned phase.
+      if (peak) {
+        const flowers = sites.filter((q) => q.phase !== 'fruit');
+        const late = flowers.filter((q) => ['bud', 'half'].includes(q.phase));
+        if (late.length > bloom.late_limit(flowers.length)) {
+          sites = sites.map((q) => (['bud', 'half'].includes(q.phase) ? { ...q, phase: 'open' } : q));
+          rounds = null;
+          pass = 0;
+        }
+      }
       continue;
     }
     const placed = result.parts.map((part) => assemble(part));

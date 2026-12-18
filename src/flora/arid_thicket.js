@@ -4,6 +4,7 @@ import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';
 import * as v from '../lambda/scene/camera.js';
 import * as pachy from './pachypodium.js';
+import * as relief from './spine_relief.js';
 import { add, sub, mul, max, range, idiv } from '../lambda/core.js';
 
 export const FORMS = ['stenoclada', 'decarya', 'comosa', 'procera', 'ascendens', 'montagnacii', 'dumosa', 'didierea',
@@ -62,7 +63,9 @@ function node(p, k, path, t, angle, r, i, paired) {
   return [thorn, ...spur, ...[-1, 1].map((sign, j) => {
     const z = k + 1 + j * 2;
     const span = p.blade * (1 + 0.19 * b.signed(p, z)), a = angle + sign * 0.68;
-    return b.blade(p, z + 1, at, a, span * 0.85, span * p.lift, span * p.width, p.foliage, {
+    // The two leaves straddle the thorn on the same stem section.
+    const base = sub(add(at, mul(m.rotate(ray, d, -sign * 0.26), 0.87 * r)), mul(ray, 0.88 * r));
+    return b.blade(p, z + 1, base, a, span * 0.85, span * p.lift, span * p.width, p.foliage, {
       rows: 6, cols: 4, arch: span * 0.085, flare: 0.56, power: p.tip, twist: sign * 0.48,
       fine: i % 2 === 1, paint: (t, x, c) => (Math.abs(x) > 0.94 ? b.mix(c, BONE, 0.19) : c),
     });
@@ -100,7 +103,9 @@ function column(p, top, i) {
     const d = m.radial(a + j * m.TURN), pt = add(path(j / 21), mul(d, 0.006));
     return b.stem(p, pt, add(pt, mul(d, 0.007)), 0.0011, 0.0001, BONE, { cols: 3, closeOnly: true });
   });
-  return [stem, ...details, ...buds];
+  const skin = p.whip ? relief.shoot(stem, 2, 'single', a + m.TURN, m.TURN, 1 / 21, 1 / 21, 19)
+    : relief.shoot(stem, 2, p.trailing ? 'pair' : 'single', a, p.small ? 2.76 : m.TURN, 0.114, 0.867 / n, n);
+  return [skin, ...details, ...buds];
 }
 function columns(p) {
   const top = mul(m.UP, p.whip ? 0.397 : p.octopus ? 0.297 : p.upright ? 0.342 : p.curved ? 0.173 : 0.056);

@@ -2,10 +2,11 @@
 // stems by a seeded permutation so even a small clump has distinct stages.
 // Reuse meshes across like stages.
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as p from './petals.js';
 import { max, mul } from '../lambda/core.js';
 
-export const NAMES = ['open', 'half', 'bud', 'fading', 'alternate'];
+export const NAMES = ['open', 'half', 'bud', 'fading', 'alternate', 'withered'];
 const ORDER = ['half', 'bud', 'fading', 'alternate', 'open', 'half', 'alternate', 'open', 'bud', 'fading', 'alternate'];
 export function stage(seed, i, n) {
   const k = seed * 137 + n * 11;
@@ -13,21 +14,28 @@ export function stage(seed, i, n) {
   for (let j = 1; j <= max(1, n - 1); j++) if (g.random(k + j) < g.random(k + i)) rank += 1;
   return i === 0 ? 'open' : ORDER[rank] ?? null;
 }
-export const tag = (phase, parts) => (phase === 'open' ? parts
-  : parts.map((part) => ({ ...part, kind: part.kind === phase ? phase : part.kind + '-' + phase })));
+export function tag(phase, parts, s) {
+  const wilt = bloom.depth(s, phase);
+  if (phase === 'open') return parts;
+  return parts.map((raw) => {
+    const part = wilt > 0 ? bloom.dry(raw, wilt) : raw;
+    return { ...part, kind: part.kind === phase ? phase : part.kind + '-' + phase };
+  });
+}
 
 export function profile(sp, s, phase) {
   const k = s.seed + 137 * NAMES.indexOf(phase);
-  const half = phase === 'half', old = phase === 'fading';
+  const half = phase === 'half', old = ['fading', 'withered'].includes(phase);
   const shift = phase === 'open' ? 0.0 : phase === 'alternate' ? 0.95 : old ? 0.27 : 0.62;
   const tint = shift * (0.74 + 0.26 * g.random(k + 13)) * s.color * 0.01;
   const tip = p.mix(sp.tip, sp.alt, tint);
   const base = p.mix(sp.base, sp.alt, tint * 0.29);
-  const aperture = s.opening * 0.01 * (half ? 0.33 + 0.14 * g.random(k) : 1.0);
+  const wilt = bloom.depth(s, phase);
+  const aperture = s.opening * 0.01 * (wilt > 0 ? 1.0 - 0.39 * wilt : half ? 0.33 + 0.14 * g.random(k) : 1.0);
   return {
-    ...sp, variation: s, key: k, stage: phase, opening: aperture, old,
-    tip: old ? p.mix(tip, [0.91, 0.77, 0.64], 0.29) : tip,
-    base: old ? p.mix(base, [0.55, 0.36, 0.17], 0.29) : base,
+    ...sp, variation: s, key: k, stage: phase, opening: aperture, old, wilt,
+    tip: old && (bloom.ENABLED || s.woody === true) ? p.mix(tip, [1.0, 0.94, 0.87], 0.12 * wilt) : old ? p.mix(tip, [0.91, 0.77, 0.64], 0.29) : tip,
+    base: old && !bloom.ENABLED && s.woody !== true ? p.mix(base, [0.55, 0.36, 0.17], 0.29) : base,
   };
 }
 

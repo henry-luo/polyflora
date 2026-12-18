@@ -3,6 +3,8 @@
 // Forests, ground tiles, atlases, rigs, reduced levels and editable
 // rebuilds are not part of PolyFlora.
 import * as r from './recipe.js';
+import * as owners from '../botany/ownership.js';
+import * as cycle from '../flora/tree_cycle.js';
 import * as selection from './selection.js';
 import * as cards from './cards.js';
 import * as crops from './crops.js';
@@ -42,7 +44,7 @@ function host(p, field, cards = false) {
   const blades = prepared.plans != null ? foliage_grid.build(prepared.parameters, prepared.plans) : null;
   const bark = wood.grow(p, axes, field);
   const grids = blades ?? prepared;
-  if (p.close && !p.bush && grids.links.length > 0) raise(error('Plant2 close-up crowns are not ported'));
+  if (p.close && !p.bush && grids.links.length > 0 && !p.staged) raise(error('Plant2 close-up crowns are not ported'));
   const canopy = grids;
   const count = canopy.links.length;
   const light = blades != null ? grids.light : !cards && count > 0 ? shade.field(canopy.mesh, count, p) : null;
@@ -72,9 +74,11 @@ function woody(sp, recipe, options) {
   const field = grain.field(surface, null, pattern);
   const trunk = surface.scars === evaluated.scars && surface.barkType === evaluated.barkType ? field : grain.field(evaluated, field.data);
   const p = growth.evaluate(sp, evaluated, recipe.height, field.data, blade);
-  const source = host(p.autumn ? { ...p, seasonNoise: field.data } : p, trunk, false);
+  const source = host({ ...p, staged: cycle.active(sp, evaluated), ...(p.autumn ? { seasonNoise: field.data } : {}) }, trunk, false);
   if (p.epiphytes != null) raise(error('Plant2 mounted epiphytes are not ported'));
-  const batches = conditions.apply_condition(p, source);
+  const mounted = evaluated.bloomStage == null ? source
+    : { ...source, foliage: { ...source.foliage, uvs: source.foliage.uvs.map((x, i) => (i % 2 === 0 ? x : x * 0.875)) } };
+  const batches = conditions.apply_condition(p, mounted);
   const colors = jobs.leaf != null ? textures.paint(jobs.leaf, { data: field.data }) : null;
   const wood_maps = jobs.wood != null ? textures.paint(jobs.wood, field) : null;
   const foliage = batches.foliage.positions.length === 0 ? null : colors != null ? colors : leaf_surface.maps(surface, sp, field.data, blade);
@@ -91,12 +95,15 @@ function full(sp, recipe, options) {
   if (WOODY.includes(sp.name)) return woody(sp, recipe, options);
   // rebuild.materials keeps nothing for a new plant.
   const retained = {};
-  if (recipe.detail === 'closeup' && sp.patch) {
+  if (recipe.asset === 'nature' || owners.epiphyte(sp)) {
+    const settings = recipe.asset === 'nature' ? recipe : { ...recipe, asset: 'nature' };
+    return finish(sp, options, settings, nature.grow(settings, sp), retained);
+  }
+  if ((recipe.detail === 'closeup' || (sp.kind === 'crop' && recipe.bloomStage != null)) && sp.patch) {
     if (sp.kind === 'fern') return finish(sp, options, recipe, fern.grow(recipe, sp.profile), retained);
     if (sp.kind === 'crop') return finish(sp, options, recipe, crops.grow(recipe, sp.profile), retained);
+    raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
   }
-  if (recipe.asset === 'nature') return finish(sp, options, recipe, nature.grow(recipe, sp), retained);
-  if (recipe.detail === 'closeup' && sp.patch) raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
   // The painted card atlas (projection.maps) is drawn only by Homer's
   // reduced levels. At level 0 the two Flora meadow grasses replace the
   // card host, so PolyFlora leaves the cards without leaf maps.

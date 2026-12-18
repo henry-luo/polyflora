@@ -168,5 +168,12 @@ function velvet(part, s, k) {
 export function live(model) {
   if (model.settings.id !== 'cockscomb') return expand(model);
   const s = model.settings;
-  return { ...model, groups: model.groups.map((part, i) => (part.mesh.down == null ? part : velvet(part, s, key(s) + i * 157))) };
+  // A drying crest already includes its hair vertices. Give it the same
+  // local variation as the export path, without appending hair twice.
+  return {
+    ...model, groups: model.groups.map((part, i) => {
+      const k = key(s) + i * 157;
+      return part.mesh.down != null ? velvet(part, s, k) : part.kind === 'flower-fading' && active(s) ? florets(s, part, k)[0] : part;
+    }),
+  };
 }

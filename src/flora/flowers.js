@@ -114,8 +114,10 @@ function tube(v, t, a) {
   const stripe = (0.5 + 0.5 * lobe) ** 7.0;
   const offset = angel ? 21 * stripe - 10 : tobacco ? 2.7 * lobe : 6 * lobe;
   const color = mul(p.mix(v.base, v.tip, angel ? t ** 0.43 : t * t), 0.90 + 0.054 * lobe + 0.016 * Math.cos(28 * a) + 0.018 * Math.cos(49 * a - 7 * t));
-  const flesh = angel ? p.mix(color, [0.73, 0.78, 0.32], stripe * (1 - t) * 0.43) : color;
-  return g.vertex(g.radial(-a - 0.46 * t * t, r * (1 - dry) * (1 - (1 - v.opening) * t), h + rim * (offset - 18 * dry)),
+  // Spent agapanthus retains narrow, papery florets on the umbel.
+  const bleach = v.id === 'agapanthus' ? v.wilt ** 2 : 0.0;
+  const flesh = bleach > 0 ? p.mix(color, [0.86, 0.73, 0.49], 0.92 * bleach) : angel ? p.mix(color, [0.73, 0.78, 0.32], stripe * (1 - t) * 0.43) : color;
+  return g.vertex(g.radial(-a - 0.46 * t * t, r * (1 - dry) * (1 - (1 - v.opening) * t) * (1 - bleach * t * (0.47 + 0.22 * lobe)), h + rim * (offset - 18 * dry)),
     p.mix(flesh, [0.56, 0.34, 0.12], dry));
 }
 function tubular(v) {
@@ -225,7 +227,7 @@ function single(v) {
   const f = v.form;
   if (f === 'rose') return c.build(v);
   if (f === 'iris') return special.simple({ ...v, id: 'iris' }, v.key, v.opening);
-  if (among(f, ['lily', 'recurved'])) return c.build({ ...v, id: 'lily' });
+  if (among(f, ['lily', 'recurved'])) return c.lily(v);
   if (f === 'nod') return snow(v);
   if (f === 'pea') return pea(v);
   if (among(f, ['lip', 'hood'])) return lips(v);

@@ -3,6 +3,7 @@
 // the inner face of the midrib.
 import * as contact from './contact.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as p from './petals.js';
 import * as stages from './stages.js';
 import * as ages from './leaf_stages.js';
@@ -64,7 +65,7 @@ function triad(v, poses) {
     return g.grid(18, 12, false, points);
   }));
   const tubes = bud ? [] : [p.group('flower', g.merge([0, 1, 2].map((j) => perianth(v, j))), poses)];
-  return stages.tag(v.stage, [p.group(bud ? 'bud' : 'flower-bract', sheets, poses), ...tubes]);
+  return stages.tag(v.stage, [p.group(bud ? 'bud' : 'flower-bract', sheets, poses), ...tubes], v.variation);
 }
 
 function blade(sp, s, stage, t, d) {
@@ -96,7 +97,8 @@ function pigment(sp, s, tone, paint) {
   if (tone === 1) return sp;
   return { ...sp, base: p.mix(sp.base, paint.base, strength), tip: p.mix(sp.tip, paint.tip, strength), alt: p.mix(sp.alt, paint.alt, strength) };
 }
-export function clusters(sp, s, sites, palettes) {
+export function clusters(sp, s, raw, palettes) {
+  const sites = bloom.sites(s, raw);
   const out = [];
   palettes.forEach((paint, tone) => {
     if (!(tone > 0)) return;

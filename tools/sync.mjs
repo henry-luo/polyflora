@@ -11,6 +11,8 @@
 //   node tools/sync.mjs mark   [--homer ../Homer]   record the current state
 //   node tools/sync.mjs mark src/flora/garden.js    record one ported module
 //   ... mark <modules> --note "text"                 also log the Homer state
+// To port from one commit while Homer's tree has other edits, export it
+// (git archive <commit> | tar -x -C <dir>) and pass --homer <dir> --commit <sha>.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -22,6 +24,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
 const HOMER = resolve(ROOT, option('--homer', process.env.HOMER_ROOT ?? '../Homer'));
 const NOTE = option('--note', null);
+const COMMIT = option('--commit', null);
 const [command = 'status', ...only] = args;
 const STATE = join(ROOT, 'sync.json');
 // JSON data is copied verbatim from Homer.
@@ -61,6 +64,8 @@ function modules() {
 }
 const digest = (path) => (existsSync(path) ? createHash('sha256').update(readFileSync(path)).digest('hex') : null);
 function homerCommit() {
+  // A clean export of one commit has no git metadata of its own.
+  if (COMMIT != null) return { commit: COMMIT, dirty: false };
   try {
     const head = execFileSync('git', ['-C', HOMER, 'rev-parse', 'HEAD']).toString().trim();
     const dirty = execFileSync('git', ['-C', HOMER, 'status', '--porcelain', '--', 'home_flora', 'botany', 'plant2']).toString().trim() !== '';
@@ -122,7 +127,7 @@ if (command === 'status') {
     // Log which files were dirty, so a later sync can tell what it saw.
     const { commit, dirty } = homerCommit();
     let changed = [];
-    try {
+    if (COMMIT == null) try {
       changed = execFileSync('git', ['-C', HOMER, 'status', '--porcelain', '--', 'home_flora', 'botany', 'plant2']).toString()
         .split('\n').filter((line) => /\.(ls|json)$/.test(line)).map((line) => line.slice(3));
     } catch { /* no git */ }

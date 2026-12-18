@@ -106,10 +106,11 @@ export function mesh(m, level, tile, kind = '', instances = 1, native = false) {
   const spine = startsWith(kind, 'areole');
   const step = !tuft || level === 0 ? 1 : level === 1 ? 5 : 13;
   const small = instances > 45 || ps.length > 80 || tuft || spine;
-  const blade = tile < 2 && ps.length < 25 && !tuft && (tile === 0 || instances <= 45);
+  const petal = tile === 1 || (tile === 2 && (startsWith(kind, 'flower') || startsWith(kind, 'bell')));
+  const blade = (tile === 0 || petal) && ps.length < 25 && !tuft && (tile === 0 || instances <= 45);
   // A support with only three sides loses as much as half its
   // apparent width edge-on. Its tube also carries insertion rings.
-  const detail = (kind === 'stem' || startsWith(kind, 'receptacle') || (blade && ((tile === 0 && ps[0][1] >= 18) || (tile === 1 && instances <= 24)))) && level === 2 ? 1 : level;
+  const detail = (kind === 'stem' || startsWith(kind, 'receptacle') || (blade && ((tile === 0 && ps[0][1] >= 18) || (petal && instances <= 24)))) && level === 2 ? 1 : level;
   // A mounted fruit has a body followed by a separate stalk. Preserve
   // the insertion rings exactly, and recompute its triangle boundary.
   let boundary = null;

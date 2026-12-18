@@ -1,5 +1,6 @@
 // Port of home_flora/special.ls. Bilateral flowers, bulbous plants and
 // fused corollas.
+import * as bloom from './bloom_stage.js';
 import * as contact from './contact.js';
 import * as g from './geometry.js';
 import * as p from './petals.js';
@@ -19,10 +20,11 @@ function iris(sp, k, lift) {
     curl: 0.33, fold: 0.21, frill: 0.061,
   }, [[3, 2, 2, 44, 36, 0.77 + lift * 0.53]], k + 1);
   // Follow the centreline of the actual rippled falls as they lift or wilt.
+  const surface = sp.wilt > 0 ? bloom.dry(falls, sp.wilt).mesh : falls.mesh;
   const poses = [];
   for (const m of falls.matrices)
     for (let j = 0; j <= 24; j++) {
-      const local = p.midrib(falls.mesh, 5 + idiv(j, 4), (j % 4) * 0.25);
+      const local = p.midrib(surface, 5 + idiv(j, 4), (j % 4) * 0.25);
       poses.push(g.pose(t.point(m, local), 0.0, 0.0, 0.94, 2.2, 0.94));
     }
   const beard = p.group('beard', p.ball(stripe, 6), poses);
@@ -42,9 +44,11 @@ function trumpet(sp, opening, u, a) {
   const radius = 3.6 + u * 6.0 + u ** 3.0 * (36.0 + 4.8 * lobes) * opening;
   const h = 37.0 * (1.0 - (1.0 - u) ** 2.5) + rim * (3.0 * Math.sin(12 * a) + 1.8 * lobes);
   const wilt = sp.old ? rim * (0.8 + 0.19 * Math.sin(8 * a)) : 0.0;
+  const twist = sp.wilt * u * u;
+  const fold = twist * (0.28 + 0.23 * Math.sin(5 * a + 6 * u) + 0.12 * Math.sin(10 * a - 4 * u));
   const pigment = p.mix(p.mix(sp.base, sp.tip, u ** 2.0), [0.49, 0.27, 0.18], 0.54 * wilt);
   const stripe = (0.5 + 0.5 * lobes) ** 8.0;
-  return g.vertex(g.radial(-a, radius * (1.0 - 0.23 * wilt), h - 19.0 * wilt), mul(pigment, 0.92 + 0.053 * Math.cos(30 * a) - 0.32 * stripe));
+  return g.vertex(g.radial(-a - 1.08 * twist, radius * (1.0 - 0.23 * wilt - fold), h - 19.0 * wilt + twist * (9 + 8 * lobes)), mul(pigment, 0.92 + 0.053 * Math.cos(30 * a) - 0.32 * stripe));
 }
 function crocus(sp, k, lift) {
   const shell = p.ring('flower', { old: sp.old, base: sp.base, tip: sp.tip, point: 0.65, fold: 0.146, curl: 0.21, twist: 0.025 },
@@ -97,7 +101,7 @@ export function hydrangea(sp) {
     const angle = Math.acos(cosine), r = radius + 2.8 * g.random(k + i);
     const pos = g.radial(a, r * Math.sin(angle), r * cosine + 13.0);
     const m = p.scaled(pos, a, -angle, 8.1 + 2.4 * g.random(k + 2 * i));
-    const closed = young || g.random(k + 71 * i) < 0.46 * (1.0 - sp.opening);
+    const closed = young || (sp.stage !== 'withered' && g.random(k + 71 * i) < 0.46 * (1.0 - sp.opening));
     raw.push({ pos, closed, r: closed ? 3.6 : 7.4, m: t.multiply(m, g.pose(p.ZERO, k + i * 0.76)) });
   }
   const offsets = contact.sites(raw);
@@ -117,7 +121,7 @@ export function narcissus(sp) {
   const k = sp.key;
   const sites = [0, 1, 2, 3, 4, 5].map((i) => {
     const a = (i * g.TAU) / 6.0 + 0.05, h = i === 5 ? 36.0 : 12.0 + 11.0 * g.random(k + i);
-    const closed = sp.stage === 'bud' || i === 5 || (sp.stage === 'half' && i % 2 === 1);
+    const closed = sp.stage === 'bud' || (i === 5 && sp.stage !== 'withered') || (sp.stage === 'half' && i % 2 === 1);
     const pos = g.radial(a, i === 5 ? 8.0 : closed ? 14.0 : 27.0, h);
     const tilt = closed ? -0.37 : sp.old ? -1.68 : -1.3;
     return { pos, closed, m: p.scaled(pos, a, tilt + 0.33 * g.random(k + i), 0.86 + 0.21 * g.random(k + 37 + i)) };
@@ -136,6 +140,6 @@ export function narcissus(sp) {
   p.single('trumpet', cup), p.bead('anther', p.GOLD, 2.0, 2.3, 2.5)];
   const blooms = sites.filter((s) => !s.closed).map((s) => s.m);
   return [p.single('pedicels', g.merge(pedicels)),
-    ...p.place([p.bead('bud-floret', [0.93, 0.91, 0.56], 3.6, 9.0, 8.5)], sites.filter((s) => s.closed).map((s) => s.m)),
+    ...(sp.stage === 'withered' ? [] : p.place([p.bead('bud-floret', [0.93, 0.91, 0.56], 3.6, 9.0, 8.5)], sites.filter((s) => s.closed).map((s) => s.m))),
     ...(blooms.length > 0 ? p.place(star, blooms) : [])];
 }

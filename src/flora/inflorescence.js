@@ -1,12 +1,14 @@
 // Port of home_flora/inflorescence.ls. Sites along the axes of the new
 // garden and Singapore collections.
 import * as contact from './contact.js';
+import * as fruit from './fruit.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as p from './petals.js';
 import * as f from './foliage.js';
 import * as stages from './stages.js';
 import * as flowers from './flowers.js';
-import { add, sub, mul, max, min, sum, idiv } from '../lambda/core.js';
+import { add, sub, mul, pow, max, min, sum, idiv } from '../lambda/core.js';
 
 const among = (x, list) => list.includes(x);
 
@@ -54,7 +56,7 @@ function coords(sp, ax, i, t, a, k) {
   const end = add(root, g.radial(a, radius, y * (0.83 + 0.34 * g.random(k + 1))));
   return { base: root, end, node };
 }
-function site(sp, s, ax, j, i) {
+function site(sp, s, ax, j, i, assigned = null) {
   const k = ax.k + 31 * i;
   const t = i / (sp.count - 1.0);
   const lily = among(sp.id, ['tiger-lily', 'madonna-lily']);
@@ -67,24 +69,28 @@ function site(sp, s, ax, j, i) {
   const progress = axis ? t : sp.layout === 'cluster' ? 1.0 - t : g.random(k + 10);
   const stagger = axis && j > 0 ? 0.38 : 0.13;
   const age = progress + stagger * (g.random(ax.k + 81) - 0.5) + 0.24 * (0.91 - s.opening * 0.01);
-  const phase = sp.count < 6 ? stages.stage(s.seed, (j + i) % s.stems, s.stems)
+  const phase = assigned != null ? assigned : sp.count < 6 ? stages.stage(s.seed, (j + i) % s.stems, s.stems)
     : age > 0.845 ? 'bud' : age > 0.65 ? 'half' : age < 0.115 ? 'fading'
     : g.random(k + 77) < 0.28 ? 'alternate' : 'open';
   const scale = (phase === 'bud' ? 0.61 + 0.39 * g.random(k + 83) : 1.0) * sp.diameter * s.size * 0.0001 * (0.86 + 0.22 * g.random(k + 2)) * (axis ? 1.07 - 0.29 * t : 1.0);
   const angle = sp.tilt + 0.24 * (g.random(k + 3) - 0.5) + (sp.layout === 'cluster' ? 0.67 * (t - 0.5)
     : axis && sp.tilt < 1.7 ? -0.47 * t ** 3.0 : 0.0);
+  const wilt = bloom.depth(s, phase);
   const tilt = sp.id === 'angel-trumpet' ? 2.81 + 0.24 * g.random(k + 22)
     : phase === 'bud' && sp.form === 'cone' ? 0.17
     : phase === 'bud' && axis && sp.tilt < 1.52 ? max(0.16, angle * 0.53)
     : sp.form === 'beak' && phase !== 'bud' ? 0.0
-    : angle + (phase === 'fading' ? 0.28 : phase === 'half' ? -0.12 : 0.0);
+    : wilt > 0 ? p.mix(angle, 2.44 + 0.56 * g.random(k + 37), wilt)
+    : angle + (phase === 'withered' ? min(0.76, 2.94 - angle) : phase === 'fading' ? 0.28 : phase === 'half' ? -0.12 : 0.0);
   const r = sp.id === 'angel-trumpet' ? sp.gauge * 0.66 : lily ? 2.48 - 0.52 * t : sp.layout === 'wood' ? sp.gauge * 0.36 : min(sp.gauge * 0.43, sp.diameter * 0.035);
   const arch = sp.id === 'angel-trumpet' ? 0.135 : tilt > 1.85 ? 0.32 : 0.062;
   const steps = lily || among(sp.id, ['angel-trumpet', 'fuchsia', 'summer-snowflake']) ? 14 : sp.count > 28 ? 5 : 8;
   const direction = g.radial(a, Math.sin(tilt), Math.cos(tilt));
+  const pos = wilt === 0 || among(sp.form, ['beak', 'cone']) ? q.end
+    : sub(q.end, [0.0, 0.42 * wilt * Math.sqrt(sum(pow(sub(q.end, q.base), 2))), 0.0]);
   const length = (0.74 - 0.39 * t) * sp.blade * s.leafSize * 0.01;
   return {
-    phase, pos: q.end, pose: p.scaled(q.end, a, -tilt, scale), root: q.base, node: q.node,
+    phase, pos, pose: p.scaled(pos, a, -tilt, scale), root: q.base, node: q.node,
     r: scale * (phase === 'bud' ? 14 : phase === 'half' ? 29 : 41),
     bract: lily ? g.pose(q.base, a + 0.21, 0.21 + 0.46 * t, 0.18 * length, length, length) : null,
     dir: direction, gauge: r, steps, arch,
@@ -100,18 +106,22 @@ function focus_point(sp, sites) {
   return blooms[scores.findIndex((v) => v === front)];
 }
 export function build(sp, s, axes) {
-  const raw = [];
-  axes.forEach((ax, j) => { for (let i = 0; i <= sp.count - 1; i++) raw.push(site(sp, s, ax, j, i)); });
+  const original = [];
+  axes.forEach((ax, j) => { for (let i = 0; i <= sp.count - 1; i++) original.push(site(sp, s, ax, j, i)); });
+  const phases = bloom.sequence(s, original.map((q) => q.phase));
+  const raw = original.map((q, i) => (phases[i] === q.phase ? q
+    : site(sp, s, axes[idiv(i, sp.count)], idiv(i, sp.count), i % sp.count, phases[i])));
   const offsets = among(sp.form, ['beak', 'cone']) ? raw.map((q) => q.pos) : contact.sites(raw);
   const sites = raw.map((q, i) => ({ ...q, pos: offsets[i], pose: contact.moved(q.pose, offsets[i]) }));
   const support = f.pedicels(axes, sites, sp.layout === 'wood' ? [0.38, 0.26, 0.12] : p.GREEN);
   const extra = among(sp.layout, ['arch', 'pendant']) ? axes.map((ax) => runner(sp, ax)) : [];
   const parts = stages.NAMES.flatMap((phase) => {
     const mats = sites.filter((item) => item.phase === phase).map((item) => item.pose);
-    return mats.length > 0 ? stages.tag(phase, p.place(flowers.build(stages.profile(sp, s, phase)), mats)) : [];
+    return mats.length > 0 ? stages.tag(phase, p.place(flowers.build(stages.profile(sp, s, phase)), mats), s) : [];
   });
   return {
     focus: focus_point(sp, sites), axes: support.axes,
-    branches: [...extra, ...support.branches], groups: [...support.bracts, ...parts],
+    branches: [...extra, ...support.branches],
+    groups: [...support.bracts, ...parts, ...fruit.groups(s, sites.filter((q) => q.phase === 'fruit').map((q) => q.pose))],
   };
 }

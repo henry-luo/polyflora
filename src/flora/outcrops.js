@@ -3,12 +3,17 @@
 import * as v from '../lambda/scene/camera.js';
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';
-import { add, mul, range } from '../lambda/core.js';
+import * as stalk from './flower_stalk.js';
+import { add, mul, min, range } from '../lambda/core.js';
+
+// Match the initial tangent, including the upward arch of the tube.
+const throat = (a, tilt) => m.unit(m.radial(a, Math.cos(tilt), Math.sin(tilt) + 0.27 * Math.PI));
 
 function bell(p, at, a, size, c, tilt, flare) {
   const dir = m.radial(a, Math.cos(tilt), Math.sin(tilt));
   const path = (t) => add(add(at, mul(dir, t * size)), mul(m.UP, 0.27 * size * Math.sin(Math.PI * t)));
-  const radius = (t) => size * (p.scallops
+  // Tightly packed florets have a slender neck at the rachis.
+  const radius = (t) => size * (p.bells || p.scallops ? 1.0 : min(1.0, 0.092 + 1.42 * t)) * (p.scallops
     ? 0.081 + 0.171 * Math.sin(Math.PI * t ** 0.73) ** 2 + 0.104 * t ** 5
     : 0.074 + 0.076 * Math.sin(Math.PI * t) + flare * t ** 5);
   return b.tagged([b.sweep(p, path, radius, c, {
@@ -24,7 +29,7 @@ export function aloe(p, path, a) {
   const out = [];
   for (let j = 0; j <= n - 1; j++) {
     const q = j / n;
-    const start = path(1 - (1 - q) * (p.head ? 0.092 : p.single ? 0.966 : 0.648));
+    const start = path(1 - (1 - q) * (p.head ? 0.196 : p.single ? 0.966 : 0.648));
     const tint = p.single ? b.mix(gold, p.accent, q ** 1.65)
       : p.head ? b.mix(gold, m.linear('#eb5b26'), q)
       : p.white ? p.accent
@@ -33,11 +38,11 @@ export function aloe(p, path, a) {
     if (p.bells) {
       const angle = a + m.TURN * j, foot = add(start, m.radial(angle, 0.057, 0.009));
       const tilt = -1.38 + q ** 5 * 1.58;
-      out.push(b.sweep(p, (t) => add(b.mix(start, foot, t), mul(m.UP, 0.026 * Math.sin(Math.PI * t))), 0.0019, p.accent, { rows: 5, cols: 4 }));
+      out.push(stalk.lateral(p, start, foot, throat(angle, tilt), 0.0019, 0.0019, p.accent, { rows: 12, cols: 4, lift: 0.23 }));
       if (p.white) out.push(b.stem(p, foot, add(foot, mul(m.radial(angle, Math.cos(tilt), Math.sin(tilt)), 0.101)), 0.0014, 0.0009, gold, { cols: 3, closeOnly: true }));
       out.push(...bell(p, foot, angle, p.white ? 0.081 : 0.07, tint, tilt, 0.152));
     } else
-      out.push(...bell(p, start, a + m.TURN * j, size, tint,
+      out.push(...bell(p, add(start, m.radial(a + m.TURN * j, (p.branch ? 0.49 : 1.0) * (0.0057 + 0.003 * (1 - q)))), a + m.TURN * j, size, tint,
         p.single ? 0.37 + q * 0.86 : p.head ? -0.87 + q * 1.78 : p.branch ? -1.2 + q * 1.88 : -1.07 + q ** 3 * 1.7,
         p.white ? 0.236 : p.narrow ? 0.165 : 0.081));
   }
@@ -66,7 +71,9 @@ export function cluster(p, k, at, a) {
   for (let j = 0; j <= (p.katy ? 15 : 10); j++) {
     const angle = a + m.TURN * j, r = 0.033 * Math.sqrt(j);
     const pt = add(at, m.radial(angle, r, 0.092 - 0.5 * r));
-    out.push(b.stem(p, at, pt, 0.005, 0.008, p.base));
+    const axis = p.katy ? m.unit(m.radial(angle, 0.25 + 0.44 * b.draw(p, k + 20 * j), 1.0))
+      : throat(angle, -1.18 + 0.22 * Math.cos(j));
+    out.push(stalk.lateral(p, at, pt, axis, 0.005, 0.008, p.base, { rows: p.katy ? 15 : 20, ease: 0.56 }));
     out.push(...(p.katy ? katy(p, k + 20 * j, pt, angle, j)
       : bell({ ...p, pigment: true }, pt, angle, 0.076 + 0.012 * Math.sin(7 * j), p.accent, -1.18 + 0.22 * Math.cos(j), 0.227)));
   }
@@ -92,7 +99,7 @@ export function euphorbia(p, k, at, a) {
   const angle = m.radial(a + Math.PI * 0.5);
   const end = add(at, m.radial(a, 0.065 + 0.036 * b.signed(p, k), 0.059 + 0.047 * b.signed(p, k + 1)));
   const axis = m.unit(m.radial(a, 0.69, 0.738));
-  return [b.stem(p, at, end, 0.005, 0.004, p.base), ...bracts(p, end, axis, angle)];
+  return [stalk.lateral(p, at, end, axis, 0.005, 0.004, p.base, { rows: 10 }), ...bracts(p, end, axis, angle)];
 }
 export function puya(p, k, root, top, dry, narrow) {
   const n = narrow ? 116 : 93;

@@ -7,6 +7,7 @@ import * as g from './geometry.js';
 import * as p from './petals.js';
 import * as ages from './leaf_stages.js';
 import * as flower from './paperflower.js';
+import * as bloom from './bloom_stage.js';
 import * as transform from '../lambda/scene/transform.js';
 import { add, sub, mul, max, min, idiv, raise, error } from '../lambda/core.js';
 
@@ -153,6 +154,11 @@ function spur(shoot, i, defer) {
     stalk: g.stalk(path, [1.56, 1.44, 1.29, 1.07, 0.82], 5, TWIG, [0.461, 0.267, 0.19], defer),
   };
 }
+function site_phase(s, k, t, u, shootAge) {
+  const age = 0.39 * t + 0.16 * u + 0.31 * shootAge + 0.28 * g.random(k + 5) + 0.25 * (0.91 - s.opening * 0.01);
+  return age > 0.928 ? 'bud' : age > 0.785 ? 'half' : age < 0.166 ? 'fading'
+    : shootAge + 0.53 * g.random(k + 7) > 0.79 ? 'alternate' : 'open';
+}
 function site(sp, s, spur, i) {
   const k = spur.k + 23 * i;
   const u = (i + 1.0) / sp.count;
@@ -164,9 +170,7 @@ function site(sp, s, spur, i) {
   const tangent = sub(spur.path[4], spur.path[3]);
   const continuation = i === sp.count - 1 ? mul(tangent, 0.69) : g.radial(spur.a, 8 * u, 0.0);
   const end = add(add(root, mul(axis, span)), continuation);
-  const age = 0.39 * spur.t + 0.16 * u + 0.31 * spur.age + 0.28 * g.random(k + 5) + 0.25 * (0.91 - s.opening * 0.01);
-  const phase = age > 0.928 ? 'bud' : age > 0.785 ? 'half' : age < 0.166 ? 'fading'
-    : spur.age + 0.53 * g.random(k + 7) > 0.79 ? 'alternate' : 'open';
+  const phase = site_phase(s, k, spur.t, u, spur.age);
   const size = sp.diameter * s.size * 0.0001 * (0.79 + 0.36 * g.random(k + 9)) * (phase === 'bud' ? 0.56 : phase === 'half' ? 0.83 : 1.0);
   const pose = transform.multiply(p.scaled(end, a, -pitch, size), g.pose(p.ZERO, g.TAU * g.random(k + 6)));
   // Continue the twig tangent into its last flower, including the collar
@@ -221,11 +225,35 @@ function wood(sp, s, base, forks, canes, shoots) {
     ...shoots.map((shoot) => g.stalk(shoot.path, span(16).map((i) => r * (0.39 - 0.019 * i)), 6, TWIG, [0.439, 0.32, 0.164])),
   ];
 }
-function branches(sp, s) {
+function leaders(s) {
   const base = trunk(s);
   const forks = span(min(2, s.stems - 1)).map((i) => fork(s, base, i));
   const canes = span(s.stems - 1).map((i) => cane(s, forks, i));
   const flowering = [...canes.flatMap((c) => span(7).map((j) => spray(s, c, j))), ...canes.map((c) => lateral(s, c, 0))];
+  return { base, forks, canes, flowering };
+}
+// Recover the ordered membership of each bract draw, including on archived
+// vines where two different canes shared the same original pigment. Only
+// replay the seed and opening order. No mesh generation or fitting here.
+export function bract_order(sp, s) {
+  const plan = leaders(s);
+  const shoots = plan.flowering;
+  const sites = shoots.flatMap((q, j) => span(5).flatMap((t) => span(sp.count - 1).map((i) =>
+    ({ shoot: j, phase: site_phase(s, q.k + 79 * t + 23 * i, t / 5.0, (i + 1.0) / sp.count, q.age) }))));
+  const draws = {};
+  for (const site of bloom.sites(s, sites)) {
+    const j = site.shoot, tone = shoots[j].tone;
+    const suffix = s.palette !== 0 || tone === 1 ? '' : '-' + PALETTES[tone].title;
+    const kind = (site.phase === 'bud' ? 'bud' : site.phase === 'open' ? 'flower-bract' : 'flower-bract-' + site.phase) + suffix;
+    (draws[kind] ??= []).push(j);
+  }
+  return { canes: plan.canes.map((c) => ({ pos: c.path[24] })),
+    shoots: shoots.map((q, i) => ({ pos: q.path[16], age: 1.0 - q.age, cane: i < 8 * s.stems ? idiv(i, 8) : i - 8 * s.stems })),
+    draws };
+}
+function branches(sp, s) {
+  const plan = leaders(s);
+  const base = plan.base, forks = plan.forks, canes = plan.canes, flowering = plan.flowering;
   const shoots = [...flowering, ...canes.map((c) => lateral(s, c, 1))];
   const leaves = shoots.flatMap((shoot) => span(s.leaves - 1).map((i) => leaf(sp, s, shoot, i)));
   const spurs = flowering.flatMap((shoot) => span(5).map((j) => spur(shoot, j, sp.batch === true)));

@@ -46,7 +46,9 @@ function pad(p, k, pt, a, tilt, size, depth) {
     const z = Math.sin(t), r = radius * Math.cos(t) * (1 + (p.pear ? 0.28 : 0.17) * z + (p.pear ? 0.024 * Math.sin(13 * t + 2 * u + k) : 0.0));
     return add(add(add(center, mul(axis, h * z)), mul(side, r * Math.cos(u))), mul(face, r * 0.235 * Math.sin(u)));
   };
-  const body = b.patch(p.close ? 20 : 12, p.close ? 28 : 16, 0, (u, t, j, i) => [surface((t - 0.5) * 3.135, -u * b.TAU), mul(c, 0.74 + 0.42 * t)], { wrap: true, minRows: 4, minCols: 6 });
+  const body = b.patch(p.close ? 20 : 12, p.close ? 28 : 16, 0, (u, t, j, i) => [surface((t - 0.5) * 3.135, -u * b.TAU), mul(c, 0.74 + 0.42 * t)],
+    // Retain the shoulder supporting a child pad or a pair of pear fruits.
+    { wrap: true, minRows: depth > 0 || p.pear ? 7 : 4, minCols: 6 });
   const spots = [];
   for (let j = -3; j <= 3; j++)
     for (let i = 0; i <= 9; i++) {
@@ -78,7 +80,10 @@ function pad(p, k, pt, a, tilt, size, depth) {
     }
     children = acc;
   }
-  return { k: children.k, parts: [body, ...spots, ...tufts, ...children.parts] };
+  const sites = [];
+  for (let j = -3; j <= 3; j++) for (let i = 0; i <= 9; i++) sites.push([(1 - (i + 0.5 * (Math.abs(j) % 2)) / 10) % 1.0, 0.5 + j * 0.318 / 3.135]);
+  const skin = { ...body, spineMap: { panel: 1, style: 'pad', sites } };
+  return { k: children.k, parts: [skin, ...spots, ...tufts, ...children.parts] };
 }
 function prickly(p) {
   const bark = m.linear('#76513b');
@@ -131,7 +136,10 @@ function barrel(p) {
         { cols: 3, rows: 2, fine: true, closeOnly: i % 5 !== 1 });
     })];
   } else if (p.flowering) top = flora.barrel(p, k, 5);
-  return [body, ...ribs, ...top];
+  const sites = [];
+  for (let i = 0; i <= n - 1; i++) for (let j = 2; j <= 12; j++) sites.push([(1 - i / n) % 1.0, (j + 0.35 * (i % 2)) / 14]);
+  const skin = { ...body, spineMap: { panel: 1, style: 'areole', ribs: n, sites } };
+  return [skin, ...ribs, ...top];
 }
 
 const station = (t) => (t < 0.8 ? (t * 0.903) / 0.8 : 0.903 + 0.097 * Math.sin((t - 0.8) * Math.PI * 2.5));
@@ -156,7 +164,10 @@ function column(p, k, source, r, n, main) {
     },
   });
   // The high flag bits carry the rib count for aligned distance rings.
-  const body = p.aligned ? { ...skin, flags: skin.flags + 32768 * p.ribs } : skin;
+  const body = p.aligned ? {
+    ...skin, flags: skin.flags + 32768 * p.ribs,
+    spineMap: { panel: 1, style: p.f === 'wool' || p.f === 'torch' ? 'wool' : 'areole', ribs: p.ribs, stations: n, rows: skin.rows },
+  } : skin;
   const spines = p.f === 'wool' ? 5 : p.f === 'torch' ? 7 : p.close ? 4 : p.lava || p.jointed ? 1 : 0;
   const details = [];
   if (spines !== 0)

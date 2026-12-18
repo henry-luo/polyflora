@@ -1,6 +1,7 @@
 // Port of home_flora/leaf_stages.ls. Share a handful of blade surfaces
 // across the plant. Older nodes are closer to the ground on an upright stem
 // and farther out in a basal rosette.
+import * as bloom from './bloom_stage.js';
 import * as organic from './variation.js';
 import * as g from './geometry.js';
 import { add, sub, mul, max, min } from '../lambda/core.js';
@@ -40,5 +41,22 @@ export function point(s, stage, t, d, width, length, pos, rgb) {
   const x = pos[0] * (1.0 - (young ? 0.26 * age : 0.0) - notch + s.shapeVariation * 0.0007 * t * phase);
   const color = add(rgb, mul(sub(tone, rgb), s.leafColor * 0.01 * strength));
   const dry = old ? s.weathering * 0.004 * stain * d + notch : 0.0;
-  return g.vertex([x + lean, pos[1] + age * lift + curl, pos[2]], add(color, mul(sub([0.52, 0.31, 0.14], color), dry)));
+  const c = add(color, mul(sub([0.52, 0.31, 0.14], color), dry));
+  const y = pos[1] + age * lift + curl;
+  const wilt = bloom.season(s) * (old ? 1.0 : young ? 0.68 : stage === 1 ? 0.81 : 0.94);
+  if (wilt === 0) return g.vertex([x + lean, y, pos[2]], c);
+  // Roll each margin about the rib, twist the narrowing lamina, and
+  // spend forward reach on the hanging tip. No offset at the petiole.
+  const fold = wilt * t;
+  const twist = fold * (1.36 * phase + 0.48 * Math.sin(k + 6 * t));
+  const crinkle = Math.sin(27 * t + 5 * d + k) + 0.38 * Math.sin(45 * t - 7 * d);
+  const side = (x + lean) * (1 - fold * (0.42 + 0.24 * d));
+  const roll = width * fold * (0.21 * d * d + 0.038 * crinkle * d);
+  const sag = length * t * fold * (0.40 + 0.064 * phase + 0.086 * Math.sin(6 * t));
+  const pt = [side * Math.cos(twist) - roll * Math.sin(twist) + width * fold * 0.115 * Math.sin(7 * t + k),
+    y - sag + side * Math.sin(twist) + roll * Math.cos(twist), pos[2] - length * fold * t * t * (0.47 + 0.124 * phase)];
+  const scorch = min(1.0, max(0.0, edge + 0.29 * d * d + 0.14 * crinkle));
+  const straw = add(add([0.61, 0.49, 0.16], mul([0.12, 0.045, 0.018], phase)), mul([-0.31, -0.32, -0.098], scorch));
+  const dried = mul(straw, 0.71 + 0.51 * c[1] + 0.087 * crinkle);
+  return g.vertex(pt, add(c, mul(sub(dried, c), wilt)));
 }

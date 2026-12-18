@@ -2,6 +2,7 @@
 // number of draws in each shoot separately so a stage change follows the
 // original random stream. PolyFlora hosts the sunflower and the carrot
 // (Queen Anne's lace); cereal, vine and branching crop forms are not ported.
+import * as life from '../botany/reproduction.js';
 import * as m from '../botany/mesh.js';
 import * as rng from '../botany/random.js';
 import * as s from '../botany/patch.js';
@@ -32,17 +33,26 @@ function shoot(p, i) {
 export function grow(recipe, profile) {
   const n = recipe.density === 0 ? 0 : Math.max(1, Math.trunc(Math.floor(profile.count * recipe.density *
     (recipe.variant === 'sparse' ? 0.53 : 1.0) + 0.5)));
-  const young = recipe.variant === 'young', ripe = recipe.variant === 'ripe', dry = recipe.variant === 'dry';
-  const green = s.mix(m.linear(recipe.leaf), m.linear('#cba052'), dry ? 0.83 : young ? 0.13 : ripe ? 0.26 : 0.0);
-  const produce = s.mix(s.mix(m.linear(recipe.tips), green, young ? 0.82 : 0.0), m.linear('#d5af77'), dry ? 0.72 : 0.0);
+  const staged = recipe.bloomStage != null;
+  const young = !staged && recipe.variant === 'young', ripe = staged ? recipe.bloomStage >= 200 : recipe.variant === 'ripe', dry = recipe.variant === 'dry';
+  // Homer names this `leaf`; renamed so the crop_leaves import stays visible.
+  const foliage = s.mix(m.linear(recipe.leaf), m.linear('#cba052'), dry ? 0.83 : young ? 0.13 : ripe ? 0.26 : 0.0);
+  const green = staged ? s.mix(m.linear(recipe.leaf), m.linear('#b08944'), life.dry(recipe)) : foliage;
+  const produce = staged ? life.color(recipe, mul(green, 1.57), m.linear(recipe.tips), m.linear('#82532c'))
+    : s.mix(s.mix(m.linear(recipe.tips), green, young ? 0.82 : 0.0), m.linear('#d5af77'), dry ? 0.72 : 0.0);
   const p = {
-    ...recipe, count: n, form: profile.form, w: profile.spread, ratio: recipe.spread / profile.spread,
+    ...recipe, staged, flowering: staged && recipe.bloomStage <= 100, gain: staged ? life.scale(recipe) : 1.0,
+    count: n, form: profile.form, w: profile.spread, ratio: recipe.spread / profile.spread,
     phase: rng.draw(recipe.seed, 0) * Math.PI * 2, young, ripe, green, produce,
   };
   const parts = [];
   for (let i = 0; i <= n - 1; i++) parts.push(...shoot(p, i));
   const offsets = cumsum([0, ...parts.map((b) => b.indices.length)]);
   const sites = [];
-  parts.forEach((b, i) => { if (b.organ != null) sites.push({ ...b.organ, owner: organs.owner(b.organ), firstIndex: offsets[i] }); });
+  parts.forEach((b, i) => {
+    if (b.organ != null) sites.push({ ...b.organ,
+      ...(staged && b.organ.origin !== 'storage' ? { sex: b.organ.sex || 'bisexual', maturity: life.progress(p) } : {}),
+      owner: organs.owner(b.organ), firstIndex: offsets[i] });
+  });
   return { wood: m.EMPTY, foliage: m.merge(parts), leaves: n, method: 'crop', structure: { produce: sites } };
 }

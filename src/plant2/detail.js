@@ -3,6 +3,8 @@
 // where the source specimen stays whole. Colliders are requested with
 // mode "none", for which TreeGen colliders.js returns null.
 import { cumsum, raise, error } from '../lambda/core.js';
+import * as cycle from '../flora/tree_cycle.js';
+import * as specimen from './specimen.js';
 
 // A sketch may be grafted to a level-three twig. Preserve its whole path
 // through the original grid IDs even when the adjacent shoots disappear.
@@ -22,9 +24,16 @@ export function layouts(s) {
   const starts = cumsum([0, ...parts.map((b) => (b.rows + 1) * (b.cols + 1))]);
   return parts.map((b, i) => ({ ...b, start: starts[i] }));
 }
-export function finish(sp, model, options, card_maps = null) {
+function reduce_model(sp, model, options) {
   if (options.collision != null && options.collision !== 'none') raise(error('Plant2 colliders are not supported in PolyFlora'));
   const factor = options.lod;
   if (factor == null || factor === 1) return { ...model, colliders: null };
   raise(error('Reduced Plant2 levels are not supported in PolyFlora'));
+}
+export function finish(sp, model, options, card_maps = null) {
+  const raw = reduce_model(sp, model, options);
+  if (raw.structure?.leafFrames == null || raw.leaves === 0 || !cycle.active(sp, raw.settings)) return raw;
+  const slots = cycle.sites(sp, model);
+  const staged = cycle.grow(sp, { ...raw, structure: { ...raw.structure, bloomSlots: slots } });
+  return { ...staged, bounds: specimen.placed_bounds(staged.groups) };
 }

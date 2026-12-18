@@ -19,7 +19,8 @@ function comb(v) {
         mul(p.mix(col, v.tip, top), 0.85 + 0.087 * Math.sin(68 * a + t * 3) + 0.055 * Math.cos(27 * a - t * 17))));
     }
   const skin = g.grid(45, 144, true, points);
-  return truthy(v.batch) ? { ...skin, down: [12710, 2.07, 0.41] } : g.velvet(skin, 12710, 2.07, 0.41);
+  // Dry the crest and its hairs together, as a single composite head.
+  return truthy(v.batch) && v.wilt === 0 ? { ...skin, down: [12710, 2.07, 0.41] } : g.velvet(skin, 12710, 2.07, 0.41);
 }
 function paw(v) {
   const points = [];

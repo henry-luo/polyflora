@@ -1,14 +1,16 @@
 // Port of home_flora/sprays.ls. Flowers borne along an axis. Each site
 // carries its own short pedicel.
 import * as contact from './contact.js';
+import * as fruit from './fruit.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as p from './petals.js';
 import * as f from './foliage.js';
 import * as stages from './stages.js';
 import * as c from './corollas.js';
 import * as buds from './buds.js';
 import * as clusters from './clusters.js';
-import { add, mul, idiv, raise, error } from '../lambda/core.js';
+import { add, sub, mul, pow, sum, idiv, raise, error } from '../lambda/core.js';
 
 function orchid(v) {
   const lift = 1.23 * (1 - v.opening);
@@ -23,22 +25,26 @@ function orchid(v) {
 }
 function whorled(v) {
   const cherry = v.id === 'cherry';
+  const female = v.variation.sex === 'female';
   const lift = 1.25 * (1 - v.opening);
   const profile = {
     mark: 'cleft', old: v.old, base: v.base, tip: v.tip, point: 0.41, flare: 0.91, fold: 0.1, frill: 0.029,
     notch: cherry ? 0.051 : 0.23,
   };
   const flower = [p.ring('flower', profile, [[5, 2, 0, 48, cherry ? 43 : 31, 0.18 + lift]], v.key),
-    ...p.stamens(cherry ? 23 : 10, cherry ? 18 : 9, 19, 0, p.GOLD, v.key),
-    p.bead('pistil', [0.74, 0.83, 0.36], 2, 11, 9)];
+    ...(female ? [p.group('styles', p.ball(p.CREAM, 6), [0, 1, 2, 3, 4].map((i) => {
+      const a = i * g.TAU / 5;
+      return g.pose(g.radial(a, 4.3, 11), a, -0.24, 1.1, 13, 1.1);
+    }))] : p.stamens(cherry ? 23 : 10, cherry ? 18 : 9, 19, 0, p.GOLD, v.key)),
+    ...(v.variation.sex === 'male' ? [] : [p.bead('pistil', [0.74, 0.83, 0.36], 2, 11, 9)])];
   if (cherry) return [p.sepals(v.key), ...flower];
   const points = [];
   for (let i = 0; i <= 11; i++)
-    for (let j = 0; j <= 29; j++) {
-      const u = i / 11.0, a = (g.TAU * j) / 30.0, rib = Math.cos(10 * a);
-      points.push(g.vertex(g.radial(-a, 4 + 10 * Math.sin(u * 2.52) + 0.61 * rib, 39 * u), mul([0.59, 0.67, 0.26], 0.85 + 0.14 * rib)));
+    for (let j = 0; j <= 59; j++) {
+      const u = i / 11.0, a = (g.TAU * j) / 60.0, rib = Math.cos((female ? 20 : 10) * a);
+      points.push(g.vertex(g.radial(-a, 4 + (female ? 13 : 8) * Math.sin(u * 2.52) + 0.61 * rib, 39 * u), mul([0.59, 0.67, 0.26], 0.85 + 0.14 * rib)));
     }
-  return [p.single('calyx', g.grid(11, 30, true, points)), ...p.place(flower, [g.pose([0.0, 39.0, 0.0], 0.0)])];
+  return [p.single('calyx', g.grid(11, 60, true, points)), ...p.place(flower, [g.pose([0.0, 39.0, 0.0], 0.0)])];
 }
 function bell(v, u, a) {
   const lavender = v.id === 'lavender';
@@ -81,7 +87,7 @@ function age(ax, t, k) {
 }
 const site = (root, pos, a, pitch, size, phase, r) => ({
   pos, phase, m: p.scaled(pos, a, -pitch, size),
-  root, dir: g.radial(a, Math.sin(pitch), Math.cos(pitch)), pitch, gauge: r,
+  root, yaw: a, size, dir: g.radial(a, Math.sin(pitch), Math.cos(pitch)), pitch, gauge: r,
   r: r < 0.4 ? size * 0.47 : size * (phase === 'bud' ? 14 : phase === 'half' ? 28 : 40),
 });
 function row(sp, s, ax, i) {
@@ -147,7 +153,7 @@ function fork(sp, s, ax, j) {
 export function flower(sp, s, phase) {
   if (sp.form !== 'spray' || !stages.NAMES.includes(phase)) raise(error('Expected a spray flower and a valid bloom stage'));
   const parts = blossom(stages.profile(sp, s, phase));
-  return { role: 'flower', nominal_span: sp.id === 'astilbe' ? 1.0 : 100.0, groups: stages.tag(phase, parts) };
+  return { role: 'flower', nominal_span: sp.id === 'astilbe' ? 1.0 : 100.0, groups: stages.tag(phase, parts, s) };
 }
 
 export function build(sp, s, axes) {
@@ -156,9 +162,16 @@ export function build(sp, s, axes) {
   const nodes = [];
   if (branched) for (const ax of axes) for (let j = 0; j <= n - 1; j++) nodes.push(sp.id === 'astilbe' ? plume(s, ax, j) : fork(sp, s, ax, j));
   const amount = sp.id === 'bluebell' ? 14 : sp.id === 'lavender' ? 54 : sp.id === 'orchid' ? 8 : 7;
-  const raw = [];
-  if (branched) for (const node of nodes) raw.push(...node.sites);
-  else for (const ax of axes) for (let i = 0; i <= amount - 1; i++) raw.push(row(sp, s, ax, i));
+  const original = [];
+  if (branched) for (const node of nodes) original.push(...node.sites);
+  else for (const ax of axes) for (let i = 0; i <= amount - 1; i++) original.push(row(sp, s, ax, i));
+  const raw = bloom.sites(s, original).map((q, i) => {
+    const w = bloom.depth(s, q.phase);
+    if (w === 0) return q;
+    const pitch = p.mix(q.pitch, 2.45 + 0.51 * g.random(s.seed + i), w);
+    const pos = sub(q.pos, [0.0, 0.49 * w * Math.sqrt(sum(pow(sub(q.pos, q.root), 2))), 0.0]);
+    return { ...q, ...site(q.root, pos, q.yaw, pitch, q.size, q.phase, q.gauge) };
+  });
   const positions = contact.sites(raw);
   const sites = raw.map((q, i) => {
     const pos = positions[i], r = q.gauge;
@@ -171,5 +184,5 @@ export function build(sp, s, axes) {
   });
   const focus = sp.id === 'bluebell' ? add(sites[4].pos, [0.0, -0.19 * s.size, 0.07 * s.size])
     : branched ? nodes[idiv(n, 2)].sites[1].pos : sp.id === 'lily-raceme' ? sites[2].pos : sites[idiv(amount, 3)].pos;
-  return { focus, axes: support.axes, branches: [...nodes.map((node) => node.branch), ...support.branches], groups: [...support.bracts, ...parts] };
+  return { focus, axes: support.axes, branches: [...nodes.map((node) => node.branch), ...support.branches], groups: [...support.bracts, ...parts, ...fruit.groups(s, sites.filter((q) => q.phase === 'fruit').map((q) => q.m))] };
 }

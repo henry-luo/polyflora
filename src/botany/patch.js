@@ -82,7 +82,7 @@ export const leaf = (p, k, base, d, size, width, rise, arch, opts = {}, col = nu
 
 // Ranges refer to the original draw buffer, including all subparts of one
 // organ. Mark only the first mesh of a contiguous set of parts.
-export const tagged = (parts, role, origin, style) => [
-  { ...parts[0], organ: { role, origin, style, indices: sum(parts.map((b) => b.indices.length)) } },
+export const tagged = (parts, role, origin, style, sex = null) => [
+  { ...parts[0], organ: { role, origin, style, ...(sex == null ? {} : { sex }), indices: sum(parts.map((b) => b.indices.length)) } },
   ...parts.slice(1),
 ];

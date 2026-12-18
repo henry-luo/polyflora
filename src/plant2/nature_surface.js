@@ -3,6 +3,7 @@
 // pigment from the vertex stream.
 import * as bark from './bark.js';
 import * as mat from './materials.js';
+import { raise, error } from '../lambda/core.js';
 
 function sample(p, data, tile, u, v) {
   const q = Math.abs(u - 0.5) * 2;
@@ -25,25 +26,41 @@ function sample(p, data, tile, u, v) {
     const pleat = Math.sin(u * 95 + 5 * v + warp);
     const fleck = p.spots ? Math.max(0.0, bark.noise(data, u, v, 34, 31) - 0.61) * (1 - v) ** 2 : 0.0;
     delta = [pleat * 0.097 + grain * 0.07, 0.045 * pleat - 0.048 * (1 - v) ** 3 - fleck * 1.27];
+  } else if (p.lichen) {
+    const ridges = Math.exp(-bark.cells(data, u, v, 11, 15) * 9);
+    delta = [0.24 * ridges, 0.22 * ridges - 0.094];
+  } else if (p.fungus) {
+    const pit = p.morel ? Math.min(1.0, bark.cells(data, u, v, 17, 14) * 4) : 0.29 * Math.max(0.0, cloud);
+    delta = [-0.41 * pit, -0.46 * pit];
   } else delta = [0.22 * grain, 0.11 * grain];
   const h = Math.fround(mat.clamp(0.5 + (elevation + delta[0] - 0.5) * (p.veins / 0.74)));
   const shade = tone + delta[1];
-  return { r: shade, g: shade + 0.015 * cloud, b: shade - 0.02 * warp, h, ao: (205 + h * 55) / 255, rough: p.roughness + 0.082 * grain + 0.11 * cloud };
+  // Only the cap has the wet cuticle. Keep the fibrous stalk matte.
+  const rough = tile === 3 && p.glossy ? 0.29 + warp * 0.19 : p.roughness;
+  return { r: shade, g: shade + 0.015 * cloud, b: shade - 0.02 * warp, h, ao: (205 + h * 55) / 255, rough: rough + 0.082 * grain + 0.11 * cloud };
 }
 export const settings = (recipe, sp) => ({
-  ...recipe, ribs: 6 + (recipe.seed % 8), spots: sp.specimen.collection === 'epiphytes',
+  ...recipe, ribs: 6 + (recipe.seed % 8), lichen: sp.kind === 'lichen', spots: sp.specimen.collection === 'epiphytes',
   parallel: ['bamboo', 'marine', 'succulent', 'epiphyte', 'marsh'].includes(sp.kind) ||
     ['banana', 'ti', 'cane', 'tulip', 'cattail', 'espeletia'].includes(sp.specimen.form),
 });
-export function maps(recipe, sp) {
-  const data = bark.lattice(recipe.seed), n = mat.size(recipe, 'leaf');
+function scan(p, n) {
+  const data = bark.lattice(p.seed);
   const half = Math.trunc(n / 2);
-  const p = settings(recipe, sp);
   const rows = [];
   for (let j = 0; j <= n - 1; j++) {
     const y = ((j % half) + 0.5) / half, layer = Math.trunc(j / half) * 2, samples = [];
     for (let i = 0; i <= n - 1; i++) samples.push(sample(p, data, layer + Math.trunc(i / half), ((i % half) + 0.5) / half, y));
     rows.push(mat.row(samples));
   }
-  return mat.foliage(rows, n, recipe.shader);
+  return rows;
+}
+export function fungus(n, seed, morel, glossy) {
+  if (![64, 128, 256, 512].includes(n)) raise(error('Invalid fungus atlas resolution'));
+  const p = { seed, veins: 0.74, roughness: 0.76, ribs: 6 + (seed % 8), fungus: true, morel, glossy };
+  return mat.swatch(scan(p, n), n);
+}
+export function maps(recipe, sp) {
+  const n = mat.size(recipe, 'leaf');
+  return mat.foliage(scan(settings(recipe, sp), n), n, recipe.shader);
 }

@@ -5,12 +5,14 @@ import * as branches from './florist_branches.js';
 import * as spikes from './florist_spikes.js';
 import * as sprays from './florist_sprays.js';
 import * as garden from './garden.js';
+import * as fruit from './fruit.js';
 import * as g from './geometry.js';
+import * as cycle from './bloom_stage.js';
 import * as p from './petals.js';
 import * as f from './foliage.js';
 import * as stages from './stages.js';
 import * as bloom from './florist_bloom.js';
-import { add, mul, max, min, sum, idiv } from '../lambda/core.js';
+import { add, mul, pow, max, min, sum, idiv } from '../lambda/core.js';
 
 export const FORMS = ['Whole plant', 'Cut stem', 'Bunch', 'Dried bunch'];
 const drying = (sp) => ['babys-breath', 'caspia', 'statice', 'billy-buttons', 'sea-holly', 'globe-amaranth',
@@ -78,8 +80,9 @@ export function parts(v) {
     return [p.single(v.stage === 'bud' ? 'bud' : 'flower', bloom.mounted(organ, pedicel_length(v.id), 1.81, p.GREEN))];
   }
   if (v.stage !== 'bud' && ['herbaceous-peony', 'china-aster', 'lisianthus'].includes(v.id)) return heads.double_bloom(v);
-  if (['pampas-grass', 'bunny-tail', 'hanging-amaranthus', 'plumed-celosia', 'cockscomb'].includes(v.id) ||
-    (v.stage !== 'bud' && ['king-protea', 'pincushion-protea', 'banksia', 'ornamental-pineapple', 'kangaroo-paw'].includes(v.id))) return spikes.build(v);
+  if ((v.stage !== 'bud' || v.variation.bloomStage == null) &&
+    ['pampas-grass', 'bunny-tail', 'hanging-amaranthus', 'plumed-celosia', 'cockscomb'].includes(v.id)) return spikes.build(v);
+  if (v.stage !== 'bud' && ['king-protea', 'pincushion-protea', 'banksia', 'ornamental-pineapple', 'kangaroo-paw'].includes(v.id)) return spikes.build(v);
   if (v.id === 'queen-annes-lace') return heads.build(v);
   if (v.stage !== 'bud' && ['scabiosa', 'sea-holly', 'billy-buttons', 'astrantia', 'globe-amaranth'].includes(v.id)) return heads.build(v);
   const mesh = v.stage === 'bud' ? bloom.bud(v) : v.id === 'anthurium' ? bloom.focal(v) : sprays.floret(v);
@@ -88,7 +91,7 @@ export function parts(v) {
 // Reapply every accessory's local transform after its head pivots in Stage D.
 function place(v, poses) {
   const organs = parts(v);
-  const placed = stages.tag(v.stage, p.place(organs, poses));
+  const placed = stages.tag(v.stage, p.place(organs, poses), v.variation);
   return placed.map((part, i) => (i > 0 && organs[0].kind === 'flower-head'
     ? { ...part, parentHead: placed[0].kind, localPoses: organs[i].matrices } : part));
 }
@@ -121,12 +124,23 @@ const sortBy = (list, key) => list.map((x, i) => [key(x), i, x]).sort((a, b) => 
 function flowering(sp, s) {
   const axes = Array.from({ length: s.stems }, (_, i) => f.axis(sp, s, i));
   const spray = ['cloud', 'sprig', 'fan', 'panicle'].includes(sp.layout) || sp.id === 'oncidium' ? sprays.build(sp, s, axes) : null;
-  let sites;
-  if (spray != null) sites = spray.sites;
+  let raw;
+  if (spray != null) raw = spray.sites;
   else {
-    sites = [];
-    axes.forEach((ax, j) => { for (let i = 0; i <= sp.count - 1; i++) sites.push(site(sp, s, ax, j, i)); });
+    raw = [];
+    axes.forEach((ax, j) => { for (let i = 0; i <= sp.count - 1; i++) raw.push(site(sp, s, ax, j, i)); });
   }
+  const phases = cycle.sequence(s, raw.map((q) => q.stage));
+  const sites = raw.map((q, i) => {
+    const w = cycle.depth(s, phases[i]);
+    if (w === 0 || sp.layout !== 'solo') return { ...q, stage: phases[i] };
+    const ax = axes[i];
+    const pitch = p.mix(sp.tilt, 2.12 + 0.67 * g.random(ax.k + 13), w);
+    const yaw = i === 0 ? 0.73 : ax.a;
+    const pos = f.neck(ax, yaw, pitch, w);
+    const size = Math.sqrt(sum(pow(q.matrix.slice(4, 7), 2)));
+    return { ...q, stage: phases[i], pos, matrix: p.scaled(pos, yaw, -pitch, size) };
+  });
   const groups = stages.NAMES.flatMap((stage) => {
     const poses = sites.filter((q) => q.stage === stage).map((q) => q.matrix);
     return poses.length > 0 ? place(stages.profile(sp, s, stage), poses) : [];
@@ -137,17 +151,19 @@ function flowering(sp, s) {
     : ['king-protea', 'cockscomb', 'billy-buttons', 'globe-amaranth', 'queen-annes-lace'].includes(sp.id) ? [0, 0.28, 0.1] : [0, 0, 0];
   // Prefer an unobstructed front-facing flower over the first branch joint.
   const candidates = sites.filter((q) => q.stage === 'open');
-  const choice = spray == null && sp.layout !== 'spike' ? sites[0]
+  const choice = candidates.length === 0 || (spray == null && sp.layout !== 'spike') ? sites[0]
     : sortBy(candidates, (q) => 0.0 - q.pos[2] - (sp.id === 'babys-breath' ? 0.95 : 0.51) * q.pos[1] - q.matrix[6] * (sp.id === 'babys-breath' ? 7 : 143))[0];
   // The first flower on a fork sits directly on the shoot. Start the bend
   // above its highest lateral (0.89), keeping that junction fixed.
   const shaped = ['solo', 'fork'].includes(sp.layout)
-    ? axes.map((ax, i) => f.direct(ax, sites[i * sp.count].matrix, sp.layout === 'fork' ? 0.90 : 0.87)) : axes;
+    ? axes.map((ax, i) => f.direct(ax, sites[i * sp.count].matrix, sp.layout === 'fork' ? 0.90 : f.neck_start(cycle.depth(s, phases[i])))) : axes;
   const body = f.build(sp, s, shaped, spray == null ? sites.flatMap((q) => q.twigs) : spray.twigs);
   const scale = sp.id === 'pampas-grass' ? 2.0 : ['hanging-amaranthus', 'plumed-celosia', 'banksia', 'kangaroo-paw'].includes(sp.id) ? 1.53
     : sp.diameter < 14 ? 2.6 : sp.id === 'anthurium' ? 1.32 : ['globe-amaranth', 'billy-buttons', 'bunny-tail', 'stock', 'tuberose'].includes(sp.id) ? 1.25 : 1.0;
   return {
     species: sp.latin, settings: s, heads: [{ pos: add(choice.pos, mul(focus, sp.diameter * s.size * 0.01)) }],
-    diameter: sp.diameter * s.size * 0.01 * scale, groups: [...body, ...groups],
+    diameter: sp.diameter * s.size * 0.01 * scale,
+    groups: [...body, ...groups, ...fruit.groups(s, sites.filter((q) => q.stage === 'fruit').map((q) => q.matrix),
+      sp.layout === 'orchid' || sp.id === 'alstroemeria' ? pedicel_length(sp.id) : 4.0)],
   };
 }

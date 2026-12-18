@@ -1,10 +1,11 @@
-// Port of home_flora/plant_bridge.ls. Compatibility path for Plant2 recipes
-// whose original generator was retired. Expand Flora instances only at this
+// Port of home_flora/plant_bridge.ls. Shared grid conversion for Plant2 urban
+// shoots and legacy Flora recipes. Expand Flora instances only at this
 // boundary. Plant2 stores one linear mesh with a grid plan, while the Flora
 // viewer keeps repeated organs instanced.
 import * as levels from './levels.js';
 import * as cuts from './cut_sheet.js';
 import * as motion from './motion.js';
+import * as life from '../botany/reproduction.js';
 import * as m from '../botany/mesh.js';
 import * as tr from '../lambda/scene/transform.js';
 import { add, mul, max, min, cumsum, idiv, startsWith } from '../lambda/core.js';
@@ -12,7 +13,8 @@ import { add, mul, max, min, cumsum, idiv, startsWith } from '../lambda/core.js'
 function flatten(part, level, palette) {
   const leaf = startsWith(part.kind, 'leaf') || startsWith(part.kind, 'basal') || part.kind === 'broad';
   const flower = startsWith(part.kind, 'flower') || startsWith(part.kind, 'bud') || startsWith(part.kind, 'bract');
-  const tile = palette == null || flower ? 2 : leaf ? 1 : 0;
+  const fruit = startsWith(part.kind, 'fruit');
+  const tile = fruit ? 3 : palette == null || flower ? 2 : leaf ? 1 : 0;
   const ps = part.mesh.patches;
   const q = ps != null && ps.length === 1 && ps[0][2] === 0 && part.mesh.indices.length < ps[0][4]
     ? cuts.mesh(part.mesh, level, tile)
@@ -35,11 +37,16 @@ function flatten(part, level, palette) {
   }
   return part.matrices.map((pose) => ({
     positions: tr.points(pose, q.positions), normals: motion.normals(pose, q.normals),
-    indices: faces, colors, uvs: q.uvs, patchGrids: g, flower,
+    indices: faces, colors, uvs: q.uvs, patchGrids: g, flower, fruit, sex: part.sex,
   }));
 }
 export function geometry(model, recipe, palette = null) {
-  const parts = model.groups.flatMap((part) => flatten(part, recipe.detail === 'closeup' ? 1 : 2, palette));
+  // Retain side lobes and veins on large, repeated urban leaves.
+  const parts = model.groups.flatMap((part) => {
+    const detailed = model.settings.woody === true && (startsWith(part.kind, 'leaf') || part.matrices.length < 220);
+    const level = recipe.detail === 'closeup' ? (detailed ? 0 : 1) : detailed ? 1 : 2;
+    return flatten(part, level, palette);
+  });
   const q = m.merge(parts);
   const x = q.positions;
   const y = [];
@@ -56,9 +63,11 @@ export function geometry(model, recipe, palette = null) {
   const faces = cumsum([0, ...parts.map((p) => p.indices.length)]);
   const produce = [];
   parts.forEach((p, i) => {
-    if (p.flower)
+    if (p.flower || p.fruit)
       produce.push({
-        role: 'flower', owner: 'homer_flora', style: model.settings.id, firstGrid: first[i], grids: first[i + 1] - first[i],
+        role: p.fruit ? 'fruit' : 'flower', ...(p.fruit ? { origin: 'flower' } : {}),
+        ...(recipe.bloomStage != null ? { sex: p.sex || 'bisexual', maturity: life.progress(recipe) } : {}),
+        owner: 'homer_flora', style: model.settings.id, firstGrid: first[i], grids: first[i + 1] - first[i],
         firstIndex: faces[i], indices: faces[i + 1] - faces[i],
       });
   });

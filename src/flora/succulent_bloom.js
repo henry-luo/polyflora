@@ -1,7 +1,9 @@
 // Port of home_flora/succulent_bloom.ls. Floral poses are measured at the
 // receptacle. A scape carries pendent bells, a branched cyme carries
 // stars, and cactus tubes grow from the areoles.
+import * as fruit from './fruit.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as p from './petals.js';
 import { add, sub, mul, max, range } from '../lambda/core.js';
 
@@ -24,7 +26,7 @@ function corolla(sp, s, stage, poses) {
   const cactus = sp.radius != null;
   const bell = sp.bells != null;
   const bud = stage === 2;
-  const old = stage === 3;
+  const old = stage >= 3;
   const aperture = s.opening * 0.01 * (bud ? 0.035 : stage === 1 ? 0.48 : old ? 0.72 : 1.0);
   const pigment = p.mix(sp.flower, old ? [0.56, 0.31, 0.18] : [1.0, 0.82, 0.56], old ? 0.51 : stage * s.color * 0.0012);
   const gold = sp.id === 'sand-dollar' ? [0.79, 0.18, 0.12] : [0.99, 0.67, 0.09];
@@ -47,7 +49,7 @@ function corolla(sp, s, stage, poses) {
     : star ? [[14, 5, 1, 51, 14, pitch], [12, 4, 3, 48, 14, pitch + 0.14 * aperture]]
     : cactus ? [[16, 5, 1, 49, 17, pitch], [13, 4, 3, 44, 17, pitch + 0.27 * aperture], [10, 3, 5, 36, 16, pitch + 0.48 * aperture]]
     : [[5, 3, 1, 49, 23, pitch]];
-  const tag = ['flower', 'flower-half', 'bud', 'flower-fading'][stage];
+  const tag = ['flower', 'flower-half', 'bud', 'flower-fading', 'flower-withered'][stage];
   const petals = bud && arching(sp) ? closedBell(sp, pigment) : p.ring(tag, spec, rows, s.seed + stage);
   // Fleshy sepals wrap the stalk/bell junction, including unopened tips.
   const calyx = arching(sp)
@@ -59,14 +61,17 @@ function corolla(sp, s, stage, poses) {
     : p.stamens(cactus ? 48 : 10, 9, cactus ? 23 : 12, 5, p.GOLD, s.seed).map((group) => ({ ...group, kind: group.kind + '-' + tag }));
   const core = !cactus || bud ? []
     : [p.bead('style-' + tag, [0.86, 0.86, 0.48], 1.9, 16, 18), p.ring('stigma-' + tag, { base: p.CREAM, tip: [0.78, 0.9, 0.36] }, [[7, 0.5, 32, 6, 2.4, 0.82]], s.seed)];
-  return p.place([petals, basepart, ...calyx, ...inside, ...core], poses);
+  return p.place([old && s.bloomStage != null ? bloom.dry(petals, bloom.depth(s, stage === 4 ? 'withered' : 'fading')) : petals,
+    basepart, ...calyx, ...inside, ...core], poses);
 }
 export function groups(sp, s, items) {
-  const out = [];
-  for (let i = 0; i <= 3; i++) {
-    const poses = items.filter((item) => item.stage === i).map((item) => item.m);
+  const names = ['open', 'half', 'bud', 'fading', 'withered'];
+  const phases = bloom.sequence(s, items.map((item) => names[item.stage]));
+  const out = [...fruit.groups(s, items.filter((item, j) => phases[j] === 'fruit').map((item) => item.m))];
+  names.forEach((stage, i) => {
+    const poses = items.filter((item, j) => phases[j] === stage).map((item) => item.m);
     if (poses.length > 0) out.push(...corolla(sp, s, i, poses));
-  }
+  });
   return out;
 }
 const stageAt = (t) => (t > 0.84 ? 2 : t > 0.61 ? 1 : t < 0.11 ? 3 : 0);

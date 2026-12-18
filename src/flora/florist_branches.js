@@ -1,5 +1,8 @@
 // Port of home_flora/florist_branches.ls. Evergreen sprays, cut berry
 // branches and leafless winter stems.
+import * as tr from '../lambda/scene/transform.js';
+import * as forms from './fruit.js';
+import * as life from '../botany/reproduction.js';
 import * as g from './geometry.js';
 import * as p from './petals.js';
 import * as b from './florist_bloom.js';
@@ -76,10 +79,35 @@ function winter_node(sp, s, path, q, radius, n) {
 }
 // Keep stalk and fruit on a single pivot, including when the solver swings
 // a cluster away from a neighbouring twig.
+function tissue(sp, s, j) {
+  const raw = sp.id === 'seeded-eucalyptus' ? capsule(sp)
+    : ['italian-ruscus', 'israeli-ruscus'].includes(sp.id) ? b.oval([0, 0.96, 0], 1.0, 1.02, [0.86, 0.059, 0.031], 12)
+    : berry(sp, s, j);
+  if (s.bloomStage == null || sp.id === 'pussy-willow') return raw;
+  if (s.bloomStage <= 100) {
+    const t = s.bloomStage * 0.01;
+    const male = s.sex === 'male', hyper = sp.id === 'hypericum';
+    const col = hyper ? [1.0, 0.79, 0.084] : [0.98, 0.96, 0.87];
+    const n = sp.id === 'seeded-eucalyptus' ? 14 : hyper ? 5 : 6;
+    const size = male ? 0.81 : 1.0;
+    const petals = [];
+    for (let i = 0; i <= n - 1; i++) {
+      const a = i * g.TAU / n;
+      petals.push(b.blade(p.ZERO, a, size, n === 14 ? 0.1 : 0.72, 1.42 - t * (n === 14 ? 0.58 : 1.29), 0.11, p.GREEN, col));
+    }
+    const anthers = !male && !hyper ? [] : [0, 1, 2, 3, 4, 5].map((i) => b.oval(g.radial(i * g.TAU / 6, 0.25 * t, 0.39), 0.073, 0.16, [0.91, 0.58, 0.06], 6));
+    return g.merge([b.oval([0, 0.21, 0], 0.24, 0.27, male ? [0.95, 0.65, 0.18] : p.GREEN, 8), ...petals, ...anthers]);
+  }
+  const gain = life.scale(s);
+  const colors = [];
+  for (let i = 0; i <= Math.trunc(raw.colors.length / 3) - 1; i++)
+    colors.push(...life.color(s, [0.33, 0.53, 0.14], raw.colors.slice(3 * i, 3 * i + 3), [0.36, 0.18, 0.08]));
+  return { ...raw, positions: mul(raw.positions, gain), colors };
+}
 function winter_fruit(sp, s, j) {
   const willow = sp.id === 'pussy-willow';
   const reach = willow ? 0.97 + 0.12 * j : 0.89 + 0.21 * j;
-  const skin = berry(sp, s, j);
+  const skin = tissue(sp, s, j);
   return b.mounted(skin, reach, willow ? 0.134 : 0.096, [0.39, 0.224, 0.119]);
 }
 function fruit(sp, s, root, a, k, n) {
@@ -136,7 +164,8 @@ function twig(sp, s, root, a, length, rise, n, k, minor) {
       for (const z of paired ? [0, 1] : [0])
         if (s.preparation === 0 || minor || q.rank > 0.27) leaves.push(leaf(sp, s, q.pos, q.a + z * Math.PI, q.rank, q.k + z, minor));
   let fruiting = [];
-  if (sp.id === 'hypericum') fruiting = [fruit(sp, s, path[count], a, k, sp.count)];
+  if (sp.id === 'italian-ruscus' && s.bloomStage != null && minor) fruiting = [fruit({ ...sp, id: 'hypericum', diameter: 12 }, s, path[count], a, k, 5)];
+  else if (sp.id === 'hypericum') fruiting = [fruit(sp, s, path[count], a, k, sp.count)];
   else if (sp.id === 'seeded-eucalyptus' || (winter && !curly))
     nodes.forEach((q, j) => {
       if (q.rank > 0.27 && (sp.id !== 'seeded-eucalyptus' || j % 3 === 0))
@@ -170,10 +199,47 @@ function branch(sp, s, i) {
   }
   return out;
 }
+// A Ruscus flower sits on a flattened shoot. Carry its pose through
+// the same leaf fit so the berry stays on the midrib when the blade turns.
+function cladodes(sp, s, groups) {
+  const bloom = s.bloomStage <= 100;
+  const local = g.pose(blades.midrib(sp, s, 1), 0.0, 0.0, 6, 6, 6);
+  if (!bloom && s.sex === 'male') return [];
+  return groups.filter((part) => part.kind === ages.NAMES[1]).map((part) => ({
+    ...p.group(bloom ? 'flower-cladode' : 'fruit-cladode', tissue(sp, s, 0), part.matrices.map((m) => tr.multiply(m, local))),
+    parentHead: part.kind, localPoses: [local],
+    role: bloom ? 'flower' : 'fruit', sex: s.sex, maturity: life.progress(s),
+  }));
+}
+function spadix(s, shoots) {
+  const path = shoots[0].path;
+  const node = path[path.length - 6];
+  const pose = g.pose(node, 0.4, -0.64);
+  const tip = [0, 112, 0];
+  const stalk = g.tube([p.ZERO, tip], [9, 6], 9, p.GREEN);
+  const bloom = s.bloomStage <= 100;
+  const scale = min(1.0, s.bloomStage * 0.01);
+  let body;
+  if (bloom) {
+    const points = [];
+    for (let j = 0; j <= 18; j++) for (let i = 0; i <= 16; i++) {
+      const t = j / 18, v = i / 8 - 1;
+      const a = v * (2.91 - 1.46 * scale * t), r = 8 + 51 * Math.sin(Math.PI * t) ** 0.68;
+      points.push(g.vertex(add(tip, g.radial(a, r, 226 * t)), p.mix(p.GREEN, [0.99, 0.96, 0.79], t ** 0.33)));
+    }
+    body = g.merge([b.oval(add(tip, [0, 87, 0]), 19, 89, [0.93, 0.84, 0.46], 14), g.grid(18, 16, false, points)]);
+  } else body = forms.mesh(life.profile('monstera'), s);
+  const raised = { ...body, positions: tr.points(g.pose(tip, 0.0), body.positions) };
+  return [{
+    ...p.group(bloom ? 'flower-spadix' : 'fruit-monstera', g.merge([stalk, bloom ? body : raised]), [pose]),
+    role: bloom ? 'flower' : 'fruit', sex: 'bisexual', maturity: life.progress(s),
+  }];
+}
 const sortBy = (list, key) => list.map((x, i) => [key(x), i, x]).sort((p, q) => p[0] - q[0] || p[1] - q[1]).map((e) => e[2]);
 function shrub(sp, s) {
   const shoots = Array.from({ length: s.stems }, (_, i) => branch(sp, s, i)).flat();
-  const fruits = shoots.flatMap((q) => q.fruit);
+  const bloom = s.bloomStage != null && s.bloomStage <= 100;
+  const fruits = s.sex === 'male' && !bloom ? [] : shoots.flatMap((q) => q.fruit);
   const leaves = shoots.flatMap((q) => q.leaves);
   const focus = fruits.length > 0 ? sortBy(fruits, (q) => 0 - q.pos[2] - 0.61 * q.pos[1])[0].pos
     : leaves.length > 0 ? sortBy(leaves, (q) => 0 - q.pos[2] - 0.69 * q.pos[1])[0].pos : shoots[0].path[53];
@@ -186,13 +252,18 @@ function shrub(sp, s) {
     const poses = fruits.filter((q) => q.index === i).map((q) => q.m);
     if (poses.length > 0)
       groups.push({
-        ...p.group('fruit' + String(i), sp.id === 'seeded-eucalyptus' ? capsule(sp) : sp.layout === 'winter' ? winter_fruit(sp, s, i) : berry(sp, s, i), poses),
+        ...p.group((bloom ? 'flower' : 'fruit') + String(i), sp.layout === 'winter' ? winter_fruit(sp, s, i) : tissue(sp, s, i), poses),
+        ...(s.bloomStage == null ? {} : { role: bloom ? 'flower' : 'fruit', sex: s.sex || 'bisexual', maturity: life.progress(s) }),
         roughness: ['hypericum', 'winterberry'].includes(sp.id) ? 0.32 : 0.81,
       });
   }
+  const extra = s.bloomStage == null ? [] : sp.id === 'israeli-ruscus' ? cladodes(sp, s, groups)
+    : sp.id === 'monstera' && s.preparation === 0 ? spadix(s, shoots) : [];
   return {
-    species: sp.latin, settings: s, heads: [{ pos: focus }],
-    diameter: sp.layout === 'fruit' || sp.layout === 'winter' ? max(77, sp.diameter) : sp.diameter * (sp.id === 'baby-blue' ? 1.49 : 1.16), groups,
+    species: sp.latin, settings: s,
+    heads: [{ pos: sp.id === 'monstera' && extra.length > 0 ? tr.point(extra[0].matrices[0], [0, 207, 0]) : focus }],
+    diameter: sp.layout === 'fruit' || sp.layout === 'winter' ? max(77, sp.diameter) : sp.diameter * (sp.id === 'baby-blue' ? 1.49 : 1.16),
+    groups: [...groups, ...extra],
   };
 }
 export const generate = (sp, s) => (sp.layout === 'frond' ? blades.fern(sp, s) : sp.id === 'ornamental-cabbage' ? blades.cabbage(sp, s) : shrub(sp, s));

@@ -3,6 +3,7 @@
 import * as organic from './variation.js';
 import * as growth from './growth.js';
 import * as g from './geometry.js';
+import * as bloom from './bloom_stage.js';
 import * as organs from '../botany/organs.js';
 import { add, sub, mul, max, min, range, startsWith } from '../lambda/core.js';
 
@@ -25,6 +26,21 @@ export function ball(color, n = 12) {
   return g.grid(8, n, true, points);
 }
 export const bead = (kind, col, r, h, y) => group(kind, ball(col, 20), [g.pose([0.0, y, 0.0], 0.0, 0.0, r, h, r)]);
+
+// Preserve the different throat markings even without a texture or at
+// distance. Fine spots belong to the marked atlas, not the vertex grid.
+export function tepal(s, pigment, u, d) {
+  const stripe = Math.exp(-42 * d * d);
+  const throat = (1 - u) ** 4.0;
+  if (s.species === 'madonna-lily') return mix(pigment, [1.0, 0.999, 0.991], 0.91 * (1 - throat));
+  if (s.species === 'daylily') return mix(pigment, [1.0, 0.86, 0.144], min(1.0, 1.62 * throat + 0.54 * stripe * (1 - u)));
+  if (s.species === 'hippeastrum') return mix(pigment, [0.96, 1.0, 0.74], min(1.0, throat + 0.58 * stripe * (1 - u) ** 2.0));
+  if (['lily', 'lily-raceme'].includes(s.species)) {
+    const band = (1 - d * d) * Math.sin(Math.PI * u);
+    return mix(mix(pigment, [1.0, 0.982, 0.997], 0.72 * d * d), [0.96, 0.097, 0.49], band * (0.32 + 0.28 * stripe));
+  }
+  return pigment;
+}
 
 // Shape controls include broad ruffled margins, fluted rays and rolled quills.
 function surface(s, u, v, k) {
@@ -51,11 +67,14 @@ function surface(s, u, v, k) {
     : s.mark === 'blotch' ? min(1.0, max(0.0, (0.63 - u - 0.19 * d + 0.04 * vein) * 15.0))
     : s.mark === 'iris' ? max(0.0, 1.0 - d * 4.0) * min(1.0, (1.0 - u) * 2.0) : 0.0;
   const pigment = mix(rgb, s.mark === 'iris' ? GOLD : s.base, ink);
-  const spots = s.mark === 'lily' && u > 0.16 && u < 0.64 && d < 0.83
+  const spots = !bloom.ENABLED && s.mark === 'lily' && u > 0.16 && u < 0.64 && d < 0.83
     ? max(0.0, Math.sin(63 * u + Math.cos(11 * v)) * Math.cos(24 * v + 4 * Math.sin(35 * u)) - 0.68) * 2.7 : 0.0;
   const patterned = s.mark === 'poppy' ? mix(pigment, [0.12, 0.029, 0.09], min(1.0, max(0.0, 5.0 - 16.0 * u - 3.1 * d * d)))
+    : bloom.ENABLED && s.mark === 'lily' ? tepal(s, pigment, u, d)
     : s.mark === 'lily' ? mix(pigment, [0.49, 0.031, 0.14], spots) : pigment;
-  const edge = s.old ? (0.39 + 0.13 * vein) * (tip + 0.42 * d ** 5.0) : 0.0;
+  const bright = bloom.ENABLED && s.flower !== false;
+  const edge = s.old && bright ? (0.14 + 0.06 * vein) * (tip * tip + 0.25 * d ** 8.0)
+    : s.old ? (0.39 + 0.13 * vein) * (tip + 0.42 * d ** 5.0) : 0.0;
   // Recurve the tips of lily tepals. Poppies wrap four paper-thin blades around the capsule.
   const bladePos = s.recurved === true ? [x * (1.0 - dry * 0.65), y - 0.55 * u * u + 0.14 * arc, 0.95 * z - 0.56 * tip - 0.24 * dry]
     : s.mark === 'lily' ? [x * (1.0 - dry * 0.65), y - 0.215 * tip + 0.123 * arc, 0.98 * z - 0.144 * tip - 0.24 * dry]
@@ -66,7 +85,9 @@ function surface(s, u, v, k) {
   const run = min(1.0, u / 0.27);
   const neck = 0.007 + 0.993 * run * run * (3.0 - 2.0 * run);
   const pos = [bladePos[0] * neck, bladePos[1] * neck, bladePos[2] + 0.014 * (1.0 - u)];
-  return g.vertex(pos, mul(mix(patterned, [0.49, 0.29, 0.105], edge), 0.9 + 0.046 * vein + 0.045 * Math.cos(4.0 * v + k)));
+  const fold = Math.cos(4.0 * v + k);
+  const light = bright ? 0.977 + 0.012 * vein + 0.011 * fold : 0.90 + 0.046 * vein + 0.045 * fold;
+  return g.vertex(pos, mul(mix(patterned, [0.49, 0.29, 0.105], edge), light));
 }
 const ROWS = 21;
 const DEFAULT_SPEC = { old: false, point: 0.54, flare: 0.38, curl: 0.0, fold: 0.09, twist: 0.04, frill: 0.01, notch: 0.0, mark: '' };
@@ -92,7 +113,7 @@ export function ring(kind, s, rows, seed) {
   const sector = !startsWith(kind, 'flower') || row0[0] < 4 || ['poppy', 'lily', 'iris', 'blotch'].includes(s.mark) || row0[5] > 1.51 ? null
     : { base: (Math.PI * row0[1]) / (row0[0] * row0[4]), run: (Math.PI * row0[3] * max(0.0, Math.cos(row0[5]))) / (row0[0] * row0[4]) };
   const crowded = sector != null && sector.base + 0.5 * sector.run < 0.63;
-  const mesh = blade({ ...s, sector }, seed * 0.19);
+  const mesh = blade({ ...s, sector, flower: startsWith(kind, 'flower') }, seed * 0.19);
   const rolls = rows.map((row) => (sector == null ? [0.0, 0.0] : growth.whorl(row, mesh, ROWS)));
   const mats = [];
   rows.forEach((row, r) => {
@@ -135,8 +156,12 @@ export function disc(n, r, h, center, outer) {
   ];
 }
 
-export const lily_bracts = (sites) =>
-  group('bract', blade({ base: GREEN, tip: [0.22, 0.42, 0.113], curl: -0.23, fold: 0.093, point: 0.81, flare: -0.69 }), sites.map((item) => item.bract));
+export const lily_bracts = (sites, wilt) =>
+  group('bract', blade({
+    flower: false, base: mix(GREEN, [0.41, 0.32, 0.102], wilt),
+    tip: mix([0.22, 0.42, 0.113], [0.65, 0.43, 0.16], wilt), curl: -0.23 - 0.61 * wilt, fold: 0.093 + 0.21 * wilt,
+    point: 0.81, flare: -0.69,
+  }), sites.map((item) => item.bract));
 
 // Close-packed whorls grow along nested curves in a radial section of the
 // head. The two margins of a petal occupy opposite sides of the same layer.

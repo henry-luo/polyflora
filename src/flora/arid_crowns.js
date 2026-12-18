@@ -4,7 +4,7 @@ import * as m from '../botany/mesh.js';
 import * as flesh from './arid_leaf.js';
 import * as b from '../botany/brush.js';
 import * as flora from './outcrops.js';
-import { add, sub, mul, max, range } from '../lambda/core.js';
+import { add, sub, mul, max, min, range } from '../lambda/core.js';
 
 export const FORMS = ['vaombe', 'macroclada', 'capitata', 'haworthioides', 'bellatula', 'rauhii', 'albiflora', 'divaricata',
   'beharensis', 'daigremontiana', 'delagoensis', 'fedtschenkoi', 'blossfeldiana', 'synsepala', 'orgyalis'];
@@ -54,7 +54,7 @@ function aloe_leaf(p, at, k, i, j, n) {
         hairs.push(b.sweep(p, (u) => add(foot, mul(add(mul(out, (0.064 + 0.012 * z) * u), mul(curl, u * u)), size)),
           (u) => size * (0.0086 - 0.0083 * u), CREAM, { rows: 2, cols: 3, closeOnly: true }));
       }
-  return [leaf, ...spines, ...hairs];
+  return [{ ...leaf, carry: spines.length + hairs.length }, ...spines, ...hairs];
 }
 function spike(p, k, top, j) {
   const a = p.phase + m.TURN * j;
@@ -108,15 +108,16 @@ function offsets(p, leaf, k, a, size) {
 }
 function pair(p, k, root, end, a, offset, j, i) {
   const q = (j + 0.7) / p.n, t = p.felt ? 0.31 + 0.69 * q : 0.082 + 0.918 * q;
-  const start = b.mix(root, end, t);
   const angle = a + Math.PI * ((i * 2) / p.pairs + j * (p.tubes ? 1 / 3 : 0.5)) + 0.138 * b.signed(p, k);
+  const start = add(b.mix(root, end, t), p.katy ? m.radial(angle, 0.012 - 0.006 * t) : m.ZERO);
   const size = p.w * (1 - 0.396 * q ** 3 + 0.071 * b.signed(p, k + 1)) * (offset ? 0.46 : 1.0);
   const width = size * (p.tubes ? 0.053 : p.mother ? 0.238 : p.copper ? 0.288 : p.felt ? 0.42 : 0.401);
   const rise = size * ((p.copper ? 0.087 + q * 0.79 : p.felt ? -0.39 + 0.89 * q : p.walking ? -0.16 + 0.96 * q * q : p.tubes ? 0.14 + q * 0.81 : 0.012 + q * 0.53) + 0.078 * b.signed(p, k + 2));
   const arch = size * (p.mother ? 0.15 : p.tubes ? 0.061 : 0.093);
   const curve = (u) => add(start, m.radial(angle, u * size, u * rise + 4 * arch * u * (1 - u)));
   const tooth = p.copper ? 0.0 : p.felt ? 0.098 : p.scallops ? 0.048 : p.walking ? 0.054 : p.mother ? 0.067 : 0.039;
-  const edge = (u) => 1 + tooth * Math.cos((p.felt ? 9 : 16) * Math.PI * u);
+  const edge = (u) => (1 + tooth * Math.cos((p.felt ? 9 : 16) * Math.PI * u)) *
+    (p.katy ? min(1.0, 0.15 + 2.2 * u) : 1.0);
   const flare = p.mother || p.felt ? -0.714 : p.tubes ? 0.0 : p.copper ? 0.49 : 0.871;
   const color = p.tubes ? m.linear('#8d9f67') : p.copper ? b.mix(p.base, p.accent, Math.sqrt(q)) : p.base;
   const fold = p.mother ? 0.514 : 0.243, power = p.walking ? 0.5 : p.tubes ? 0.147 : p.katy ? 0.41 : 0.57;
@@ -126,17 +127,21 @@ function pair(p, k, root, end, a, offset, j, i) {
     edge, fold, power, flare, ripple: p.copper ? 0.006 : p.felt ? 0.116 : 0.041,
     paint: (u, x, c) => tint(p, u, x, c),
   });
-  return [leaf, ...(p.mother || p.tubes ? offsets(p, leaf, k + 4, angle, size) : [])];
+  const young = p.mother || p.tubes ? offsets(p, leaf, k + 4, angle, size) : [];
+  return [{ ...leaf, carry: young.length }, ...young.map((q) => ({ ...q, blade: false }))];
 }
 function cluster(p, index, clusters) {
   const a = p.phase + index * m.TURN, offset = p.walking && index > 0;
-  const root = offset ? m.radial(a, 0.71, 0.052) : m.ZERO;
+  // Distribute the low basal nodes of the six flowering shoots. Their
+  // opposite leaves need space to open before reaching the outer canopy.
+  const rank = Math.sqrt(index / clusters);
+  const root = offset ? m.radial(a, 0.71, 0.052) : p.katy ? m.radial(a, rank * p.w * 0.68) : m.ZERO;
   const link = offset ? [b.sweep(p, (t) => add(mul(root, t), m.radial(a + 1.57, 0.061 * Math.sin(3.14 * t), 0.073 * Math.sin(3.14 * t))), (t) => 0.012 - 0.005 * t, p.base, { rows: 8, cols: 5 })] : [];
   const stride = 4 + (p.tubes ? 12 : p.mother ? 78 : 0);
   const draws = 1 + p.n * p.pairs * stride;
   const k = 1 + index * (draws + (p.katy ? 19 * 20 : 0));
   const h = (p.walking ? 0.086 : p.katy ? 0.249 : p.felt ? 0.874 : 0.594) * (1 - (0.477 * index) / clusters + 0.086 * b.signed(p, k));
-  const spread = p.walking ? 0.0 : (index / clusters) ** 0.66 * (p.copper ? 0.45 : p.felt ? 0.513 : 0.329);
+  const spread = p.walking ? 0.0 : p.katy ? 0.223 * rank : (index / clusters) ** 0.66 * (p.copper ? 0.45 : p.felt ? 0.513 : 0.329);
   const end = add(root, m.radial(a, spread, h));
   const main = b.stem(p, root, end, p.felt ? 0.044 : 0.018, p.felt ? 0.018 : 0.009, p.felt ? m.linear('#916e49') : p.base);
   const leaves = [];

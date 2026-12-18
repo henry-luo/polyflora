@@ -3,6 +3,7 @@
 import * as organic from './variation.js';
 import * as contact from './contact.js';
 import * as ages from './leaf_stages.js';
+import * as stages from './bloom_stage.js';
 import * as g from './geometry.js';
 import * as l from './leaf.js';
 import * as b from './bloom.js';
@@ -118,10 +119,12 @@ const organs = () => (ORGAN_CACHE ??= {
 });
 export function generate(options) {
   const ORGANS = organs();
-  const p = settings(options);
+  const p = { ...settings(options), ...stages.setting(options) };
   const axes = Array.from({ length: p.stems }, (_, i) => axis(p, i));
   const heads = axes.flatMap((s) => Array.from({ length: p.tiers }, (_, i) => whorl(p, s, i)));
   const sites = heads.flatMap((w) => [w.n, 15, 10, 5].flatMap((n, r) => Array.from({ length: n }, (_, j) => floret(p, w, r, j, n))));
+  const corollas = sites.filter((site) => site.kind !== '');
+  const phases = stages.sequence(p, corollas.map((q) => (q.kind === 'faded' ? 'fading' : q.kind === 'flower' ? 'open' : q.kind)));
   const leaves = Array.from({ length: p.leaves }, (_, i) => basal(p, i));
   const pairs = heads.flatMap((w) => [0, 1].map((j) => pair_leaf(p, w, j)));
   const stalks = g.merge([g.velvet(g.merge(axes.map(stem)), p.stems * 1800, 0.58, 0.06), ...leaves.map((item) => item.stalk)]);
@@ -136,10 +139,11 @@ export function generate(options) {
     if (mats.length > 0) bracts.push(batch(i === 0 ? 'bract' : i === 2 ? 'bract-young' : 'bract-aging', l.leaf(0.8, false, p, i), mats));
   }
   const flowers = [];
-  for (const kind of ['flower', 'half', 'faded', 'bud']) {
-    const mats = sites.filter((site) => site.kind === kind).map((site) => site.matrix);
-    if (mats.length > 0) flowers.push(batch(kind, ORGANS[kind], mats));
-  }
+  ['flower', 'half', 'faded', 'bud', 'flower-withered'].forEach((kind, i) => {
+    const phase = ['open', 'half', 'fading', 'bud', 'withered'][i];
+    const mats = corollas.filter((site, j) => phases[j] === phase).map((site) => site.matrix);
+    if (mats.length > 0) flowers.push(i === 4 ? stages.dry(batch(kind, ORGANS.faded, mats), stages.depth(p, phase)) : batch(kind, ORGANS[kind], mats));
+  });
   const groups = [batch('stem', stalks, [g.pose(ZERO, 0.0)]),
     ...contact.foliage(basals, { length: 190.0, width: 136.0, solid: false, rows: 80, cols: 25, step: 0.13, flex: false }),
     ...bracts, batch('cup', ORGANS.cup, sites.map((site) => site.cup)), ...flowers];

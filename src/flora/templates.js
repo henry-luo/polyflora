@@ -2,6 +2,8 @@
 // insertion is at the parent axis, including in the bud and fruit stages.
 // No catalogue or viewer dependencies. Solid apple fruit and Douglas fir
 // cones (crown.ls) are not part of this port.
+import * as fruit from './fruit.js';
+import * as life from '../botany/reproduction.js';
 import * as owners from '../botany/ownership.js';
 import * as library from './catalog.js';
 import * as garden from './garden.js';
@@ -18,11 +20,11 @@ import { add, mul, raise, error } from '../lambda/core.js';
 export const BINDINGS = [
   ...owners.SHARED.filter((q) => q.binding != null).map((q) => {
     const sp = library.entry(q.flora);
-    return { ...q, id: q.binding, host: q.plant2, diameter: sp.diameter, phases: stages.NAMES,
+    return { ...q, id: q.binding, host: q.plant2, diameter: sp.diameter, phases: life.profile(q.flora) == null ? stages.NAMES : [...stages.NAMES, 'fruit'],
       role: q.flora === 'almond' ? 'fruit' : 'flower', origin: q.flora === 'almond' ? 'flower' : null };
   }),
   { id: 'apple-on-malus-v1', flora: 'apple', host: 97, role: 'fruit', origin: 'flower', diameter: 72,
-    phases: ['open', 'half', 'bud', 'fading', 'alternate', 'fruit'] },
+    phases: [...stages.NAMES, 'fruit'] },
   { id: 'cone-on-douglas-v1', flora: 'douglas-cone', host: 'Douglas Fir', role: 'cone', diameter: 42, phases: ['mature', 'young'] },
 ];
 
@@ -38,7 +40,6 @@ export function phase(b, req, s, site) {
   const t = g.random(s.seed * 31 + site.slot * 17 + 9) * 0.74 + g.random(site.parent * 51 + s.seed) * 0.26;
   if (req.phase != null) return req.phase;
   if (b.role === 'cone') return t < 0.32 ? 'young' : 'mature';
-  if (b.flora === 'apple' && t > 0.55) return 'fruit';
   return t < 0.11 ? 'bud' : t < 0.25 ? 'half' : t > 0.87 ? 'fading' : t > 0.65 ? 'alternate' : 'open';
 }
 
@@ -47,7 +48,14 @@ function solid() {
 }
 
 export function build(b, sp, s, phase, params) {
-  if (phase === 'fruit' || b.role === 'cone') return solid(b, phase, params);
+  if (b.role === 'cone' || (phase === 'fruit' && b.flora === 'apple' && s.bloomStage <= 100)) return solid(b, phase, params);
+  if (phase === 'fruit') {
+    const q = life.profile(b.flora);
+    const reach = b.flora === 'cherry' ? 76 : b.flora === 'apple' ? 21 : 16;
+    const stage = s.bloomStage <= 100 ? { ...s, bloomStage: 200 } : s;
+    const body = fruit.groups({ ...stage, id: b.flora }, [g.pose(p.ZERO, 0.0)], reach);
+    return { role: 'fruit', origin: 'flower', stage: phase, nominal_span: 100.0, focus: [0, reach + q.h * life.scale(stage), 0], groups: body };
+  }
   const profile = b.flora === 'apple' ? { ...sp, base: [0.98, 0.82, 0.8], tip: [1.0, 0.98, 0.95], alt: [0.94, 0.56, 0.63] } : sp;
   const king = b.flora === 'king-protea';
   const wide = ['bigleaf-hydrangea', 'pincushion-protea'].includes(b.flora);
@@ -55,7 +63,7 @@ export function build(b, sp, s, phase, params) {
   if (['cherry', 'apple'].includes(b.flora)) flower = sprays.flower(profile, s, phase);
   else if (b.florets != null) flower = spray.build(b, sp, s, phase);
   else {
-    const groups = sp.form === 'florist' ? stages.tag(phase, shop.parts(stages.profile(sp, s, phase)))
+    const groups = sp.form === 'florist' ? stages.tag(phase, shop.parts(stages.profile(sp, s, phase)), s)
       : garden.flowers(sp, s, phase, [g.pose(p.ZERO, 0.0)]);
     flower = { role: 'flower', nominal_span: 100.0, groups };
   }

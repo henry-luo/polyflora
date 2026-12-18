@@ -28,7 +28,7 @@ export function jobs(p, b, f, retained, sp) {
   const analytic = ['needle', 'pine'].includes(p.shape) || b.scales === true;
   const needles = b.spruce ?? b.pine ?? b.branchlet ?? null;
   const cones = needles != null && p.organ === 'cone';
-  const eligible = needles == null || cones;
+  const eligible = (needles == null || cones) && p.bloomStage == null;
   const leaf = retained.foliage == null && eligible && p.detail === 'balanced' && p.density > 0 &&
     !['winter', 'dead', 'charred'].includes(p.habit) && autumn.amount(p) === 0
     ? { wood: false, size: p.resolution, profile: b, p: { ...surface.settings(p, sp), compound, maple, narrow, analytic } } : null;

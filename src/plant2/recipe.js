@@ -5,6 +5,7 @@
 // stubs, epiphytes and root sites are not part of this port.
 import SPECIES_DATA from '../../data/plant2/species.json' with { type: 'json' };
 import RULES_DATA from '../../data/plant2/rules.json' with { type: 'json' };
+import * as life from '../botany/reproduction.js';
 import { raise, error } from '../lambda/core.js';
 
 export const SPECIES = SPECIES_DATA;
@@ -17,11 +18,31 @@ export function entry(id) {
   if (k == null) raise(error('Unknown or excluded Plant2 preset ' + String(id)));
   return SPECIES[k];
 }
-export const defaults = (sp) => ({ ...RULES.bases[sp.kind], ...sp.diff });
+// Urban woody plants use the gridded nature mesh and its material
+// controls. Keep their tree/shrub/climber identity in searches and saves.
+export const urban = (sp) => sp.specimen?.collection === 'urban';
+// Unstaged TreeGen recipes keep their original mixture of organs.
+const STAGED = [428, 430, 431, 432, 433, 434, 435, 437, 438, 439, 443, 445, 448, 451, 460, 511, 520, 521, 523, 525, 526, 557, 559,
+  1175, 1176, 1178, 1263, 1265, 1266, 1267, 1268, 1269, 1270, 1271, 1272, 1273, 1275, 1276, 1277, 1278, 1283, 1284, 1299, 1301, 1302, 1429, 1430, 1438];
+export const flowering = (sp) =>
+  urban(sp) || sp.kind === 'berry' || (sp.kind === 'crop' && (sp.id <= 403 || sp.id === 411)) ||
+  STAGED.includes(sp.id) || life.profile(sp.id) != null ||
+  (sp.kind === 'epiphyte' && sp.id !== 1426 && !(sp.tags ?? []).includes('fern'));
+export function limits(sp) {
+  if (urban(sp)) return { ...RULES.ranges.climber, bloomStage: [0, 300], branches: [1, 18] };
+  if (flowering(sp)) return { ...RULES.ranges[sp.kind], bloomStage: [0, 300] };
+  return RULES.ranges[sp.kind];
+}
+const TREE_BASE = Object.fromEntries(Object.entries(RULES.bases.climber).filter(([k]) => k !== 'variant'));
+export function defaults(sp) {
+  if (!urban(sp)) return { ...RULES.bases[sp.kind], ...sp.diff };
+  const base = sp.kind === 'tree' ? TREE_BASE : RULES.bases.climber;
+  return { ...base, ...sp.diff, ...(sp.kind === 'tree' ? { habit: 'natural' } : {}) };
+}
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function check(sp, key, value, original) {
-  const bounds = RULES.ranges[sp.kind][key];
+  const bounds = limits(sp)?.[key];
   const choices = RULES.options[key];
   if (key === 'variant' || (key === 'habit' && sp.kind === 'tree')) {
     if (sp.variants.includes(value)) return value;
@@ -29,7 +50,7 @@ function check(sp, key, value, original) {
   }
   if (value == null && RULES.profileKeys.includes(key)) return null;
   if (bounds != null && typeof value === 'number') {
-    const amount = RULES.integers.includes(key) ? Math.trunc(Math.floor(value + 0.5)) : value;
+    const amount = key === 'bloomStage' || RULES.integers.includes(key) ? Math.trunc(Math.floor(value + 0.5)) : value;
     return Math.max(bounds[0], Math.min(amount, bounds[1]));
   }
   if (choices != null && choices.includes(value)) return value;
@@ -43,21 +64,28 @@ export function resolve(sp, options) {
     const v = options[name];
     if (v != null && v !== false && v !== 'native') raise(error(`Plant2 option ${name} is not supported in PolyFlora`));
   }
+  if (urban(sp) && ['growth', 'branchSketch', 'epiphytes', 'deadStubs', 'rootSite', 'leafSource', 'barkSource']
+    .some((key) => options[key] !== false && options[key] != null)) raise(error('These options require a woody rig'));
   const params = { ...base };
+  const woody = ['tree', 'shrub'].includes(sp.kind) && !urban(sp);
   const keys = Object.keys(params);
   const changes = {};
   for (const [name, v] of Object.entries(options)) {
     const key = name === 'variant' && sp.kind === 'tree' ? 'habit' : name;
     if (['id', 'species', 'rootSite'].includes(name) || (name === 'asset' && base.asset === 'nature')) continue;
     if (UNSUPPORTED.includes(name)) continue;
-    if (!keys.includes(key)) raise(error('Unknown Plant2 option ' + name));
+    if (key === 'sex' && life.separate(sp.id)) { changes[key] = life.plant_sex(sp.id, options); continue; }
+    if (!keys.includes(key) && !(key === 'bloomStage' && flowering(sp))) raise(error('Unknown Plant2 option ' + name));
     changes[key] = check(sp, key, v, params[key]);
   }
   // TreeGen 2.4 stored a single roughness on complete woody recipes.
   const names = Object.keys(options);
-  const legacy = ['tree', 'shrub'].includes(sp.kind) && !names.includes('leafRoughness') &&
+  const legacy = woody && !names.includes('leafRoughness') &&
     ['roughness', 'barkType', 'shape', 'resolution', 'spots'].every((k) => names.includes(k));
-  return { ...params, ...changes, ...(legacy ? { leafRoughness: 0.31 + 0.29 * changes.roughness } : {}) };
+  return { ...params, ...changes,
+    ...(changes.sex != null && changes.bloomStage == null ? { bloomStage: 100 } : {}),
+    ...(life.separate(sp.id) && changes.bloomStage != null ? { sex: life.plant_sex(sp.id, options) } : {}),
+    ...(legacy ? { leafRoughness: 0.31 + 0.29 * changes.roughness } : {}) };
 }
 export function lookup(options) {
   const sp = entry(options.id != null ? options.id : options.species != null ? options.species : 'English Oak');

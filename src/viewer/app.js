@@ -32,6 +32,10 @@ function writeHash() {
   if (state.tint) q.set('tint', hex(state.tint).slice(1));
   const rest = q.toString();
   history.replaceState(null, '', `#${state.id}${rest ? '&' + rest : ''}`);
+  // In a frame (?embed), the link opens this plant in the full viewer.
+  $('#open-full').href = `./${location.hash}`;
+  // The header link opens this plant's page in the species wiki.
+  $('#wiki-link').href = `doc/wiki/${state.id}.html`;
 }
 function readHash() {
   const raw = location.hash.slice(1);

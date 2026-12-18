@@ -2,7 +2,7 @@
 
 Procedural flowers, cut stems, succulents, cacti and garden plants, grown in your browser with [three.js](https://threejs.org). Pick one of **306 presets**, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
-**[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry)
+**[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)**
 
 PolyFlora is the public release of **Flora**, the plant generator in the Homer project. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
 
@@ -23,6 +23,7 @@ PolyFlora is the public release of **Flora**, the plant generator in the Homer p
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
+| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for every preset, with a photo, notes on the plant, a facts table and the live 3D model. |
 
 ## Start here
 
@@ -52,6 +53,16 @@ In Homer, 26 of these plants grow on a whole-plant host from Plant2, Homer's Tre
 | Woody tree, with Flora's flowers or fruit mounted on it | cherry, golden chain, southern magnolia, silk tree, almond |
 
 The woody hosts paint their own bark and leaf textures. Flora fits its flowers to the host's flower cards and replaces them, keeping the native card wherever a flower would collide. Tick **Standalone Flora specimen**, or add `"standalone": true` to the recipe, to see Flora's own specimen of these plants instead.
+
+## The species wiki
+
+`doc/wiki/` holds one static page per preset, plus an index with a search box. Each page shows a photo of the real plant, about 150–200 words on its description, origin, cultivation and uses, a facts table, and the PolyFlora model in a frame (`?embed#id`, the viewer without its panels).
+
+- **Text.** `doc/wiki/text/<id>.md` holds each page's facts as `key: value` lines (`order`, `native`, `type`, `size`, `flowering`, `hardiness`, `light`, `also`, `photo`), then a `---` line, then the article in light Markdown. `[[id]]` or `[[id|words]]` links to another page.
+- **Photos.** `node tools/wiki-photos.mjs` finds a photo on Wikimedia Commons for each species that lacks one and records it, with its author and licence, in `doc/wiki/photos.json`. The pages link to the photos on Commons, and each caption credits its author. To choose a different photo, add `photo: File:Name.jpg` to the species' facts and run the tool again. It pauses between requests to stay within Wikimedia's rate limit, so a full `--refresh` takes several minutes.
+- **Pages.** `node tools/wiki.mjs` writes the pages, the index and `wiki.css` from the texts, the photos and the preset catalogue. `--check` lists presets without a text or photo.
+
+The wiki's text is under the MIT licence with the rest of PolyFlora. Each photo keeps its own licence, given in its caption.
 
 ## Recipes
 
@@ -142,7 +153,8 @@ src/
   viewer/             three.js scene, page logic and generator worker
 data/                 preset tables copied from Homer
 tests/                smoke test and Homer parity harnesses
-tools/                local server and Homer sync
+tools/                local server, Homer sync and wiki builder
+doc/wiki/             species wiki: generated pages, texts/ sources and photos.json
 docs/images/          gallery renders
 ```
 

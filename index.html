@@ -6,6 +6,8 @@
 <title>PolyFlora · procedural flowers, succulents and garden plants</title>
 <meta name="description" content="Browse, edit and export 306 procedural plant models in the browser with three.js.">
 <script>
+// ?embed shows only the 3D view, for frames such as the wiki pages.
+if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
 // The fitter uses extra threads only on a cross-origin isolated page. Where
 // the server cannot send the headers (GitHub Pages), sw.js adds them; the
 // first visit reloads once it is in charge.
@@ -40,7 +42,8 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   header h1 { font-size: 16px; margin: 0; letter-spacing: 0.02em; }
   header h1 span { color: var(--accent); }
   header .tag { color: var(--muted); }
-  header a { margin-left: auto; color: var(--muted); text-decoration: none; }
+  header a { margin-left: auto; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  header a + a { margin-left: 0; }
   header a:hover { color: var(--accent); }
   aside { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
   #picker { border-right: 1px solid var(--line); }
@@ -85,6 +88,13 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   button.small { padding: 2px 8px; font-size: 11px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .button input { display: none; }
+  #open-full { display: none; position: absolute; top: 10px; right: 12px; padding: 4px 10px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 12px; text-decoration: none; }
+  #open-full:hover { color: var(--accent); }
+  .embed body { grid-template-columns: 1fr; grid-template-rows: 1fr; height: 100vh; overflow: hidden; }
+  .embed header, .embed #picker, .embed #editor { display: none; }
+  .embed main { height: auto; }
+  .embed #open-full { display: block; }
+  @media (max-width: 560px) { header .tag { display: none; } }
   @media (max-width: 900px) {
     body { grid-template-columns: 1fr; grid-template-rows: 44px 38vh 1fr auto; overflow: auto; height: auto; }
     #picker { max-height: 30vh; border-right: 0; }
@@ -97,6 +107,7 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
 <header>
   <h1>Poly<span>Flora</span></h1>
   <span class="tag">306 procedural plants · view, edit, export</span>
+  <a id="wiki-link" href="doc/wiki/" title="Photo, notes and facts on this plant">Species wiki</a>
   <a href="https://github.com/henry-luo/polyflora" target="_blank" rel="noopener">GitHub</a>
 </header>
 <aside id="picker">
@@ -111,6 +122,7 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   <canvas id="view"></canvas>
   <div id="overlay" hidden><div class="spinner"></div><span id="overlay-text"></span></div>
   <div id="hud"><span id="stats"></span><span id="status"></span></div>
+  <a id="open-full" href="./" target="_top">Open in PolyFlora ↗</a>
 </main>
 <aside id="editor">
   <div class="species">

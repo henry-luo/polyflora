@@ -22,6 +22,8 @@ export function hosted(req, host) {
 }
 // Plant2 routes are ported one at a time. Until a preset's route is
 // ported it keeps growing as a standalone Flora specimen.
+// The woody hosts already grow (tests/harness/host.mjs), but their Flora
+// organs wait for compose.hosted.
 const PORTED = ['sunflower', 'queen-annes-lace', 'leatherleaf-fern', 'pampas-grass', 'bunny-tail', 'banks-rose'];
 export function prepare(input_recipe) {
   const grown = whole.request(input_recipe);

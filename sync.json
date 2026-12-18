@@ -89,6 +89,7 @@
   "plant2/catalog.ls": "b646844a64a54d3f52ee0092d6d411e024dc6677989590a1204bfb2a104a8e77",
   "plant2/clonal_growth.ls": "51bcec9db9dbe9c4b62e93afc84982f23eba48d6f95f750a991ef12c9ae02aca",
   "plant2/column_growth.ls": "3cc03ec2097a246e83a72feeb2edc848cd6fca7425a3ddeeb370dd116b121a24",
+  "plant2/conditions.ls": "6126f7c6b8b5e5e1dbe228780620fd206976e9dc965755f18d38c9354cb9a8bb",
   "plant2/crop_leaves.ls": "8aa89216acd1394be3409c0567d55287ca9a0edab0c1641962789320db0fa474",
   "plant2/crops.ls": "8e2075b32f3f4a674a4088b946f8e4351b6b786e1f0b4cf2d857e8756071392f",
   "plant2/detail.ls": "e811075129e7a93c7aa393ac0abccb3c118f89c1cdca16845daabfb770ac79c9",
@@ -99,6 +100,7 @@
   "plant2/grid_distance.ls": "71bdd297289364e67769e7070390e616224c908345c39b99d6559401beef6f0a",
   "plant2/growth.ls": "08b9ea775b2f118b5dede44fd8f66a0311f1a8875d6b01d518b48648acce1cea",
   "plant2/junction.ls": "378cf4cb588cafacf48f9e1251f355a1723b38d8f7edeabbadd1f5b4f71ea42c",
+  "plant2/leaders.ls": "f7af8e66925c42677250add90a590ce48a0182033a53fc0b009674ee20ebe4d5",
   "plant2/leaf_design.ls": "bae8a97d372ab92b475eac5d223509ed7ffadd32fd836fb8a1c3bb118059e433",
   "plant2/leaf_mask.ls": "c07e083027c7757a79bf74f5b3285cd47faba0f0a5c9cc46dc723ea7763d0fc5",
   "plant2/leaf_surface.ls": "e97163dd439e993681c44f1d1a020845ef5ed59049ca246f87228297010ba697",
@@ -111,11 +113,14 @@
   "plant2/patch_surface.ls": "66833eb3384fab7997ba8211c967084dcca2cc1e59a5b0c2079ba84e666dc72f",
   "plant2/peeling.ls": "1fda18d51cbbadfac538727401481377c02f05171bda76ab2bb3ae9d57a0f53a",
   "plant2/recipe.ls": "b7a779d58ca609b91045062d843c2368f68faceff32565e511eb008b57f28e78",
+  "plant2/roots.ls": "d7247042ba63b0a07ba17ea6a1984ed1f893f24d724c756317656c0198f6f4e7",
   "plant2/rosette.ls": "3563f7fb41c449a64373a2435d33fdb039ad2ab6d7424801b9048bbe81420887",
   "plant2/selection.ls": "eaf29d950e937431fbfdabd46642b0e0a66f75cde7b47b8d2ac3356b712b9ca0",
   "plant2/shade.ls": "b41f2f71ed1b45b3f1b5f1c8a61b0235bdf7bb81682b26fbd518f2d4f55fe6b8",
   "plant2/shrub.ls": "99c5319fa36964d13f7b22b2a93efcb94325b0cf660f6f018991f67b843c927d",
   "plant2/specimen.ls": "d7a2c140618aa650fc779a63b264dc3589f0a5184786e577fffd7afe8660294d",
+  "plant2/structure.ls": "76fa9f03ccf0e19c92c23e48e87125c18d6b9c4e76a8c8110adf458362c64b7c",
+  "plant2/stubs.ls": "a33caf121a7b029b906453297bc1a73f64a23e82fa16a1daf0f81333f3b810b4",
   "plant2/surface_grid.ls": "c299a469096e50e5dff7e864b00465a79ace9578b75853495123f7157fcf6776",
   "plant2/tropical.ls": "68c66426f473d405e4dddcb9ef2836db02083b7f744fb588748238838585fc04",
   "plant2/wood.ls": "302cdb72ba61eb2d158c505ce2d4fe569ee15edc3f99e733f7d826a40d3e94ce"
@@ -237,6 +242,23 @@
     "plant2/wood.ls",
     "plant2/bark.ls",
     "plant2/surface_grid.ls"
+   ],
+   "uncommitted": []
+  },
+  {
+   "date": "2026-12-18",
+   "commit": "2100a0e01c1192da8b7998137ad04c8a2bf3d09f",
+   "dirty": false,
+   "note": "Woody tree route (cherry, golden-chain, southern-magnolia, silk-tree, almond) checked against Homer 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh host, 5,116,786 numbers with fuchsia, worst relative error 1.35e-14. Hosts only; their Flora organs wait for compose.hosted.",
+   "modules": [
+    "plant2/structure.ls",
+    "plant2/leaders.ls",
+    "plant2/roots.ls",
+    "plant2/stubs.ls",
+    "plant2/conditions.ls",
+    "plant2/broadleaf.ls",
+    "plant2/wood.ls",
+    "plant2/catalog.ls"
    ],
    "uncommitted": []
   }

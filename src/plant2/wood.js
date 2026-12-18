@@ -1,13 +1,14 @@
 // Port of plant2/wood.ls: TreeGen grow.js limb rings. Keep the original
 // growth paths in the rig. curveRes changes tessellation after attachments
-// have been determined. Site seating, palms and surface roots of grounded
-// trees are not part of this port.
+// have been determined. Site seating and palm trunks are not part of
+// this port.
 import * as m from '../botany/mesh.js';
 import * as bark from './bark.js';
 import * as v from '../lambda/scene/camera.js';
 import * as axis from './axes.js';
 import * as junction from './junction.js';
 import * as peeling from './peeling.js';
+import * as roots from './roots.js';
 import { add, sub, mul, cumsum, raise, error } from '../lambda/core.js';
 
 const truthy = (x) => x != null && x !== false && x !== '';
@@ -206,8 +207,8 @@ export function grow(params, axes, field = null) {
     young: [0, 1, 2].map((i) => Math.min(5.0, young[i] / Math.max(0.025, old[i])) - 1.0) };
   const trunk = limb(p, axes[0], null, 0);
   const offset = extra;
-  if (truthy(p.grounded) && axes.some((b, i) => i > 0 && b.root != null)) unported('surface roots');
-  const parts = [trunk, ...axes.flatMap((b, i) => (i > 0 ? [limb(p, b, trunk, i + offset)] : [])), ...peeling.grow(p, trunk)];
+  const parts = [trunk, ...axes.flatMap((b, i) => (i === 0 ? []
+    : b.root != null && truthy(p.grounded) ? roots.grow(p, trunk, b) : [limb(p, b, trunk, i + offset)])), ...peeling.grow(p, trunk)];
   const data = !truthy(p.grounded) ? {} : { rootFocus: [0.0, p.radius * 0.77, 0.0, Math.max(0.0, ...parts.filter((b) => b.extent != null).map((b) => b.extent))] };
   const mesh = mesh_buffers(parts);
   const stems = {};

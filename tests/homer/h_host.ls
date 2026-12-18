@@ -7,7 +7,7 @@ fn mesh(b) => {positions:b.positions,normals:b.normals,colors:b.colors,uvs:b.uvs
 fn mat(m) => if (m==null) null else {*:m,maps:{albedo:m.maps.albedo,normal:m.maps.normal,orm:m.maps.orm},mipmaps:null}
 fn slim(m) => {id:m.id,method:m.method,bounds:m.bounds,leaves:m.leaves,
  structure:{rigLinks:m.structure.rigLinks,lodGrids:m.structure.lodGrids,tipCaps:m.structure.tipCaps,
-   leafFrames:m.structure.leafFrames,leafLinks:m.structure.leafLinks,organs:m.structure.organs,rootForks:m.structure.rootForks},
+   leafFrames:m.structure.leafFrames,leafLinks:m.structure.leafLinks,organs:m.structure.organs,rootForks:m.structure.rootForks,rootFocus:m.structure.rootFocus},
  groups:[for (g in m.groups) {kind:g.kind,matrices:g.matrices,material:mat(g.material),mesh:mesh(g.mesh)}]}
 pn main() {
  var out=[]

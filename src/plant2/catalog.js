@@ -21,6 +21,8 @@ import * as leaves from './leaves.js';
 import * as foliage_grid from './foliage_worker.js';
 import * as wood from './wood.js';
 import * as shade from './shade.js';
+import * as tree from './structure.js';
+import * as conditions from './conditions.js';
 import WOODY_DATA from '../../data/plant2/woody.json' with { type: 'json' };
 import { raise, error } from '../lambda/core.js';
 
@@ -31,24 +33,10 @@ export const supported = (sp) => ['grass', 'crop', 'fern'].includes(sp.kind) || 
 const truthy = (x) => x != null && x !== false && x !== '';
 const or = (a, b) => (truthy(a) ? a : b);
 
-// conditions.material: weathered habits repaint the bark and leaves.
-function material(p) {
-  if (p.habit === 'dead') return { ...p, bark: '#897b66', weathering: 0.97, scars: 1.0, lichen: 0.66, roughness: 0.95 };
-  if (p.habit === 'charred') return { ...p, bark: '#342e2b', weathering: 0.09, lichen: 0.0, scars: 0.81, ridges: 1.88, barkType: 'plate', roughness: 0.97 };
-  if (p.habit === 'moss') return { ...p, lichen: 1.0, weathering: 1.0, roughness: 0.91 };
-  if (p.habit === 'snow') return { ...p, leaf: '#e7edf3', tips: '#f7fcff', bark: '#c9c9c2', roughness: 0.93 };
-  return p;
-}
-// conditions.apply_condition leaves natural habits unchanged.
-function apply_condition(p, b) {
-  if (['uprooted', 'moss', 'snow'].includes(p.habit)) raise(error(`Plant2 ${p.habit} habits are not ported`));
-  return b;
-}
 // Homer runs the foliage worker on a thread while the wood grows. Here
 // the two run in turn, which yields the same meshes.
 function host(p, field, cards = false) {
-  if (!p.bush) raise(error(`The Plant2 woody tree route for ${p.species} is not ported yet`));
-  const axes = bush.grow(p);
+  const axes = p.bush ? bush.grow(p) : tree.grow(p);
   const local = p.site != null || p.epiphytes != null || p.shader != null || p.habit === 'uprooted';
   const prepared = local ? leaves.grow(p, axes, cards) : leaves.prepare(p, axes, cards);
   const blades = prepared.plans != null ? foliage_grid.build(prepared.parameters, prepared.plans) : null;
@@ -77,7 +65,7 @@ function woody(sp, recipe, options) {
   if (recipe.growth != null) raise(error('Plant2 growth simulation is not ported'));
   const evaluated = recipe;
   const retained = {};
-  const surface = material(evaluated);
+  const surface = conditions.material(evaluated);
   const pattern = grain.pattern(surface);
   const blade = design.profile(surface, sp);
   const jobs = paint.jobs(surface, blade, pattern, retained, sp);
@@ -86,7 +74,7 @@ function woody(sp, recipe, options) {
   const p = growth.evaluate(sp, evaluated, recipe.height, field.data, blade);
   const source = host(p.autumn ? { ...p, seasonNoise: field.data } : p, trunk, false);
   if (p.epiphytes != null) raise(error('Plant2 mounted epiphytes are not ported'));
-  const batches = apply_condition(p, source);
+  const batches = conditions.apply_condition(p, source);
   const colors = jobs.leaf != null ? textures.paint(jobs.leaf, { data: field.data }) : null;
   const wood_maps = jobs.wood != null ? textures.paint(jobs.wood, field) : null;
   const foliage = batches.foliage.positions.length === 0 ? null : colors != null ? colors : leaf_surface.maps(surface, sp, field.data, blade);

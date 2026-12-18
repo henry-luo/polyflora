@@ -9,7 +9,7 @@ const mesh = (b) => ({ positions: b.positions, normals: b.normals, colors: b.col
 const slim = (m) => ({
   id: m.id, method: m.method, bounds: m.bounds, leaves: m.leaves,
   structure: { rigLinks: m.structure.rigLinks, lodGrids: m.structure.lodGrids, tipCaps: m.structure.tipCaps,
-    leafFrames: m.structure.leafFrames, leafLinks: m.structure.leafLinks, organs: m.structure.organs, rootForks: m.structure.rootForks },
+    leafFrames: m.structure.leafFrames, leafLinks: m.structure.leafLinks, organs: m.structure.organs, rootForks: m.structure.rootForks, rootFocus: m.structure.rootFocus ?? null },
   groups: m.groups.map((g) => ({ kind: g.kind, matrices: g.matrices,
     material: g.material == null ? null : { ...g.material, maps: maps(g.material.maps), mipmaps: null }, mesh: mesh(g.mesh) })),
 });

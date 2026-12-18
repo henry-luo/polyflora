@@ -7,9 +7,42 @@
 // lowest clear index, so this sequential search returns the same picks.
 // The bounding volume hierarchy reproduces libc++'s nth_element so that
 // leaf groupings, and hence near-contact decisions, match the native build.
+//
+// JavaScript-only speedups. Each keeps every answer identical to the C++;
+// tools/bench.mjs (model hashes) and tests/fit_check.mjs (native answers)
+// check that after any change here. When porting a mesh_fit.cpp change,
+// keep them in step with it:
+// - crosses() takes triangles as offsets into Float64Arrays and runs the two
+//   plane axes on locals, so V8 never boxes doubles in the hot path.
+// - A trial fails on its first collision, so the fitter looks where the
+//   last ones were. The stem or neighbour hit last is tested first, and
+//   quick() retries the last colliding triangle pair and the obstacle leaves
+//   of recent collisions before any full search from the roots. A leaf pair
+//   is compared exactly when the two leaf boxes overlap, whatever the order
+//   of the search, so a pair found this way is one the full search finds.
+// - leaves() skips each obstacle triangle whose plane has the whole
+//   candidate leaf box beyond it by more than the tolerance plus a rounding
+//   margin (reach()): crosses() would reject every pair at its second plane
+//   test. The planes are cached per obstacle pose, and the test runs only
+//   on obstacles where it often rejects (usePlanes()).
+// - leaves() reads each candidate triangle's world vertices and first plane
+//   terms from a per-pose cache (fill()), computed as crosses() computes
+//   them, and skips a whole obstacle leaf when its box lies beyond that
+//   plane by more than the tolerance plus a rounding margin.
+// - intersect() walks node pairs with an explicit stack in the order of the
+//   C++ recursion; leaves() tests one leaf pair.
+// - A subtree whose padded box lies inside the joint radius is skipped:
+//   leaves() would excuse every triangle in it.
+// - Mesh.buildTree renumbers vertices in leaf order for memory locality;
+//   Mesh.orig maps back for the wood insertion ranges.
+// - With a lane pool (lanes.js), run() hands fit queries to several threads.
+//   pass() shares each placement's trials between them and every lane takes
+//   the lowest clear trial, as the C++ does with its own threads.
+//   intersect() polls lanes.cancel to drop a trial above a clear one.
 import { Vec, Box, Frame, Input } from './vec.js';
 import * as leaf_fit from './leaf_fit.js';
 import * as buffers from './mesh_buffers.js';
+import * as lanes from './lanes.js';
 
 const lesser = (a, b) => (b < a ? b : a);
 const greater = (a, b) => (a < b ? b : a);
@@ -102,58 +135,127 @@ export function nthElement(first, nth, last, less, swap) {
 }
 
 // ---- Separating axes for triangles including the coplanar case ----
-let Bx, By, Bz, Cx, Cy, Cz, Dx, Dy, Dz, Ex, Ey, Ez, Fx, Fy, Fz;
-function min3(a, b, c) { let m = a; if (b < m) m = b; if (c < m) m = c; return m; }
-function max3(a, b, c) { let m = a; if (m < b) m = b; if (m < c) m = c; return m; }
-function apart(nx, ny, nz) {
-  const x = nx * Bx + ny * By + nz * Bz, y = nx * Cx + ny * Cy + nz * Cz;
-  const u = nx * Dx + ny * Dy + nz * Dz, v = nx * Ex + ny * Ey + nz * Ez, w = nx * Fx + ny * Fy + nz * Fz;
-  const gap = greater(min3(u, v, w) - max3(0, x, y), min3(0, x, y) - max3(u, v, w));
+// The same 17 axes and arithmetic as the native helper, in the same order.
+// Triangles arrive as offsets into Float64Arrays: passing loose doubles to
+// a call V8 does not inline boxes each one, which used to dominate fitting.
+// The two plane axes reject most pairs, so they run on locals. The edge
+// axes read the relative vectors from W:
+//   B 0, C 3, D 6, E 9, F 12, n 15, m 18, e1 21, e2 24, e3 27, g 30.
+const W = new Float64Array(33);
+// apart(W[o..o+2]): min3/max3/greater written out as in the native helper.
+function apartAt(o) {
+  const nx = W[o], ny = W[o + 1], nz = W[o + 2];
+  const x = nx * W[0] + ny * W[1] + nz * W[2], y = nx * W[3] + ny * W[4] + nz * W[5];
+  const u = nx * W[6] + ny * W[7] + nz * W[8], v = nx * W[9] + ny * W[10] + nz * W[11], w = nx * W[12] + ny * W[13] + nz * W[14];
+  let lo1 = u; if (v < lo1) lo1 = v; if (w < lo1) lo1 = w;
+  let hi0 = 0; if (hi0 < x) hi0 = x; if (hi0 < y) hi0 = y;
+  let lo0 = 0; if (x < lo0) lo0 = x; if (y < lo0) lo0 = y;
+  let hi1 = u; if (hi1 < v) hi1 = v; if (hi1 < w) hi1 = w;
+  const p = lo1 - hi0, q = lo0 - hi1, gap = p < q ? q : p;
   return gap > 0 && gap * gap > 4e-8 * (nx * nx + ny * ny + nz * nz);
 }
-// apart(i x j)
-const apartCross = (ix, iy, iz, jx, jy, jz) => apart(iy * jz - iz * jy, iz * jx - ix * jz, ix * jy - iy * jx);
-function crosses(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez, fx, fy, fz) {
-  Bx = bx - ax; By = by - ay; Bz = bz - az;
-  Cx = cx - ax; Cy = cy - ay; Cz = cz - az;
-  Dx = dx - ax; Dy = dy - ay; Dz = dz - az;
-  Ex = ex - ax; Ey = ey - ay; Ez = ez - az;
-  Fx = fx - ax; Fy = fy - ay; Fz = fz - az;
+// apart(W[i] x W[j])
+function apartCross(i, j) {
+  const ix = W[i], iy = W[i + 1], iz = W[i + 2], jx = W[j], jy = W[j + 1], jz = W[j + 2];
+  const nx = iy * jz - iz * jy, ny = iz * jx - ix * jz, nz = ix * jy - iy * jx;
+  const x = nx * W[0] + ny * W[1] + nz * W[2], y = nx * W[3] + ny * W[4] + nz * W[5];
+  const u = nx * W[6] + ny * W[7] + nz * W[8], v = nx * W[9] + ny * W[10] + nz * W[11], w = nx * W[12] + ny * W[13] + nz * W[14];
+  let lo1 = u; if (v < lo1) lo1 = v; if (w < lo1) lo1 = w;
+  let hi0 = 0; if (hi0 < x) hi0 = x; if (hi0 < y) hi0 = y;
+  let lo0 = 0; if (x < lo0) lo0 = x; if (y < lo0) lo0 = y;
+  let hi1 = u; if (hi1 < v) hi1 = v; if (hi1 < w) hi1 = w;
+  const p = lo1 - hi0, q = lo0 - hi1, gap = p < q ? q : p;
+  return gap > 0 && gap * gap > 4e-8 * (nx * nx + ny * ny + nz * nz);
+}
+// Triangle (P[a], P[b], P[c]) against (R[d], R[e], R[f]).
+function crosses(P, a, b, c, R, d, e, f) {
+  const ax = P[a], ay = P[a + 1], az = P[a + 2];
+  const Bx = P[b] - ax, By = P[b + 1] - ay, Bz = P[b + 2] - az;
+  const Cx = P[c] - ax, Cy = P[c + 1] - ay, Cz = P[c + 2] - az;
+  const Dx = R[d] - ax, Dy = R[d + 1] - ay, Dz = R[d + 2] - az;
+  const Ex = R[e] - ax, Ey = R[e + 1] - ay, Ez = R[e + 2] - az;
+  const Fx = R[f] - ax, Fy = R[f + 1] - ay, Fz = R[f + 2] - az;
   const nx = By * Cz - Bz * Cy, ny = Bz * Cx - Bx * Cz, nz = Bx * Cy - By * Cx;
-  const e1x = Ex - Dx, e1y = Ey - Dy, e1z = Ez - Dz, e2x = Fx - Dx, e2y = Fy - Dy, e2z = Fz - Dz;
-  const e3x = Fx - Ex, e3y = Fy - Ey, e3z = Fz - Ez;
-  const mx = e1y * e2z - e1z * e2y, my = e1z * e2x - e1x * e2z, mz = e1x * e2y - e1y * e2x;
-  if (apart(nx, ny, nz) || apart(mx, my, mz)) return false;
-  const gx = Cx - Bx, gy = Cy - By, gz = Cz - Bz;
-  for (let k = 0; k < 3; k++) {
-    const ix = k === 0 ? Bx : k === 1 ? Cx : gx, iy = k === 0 ? By : k === 1 ? Cy : gy, iz = k === 0 ? Bz : k === 1 ? Cz : gz;
-    if (apartCross(ix, iy, iz, e1x, e1y, e1z) || apartCross(ix, iy, iz, e2x, e2y, e2z) ||
-      apartCross(ix, iy, iz, e3x, e3y, e3z)) return false;
-    if (apartCross(nx, ny, nz, ix, iy, iz)) return false;
+  {
+    const x = nx * Bx + ny * By + nz * Bz, y = nx * Cx + ny * Cy + nz * Cz;
+    const u = nx * Dx + ny * Dy + nz * Dz, v = nx * Ex + ny * Ey + nz * Ez, w = nx * Fx + ny * Fy + nz * Fz;
+    let lo1 = u; if (v < lo1) lo1 = v; if (w < lo1) lo1 = w;
+    let hi0 = 0; if (hi0 < x) hi0 = x; if (hi0 < y) hi0 = y;
+    let lo0 = 0; if (x < lo0) lo0 = x; if (y < lo0) lo0 = y;
+    let hi1 = u; if (hi1 < v) hi1 = v; if (hi1 < w) hi1 = w;
+    const p = lo1 - hi0, q = lo0 - hi1, gap = p < q ? q : p;
+    if (gap > 0 && gap * gap > 4e-8 * (nx * nx + ny * ny + nz * nz)) return false;
   }
-  if (apartCross(mx, my, mz, e1x, e1y, e1z) || apartCross(mx, my, mz, e2x, e2y, e2z) ||
-    apartCross(mx, my, mz, e3x, e3y, e3z)) return false;
+  const e1x = Ex - Dx, e1y = Ey - Dy, e1z = Ez - Dz, e2x = Fx - Dx, e2y = Fy - Dy, e2z = Fz - Dz;
+  const mx = e1y * e2z - e1z * e2y, my = e1z * e2x - e1x * e2z, mz = e1x * e2y - e1y * e2x;
+  {
+    const x = mx * Bx + my * By + mz * Bz, y = mx * Cx + my * Cy + mz * Cz;
+    const u = mx * Dx + my * Dy + mz * Dz, v = mx * Ex + my * Ey + mz * Ez, w = mx * Fx + my * Fy + mz * Fz;
+    let lo1 = u; if (v < lo1) lo1 = v; if (w < lo1) lo1 = w;
+    let hi0 = 0; if (hi0 < x) hi0 = x; if (hi0 < y) hi0 = y;
+    let lo0 = 0; if (x < lo0) lo0 = x; if (y < lo0) lo0 = y;
+    let hi1 = u; if (hi1 < v) hi1 = v; if (hi1 < w) hi1 = w;
+    const p = lo1 - hi0, q = lo0 - hi1, gap = p < q ? q : p;
+    if (gap > 0 && gap * gap > 4e-8 * (mx * mx + my * my + mz * mz)) return false;
+  }
+  W[0] = Bx; W[1] = By; W[2] = Bz; W[3] = Cx; W[4] = Cy; W[5] = Cz;
+  W[6] = Dx; W[7] = Dy; W[8] = Dz; W[9] = Ex; W[10] = Ey; W[11] = Ez; W[12] = Fx; W[13] = Fy; W[14] = Fz;
+  W[15] = nx; W[16] = ny; W[17] = nz; W[18] = mx; W[19] = my; W[20] = mz;
+  W[21] = e1x; W[22] = e1y; W[23] = e1z; W[24] = e2x; W[25] = e2y; W[26] = e2z;
+  W[27] = Fx - Ex; W[28] = Fy - Ey; W[29] = Fz - Ez;
+  W[30] = Cx - Bx; W[31] = Cy - By; W[32] = Cz - Bz;
+  // i = B, C, g in turn: i x e1, i x e2, i x e3, then n x i.
+  for (let i = 0; i <= 30; i = i === 3 ? 30 : i + 3) {
+    if (apartCross(i, 21) || apartCross(i, 24) || apartCross(i, 27)) return false;
+    if (apartCross(15, i)) return false;
+  }
+  if (apartCross(18, 21) || apartCross(18, 24) || apartCross(18, 27)) return false;
   return true;
 }
-const crossesV = (a, b, c, d, e, f) => crosses(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z, e.x, e.y, e.z, f.x, f.y, f.z);
+const V18 = new Float64Array(18);
+function crossesV(a, b, c, d, e, f) {
+  let k = 0;
+  for (const p of [a, b, c, d, e, f]) { V18[k++] = p.x; V18[k++] = p.y; V18[k++] = p.z; }
+  return crosses(V18, 0, 3, 6, V18, 9, 12, 15);
+}
 
 // ---- Indexed mesh with a median-split BVH ----
 class Mesh {
   constructor() { this.P = new Float64Array(0); this.n = 0; this.F = new Int32Array(0); this.C = new Uint8Array(0); this.nf = 0; this.clearTree(); }
-  clearTree() { this.L = []; this.R = []; this.B = []; }
-  setPoints(list) { this.P = Float64Array.from(list); this.n = list.length / 3; }
+  clearTree() { this.L = []; this.R = []; this.B = []; this.up = null; this.leafOf = null; }
+  // P0 keeps the vertices in input order; P is renumbered by buildTree.
+  setPoints(list) { this.P = this.P0 = Float64Array.from(list); this.n = list.length / 3; this.orig = null; }
   setFaces(list, connector = null) {
     this.F = Int32Array.from(list); this.nf = list.length / 3;
     this.C = connector ? Uint8Array.from(connector) : new Uint8Array(this.nf);
   }
   point(k) { return new Vec(this.P[3 * k], this.P[3 * k + 1], this.P[3 * k + 2]); }
   root() { return new Box(new Vec(this.B[0], this.B[1], this.B[2]), new Vec(this.B[3], this.B[4], this.B[5])); }
+  // F arrives in input vertex numbering (setFaces), indexing P0.
   buildTree() {
+    this.P = this.P0;
     this.clearTree();
     this.key = new Float64Array(this.nf);
     this.build(0, this.nf);
     this.key = null;
     this.L = Int32Array.from(this.L); this.R = Int32Array.from(this.R); this.B = Float64Array.from(this.B);
+    // Parent of each node and the leaf holding each triangle (witness checks).
+    this.up = new Int32Array(this.L.length).fill(-1);
+    this.leafOf = new Int32Array(this.nf);
+    for (let i = 0; i < this.L.length; i++) {
+      if (this.L[i] > 0) { this.up[this.L[i]] = i; this.up[this.R[i]] = i; }
+      else for (let t = -this.L[i]; t < this.R[i]; t++) this.leafOf[t] = i;
+    }
+    // Renumber vertices in leaf order so a leaf's vertices sit together in
+    // memory. Unused vertices follow in input order; orig maps back to the
+    // input numbering, which wood insertion ranges use.
+    const n = this.n, F = this.F, map = new Int32Array(n).fill(-1), orig = new Int32Array(n);
+    let next = 0;
+    for (let t = 0; t < F.length; t++) { const v = F[t]; if (map[v] < 0) { map[v] = next; orig[next++] = v; } F[t] = map[v]; }
+    for (let v = 0; v < n; v++) if (map[v] < 0) { map[v] = next; orig[next++] = v; }
+    const P0 = this.P0, P = new Float64Array(3 * n);
+    for (let k = 0; k < n; k++) { const o = 3 * orig[k]; P[3 * k] = P0[o]; P[3 * k + 1] = P0[o + 1]; P[3 * k + 2] = P0[o + 2]; }
+    this.P = P; this.orig = orig;
   }
   build(first, last) {
     const P = this.P, F = this.F, C = this.C, key = this.key;
@@ -221,6 +323,22 @@ class Joint {
   }
 }
 const SCRATCH = new Float64Array(6);
+// A BVH leaf holds at most four triangles (Mesh.build).
+const LEAF = new Float64Array(36);
+let STACK_I = new Int32Array(256), STACK_J = new Int32Array(256);
+// Root-to-leaf paths for witness checks, and the pair the last hit found.
+const PATH_A = new Int32Array(64), PATH_B = new Int32Array(64);
+let HIT_P = -1, HIT_Q = -1, TICK = 0, PLANE_M = -1;
+// The candidate's triangles at its current pose, filled on first use by
+// leaves(): 16 numbers each (three world vertices, the plane terms
+// crosses() starts with, the centroid's distance from the pose origin).
+// One candidate is tested at a time, so the arrays are shared.
+let TRI = new Float64Array(16 * 4096), TRI_STAMP = new Int32Array(4096), TRI_EPOCH = 1;
+let TRI_OWNER = null, TRI_MESH = null, TRI_REV = -1;
+// Recently hit leaves kept per obstacle for quick().
+const HOT_LEAVES = 8;
+const inRange = (joint, v) => v >= joint.first && v < joint.end;
+const grow = (a) => { const b = new Int32Array(2 * a.length); b.set(a); return b; };
 class Instance {
   constructor(mesh, pose, sparse = false) {
     this.insertion = new Joint();
@@ -233,7 +351,17 @@ class Instance {
     this.points = new Float64Array(3 * n);
     this.seen = new Int32Array(nodes); this.visited = new Int32Array(n);
     this.revision = 0;
+    this.full = -1;
     this.sparse = sparse;
+    // Last crossing triangle pair against each obstacle: [own mesh, p, other mesh, q].
+    this.witness = new Map();
+    // Obstacle leaves of recent collisions, newest first: [mesh, leaf, ...].
+    this.hot = new Map();
+    // Each triangle's plane as an obstacle (see planeOf), and the revision
+    // it was computed for. planeTests and planeCuts count how often the
+    // plane test in leaves() ran and rejected, so it runs only where it pays.
+    this.planes = null; this.planeRev = null;
+    this.planeTests = 0; this.planeCuts = 0; this.planeIdle = 0;
   }
   set(f) { this.pose = f; this.T = packPose(f); ++this.revision; }
   // Offset of node i's world box in this.boxes, transforming on demand.
@@ -254,25 +382,33 @@ class Instance {
     }
     return o;
   }
+  // Exact bounds, children before parents. The points are visited in the
+  // native helper's order, so a tie between 0 and -0 keeps the same one.
   tighten() {
-    const m = this.mesh, B = this.boxes, Q = this.points;
+    const m = this.mesh, B = this.boxes, Q = this.points, ML = m.L, MR = m.R, F = m.F;
     for (let i = m.nodes() - 1; i >= 0; --i) {
       let lx = 1e20, ly = 1e20, lz = 1e20, hx = -1e20, hy = -1e20, hz = -1e20;
-      const add = (x, y, z) => {
-        if (x < lx) lx = x; if (y < ly) ly = y; if (z < lz) lz = z;
-        if (hx < x) hx = x; if (hy < y) hy = y; if (hz < z) hz = z;
-      };
-      if (m.L[i] > 0) {
-        for (const j of [m.L[i], m.R[i]]) { const o = 6 * j; add(B[o], B[o + 1], B[o + 2]); add(B[o + 3], B[o + 4], B[o + 5]); }
+      if (ML[i] > 0) {
+        for (let c = 0; c < 2; c++) {
+          const o = 6 * (c === 0 ? ML[i] : MR[i]);
+          for (let h = o; h <= o + 3; h += 3) {
+            const x = B[h], y = B[h + 1], z = B[h + 2];
+            if (x < lx) lx = x; if (y < ly) ly = y; if (z < lz) lz = z;
+            if (hx < x) hx = x; if (hy < y) hy = y; if (hz < z) hz = z;
+          }
+        }
       } else {
-        for (let j = -m.L[i]; j < m.R[i]; j++) for (let k = 0; k < 3; k++) {
-          const o = this.pt(m.F[3 * j + k]); add(Q[o], Q[o + 1], Q[o + 2]);
+        for (let j = -ML[i]; j < MR[i]; j++) for (let k = 0; k < 3; k++) {
+          const o = this.pt(F[3 * j + k]), x = Q[o], y = Q[o + 1], z = Q[o + 2];
+          if (x < lx) lx = x; if (y < ly) ly = y; if (z < lz) lz = z;
+          if (hx < x) hx = x; if (hy < y) hy = y; if (hz < z) hz = z;
         }
       }
       const o = 6 * i;
       B[o] = lx; B[o + 1] = ly; B[o + 2] = lz; B[o + 3] = hx; B[o + 4] = hy; B[o + 5] = hz;
       this.seen[i] = this.revision;
     }
+    this.full = this.revision; // every triangle vertex is transformed
   }
   // Large inflorescences can carry millions of vertices. Keep a pose
   // and a shared local BVH for each, transform only the nodes reached.
@@ -292,53 +428,315 @@ class Instance {
     dst[0] = lx; dst[1] = ly; dst[2] = lz; dst[3] = hx; dst[4] = hy; dst[5] = hz;
   }
   world(i) { const b = new Float64Array(6); this.worldInto(i, b); return toBox(b, 0); }
-  hit(i, other, j, joint = 0, support = false) { return this.intersect(i, other, j, joint, support, other.sparse); }
-  intersect(i, other, j, joint, support, sparse) {
-    const A = this.boxes, a = this.box(i);
-    let R, b;
-    if (sparse) { other.worldInto(j, SCRATCH); R = SCRATCH; b = 0; } else { R = other.boxes; b = other.box(j); }
-    if (!(A[a] <= R[b + 3] && A[a + 3] >= R[b] && A[a + 1] <= R[b + 4] && A[a + 4] >= R[b + 1] && A[a + 2] <= R[b + 5] && A[a + 5] >= R[b + 2])) return false;
-    const ma = this.mesh, mb = other.mesh;
-    const al = ma.L[i], ar = ma.R[i], bl = mb.L[j], br = mb.R[j];
-    // Compare world extents. Local millimetre flowers against metre
-    // hosts would otherwise descend to individual petals first.
-    if (al > 0 && (bl <= 0 || size2(A, a) > size2(R, b))) {
-      return this.intersect(al, other, j, joint, support, sparse) || this.intersect(ar, other, j, joint, support, sparse);
+  // Triangle q's plane at this pose, from its world points: normal (3),
+  // offset, normal length, longest edge. Offset k of this.planes.
+  planeOf(q) {
+    const o = 6 * q;
+    const F = this.mesh.F, Q = this.points;
+    const d = this.pt(F[3 * q]), e = this.pt(F[3 * q + 1]), f = this.pt(F[3 * q + 2]);
+    const e1x = Q[e] - Q[d], e1y = Q[e + 1] - Q[d + 1], e1z = Q[e + 2] - Q[d + 2];
+    const e2x = Q[f] - Q[d], e2y = Q[f + 1] - Q[d + 1], e2z = Q[f + 2] - Q[d + 2];
+    const e3x = Q[f] - Q[e], e3y = Q[f + 1] - Q[e + 1], e3z = Q[f + 2] - Q[e + 2];
+    const mx = e1y * e2z - e1z * e2y, my = e1z * e2x - e1x * e2z, mz = e1x * e2y - e1y * e2x;
+    const G = this.planes;
+    G[o] = mx; G[o + 1] = my; G[o + 2] = mz;
+    G[o + 3] = mx * Q[d] + my * Q[d + 1] + mz * Q[d + 2];
+    G[o + 4] = Math.sqrt(mx * mx + my * my + mz * mz);
+    G[o + 5] = Math.sqrt(greater(greater(e1x * e1x + e1y * e1y + e1z * e1z, e2x * e2x + e2y * e2y + e2z * e2z), e3x * e3x + e3y * e3y + e3z * e3z));
+    this.planeRev[q] = this.revision;
+    return o;
+  }
+  // Should leaves() test this obstacle's planes now? Mostly where they have
+  // rejected at least a quarter of the time; elsewhere one leaf pair in 64
+  // keeps the count current. Speed only: the answer is the same either way.
+  usePlanes() {
+    const nf = this.mesh.nf;
+    if (this.planes === null || this.planeRev.length < nf) { this.planes = new Float64Array(6 * nf); this.planeRev = new Int32Array(nf).fill(-1); }
+    if (this.planeTests > 65536) { this.planeTests >>= 1; this.planeCuts >>= 1; }
+    return this.planeTests < 256 || 4 * this.planeCuts >= this.planeTests || (++this.planeIdle & 63) === 0;
+  }
+  // A collision found for an earlier pose is often still there. quick()
+  // tries the triangle pair that last crossed this obstacle, then each of
+  // the obstacle's recently hit leaves against this whole mesh. It finds
+  // only pairs the full search reaches and does not excuse, so a quick hit
+  // is a hit; a miss decides nothing.
+  quick(other, joint = 0, support = false) {
+    const sparse = other.sparse;
+    const w = this.witness.get(other);
+    if (w !== undefined && w[0] === this.mesh && w[2] === other.mesh && this.reaches(w[1], other, w[3], sparse) &&
+      this.pair(w[1], other, w[3], joint, support, sparse)) return true;
+    const hot = this.hot.get(other);
+    if (hot !== undefined) for (let k = 0; k < hot.length; k += 2) {
+      if (hot[k] !== other.mesh || !this.intersect(0, other, hot[k + 1], joint, support, sparse)) continue;
+      if (k) { const leaf = hot[k + 1]; hot[k] = hot[0]; hot[k + 1] = hot[1]; hot[0] = other.mesh; hot[1] = leaf; }
+      this.remember(other, false);
+      return true;
     }
-    if (bl > 0) return this.intersect(i, other, bl, joint, support, sparse) || this.intersect(i, other, br, joint, support, sparse);
-    const Q = this.points, T = this.T, OT = other.T, OQ = other.points, OP = mb.P;
+    return false;
+  }
+  // The search from both roots, after quick() missed.
+  search(other, joint = 0, support = false) {
+    if (!this.intersect(0, other, 0, joint, support, other.sparse)) return false;
+    this.remember(other, true);
+    return true;
+  }
+  hit(i, other, j, joint = 0, support = false) {
+    if (i === 0 && j === 0) return this.quick(other, joint, support) || this.search(other, joint, support);
+    return this.intersect(i, other, j, joint, support, other.sparse);
+  }
+  // Keep the pair just found as the witness, and the obstacle leaf that
+  // search() found as the newest hot leaf.
+  remember(other, leaf) {
+    const w = this.witness.get(other);
+    if (w !== undefined) { w[0] = this.mesh; w[1] = HIT_P; w[2] = other.mesh; w[3] = HIT_Q; }
+    else this.witness.set(other, [this.mesh, HIT_P, other.mesh, HIT_Q]);
+    const mb = other.mesh;
+    if (!leaf || !mb.leafOf || HIT_Q >= mb.nf) return;
+    let hot = this.hot.get(other);
+    if (hot === undefined) this.hot.set(other, hot = []);
+    const node = mb.leafOf[HIT_Q];
+    for (let k = 0; k < hot.length; k += 2) if (hot[k] === mb && hot[k + 1] === node) { hot.splice(k, 2); break; }
+    hot.unshift(mb, node);
+    if (hot.length > 2 * HOT_LEAVES) hot.length = 2 * HOT_LEAVES;
+  }
+  // Would intersect() descend from the two roots to the leaves holding
+  // triangles p and q? Same box tests and the same choice of side.
+  reaches(p, other, q, sparse) {
+    const ma = this.mesh, mb = other.mesh;
+    if (!ma.leafOf || !mb.leafOf || p >= ma.nf || q >= mb.nf) return false;
+    let na = 0, nb = 0;
+    for (let k = ma.leafOf[p]; k >= 0; k = ma.up[k]) { if (na === PATH_A.length) return false; PATH_A[na++] = k; }
+    for (let k = mb.leafOf[q]; k >= 0; k = mb.up[k]) { if (nb === PATH_B.length) return false; PATH_B[nb++] = k; }
+    const A = this.boxes;
+    for (;;) {
+      const i = PATH_A[na - 1], j = PATH_B[nb - 1];
+      const a = this.box(i);
+      let R, b;
+      if (sparse) { other.worldInto(j, SCRATCH); R = SCRATCH; b = 0; } else { R = other.boxes; b = other.box(j); }
+      if (!(A[a] <= R[b + 3] && A[a + 3] >= R[b] && A[a + 1] <= R[b + 4] && A[a + 4] >= R[b + 1] && A[a + 2] <= R[b + 5] && A[a + 5] >= R[b + 2])) return false;
+      const al = ma.L[i], bl = mb.L[j];
+      if (al > 0 && (bl <= 0 || size2(A, a) > size2(R, b))) na--;
+      else if (bl > 0) nb--;
+      else return true;
+    }
+  }
+  // The tests leaves() applies to one triangle pair.
+  pair(p, other, q, joint, support, sparse) {
+    const ma = this.mesh, mb = other.mesh, AF = ma.F, BF = mb.F;
+    const uc = ma.C[p];
+    if (support && uc) return false;
+    const Q = this.points, T = this.T, OT = other.T;
+    const x = this.pt(AF[3 * p]), y = this.pt(AF[3 * p + 1]), z = this.pt(AF[3 * p + 2]);
+    if (joint > 0) {
+      const third = 1 / 3;
+      const cx = (Q[x] + Q[y] + Q[z]) * third - T[9], cy = (Q[x + 1] + Q[y + 1] + Q[z + 1]) * third - T[10], cz = (Q[x + 2] + Q[y + 2] + Q[z + 2]) * third - T[11];
+      if (Math.sqrt(cx * cx + cy * cy + cz * cz) <= joint) return false;
+    }
     const ox = T[9] - OT[9], oy = T[10] - OT[10], oz = T[11] - OT[11];
     const together = Math.sqrt(ox * ox + oy * oy + oz * oz) < 0.001;
+    if (uc && mb.C[q] && together) return false;
+    const va = BF[3 * q];
+    let R, d, e, f;
+    if (sparse) {
+      R = LEAF;
+      const OP = mb.P;
+      for (let k = 0, o = 0; k < 3; k++, o += 3) {
+        const v = 3 * BF[3 * q + k], X = OP[v], Y = OP[v + 1], Z = OP[v + 2];
+        R[o] = OT[0] * X + OT[3] * Y + OT[6] * Z + OT[9]; R[o + 1] = OT[1] * X + OT[4] * Y + OT[7] * Z + OT[10]; R[o + 2] = OT[2] * X + OT[5] * Y + OT[8] * Z + OT[11];
+      }
+      d = 0; e = 3; f = 6;
+    } else {
+      R = other.points; d = other.pt(va); e = other.pt(BF[3 * q + 1]); f = other.pt(BF[3 * q + 2]);
+    }
+    if (!crosses(Q, x, y, z, R, d, e, f)) return false;
+    if (other.wood && inRange(this.insertion, mb.orig === null ? va : mb.orig[va]) &&
+      !this.insertion.outside(new Vec(Q[x], Q[x + 1], Q[x + 2]), new Vec(Q[y], Q[y + 1], Q[y + 2]), new Vec(Q[z], Q[z + 1], Q[z + 2]),
+        this.pose.o, new Vec(R[d], R[d + 1], R[d + 2]), new Vec(R[e], R[e + 1], R[e + 2]), new Vec(R[f], R[f + 1], R[f + 2]))) return false;
+    return true;
+  }
+  // Depth-first over node pairs with an explicit stack, in the order of the
+  // native helper's recursion (left subtree first). Any crossing pair ends
+  // the search, so only the boolean matters.
+  intersect(i0, other, j0, joint, support, sparse) {
+    const A = this.boxes, ma = this.mesh, mb = other.mesh;
+    const aL = ma.L, aR = ma.R, bL = mb.L, bR = mb.R;
+    const T = this.T, OT = other.T;
+    const ox = T[9] - OT[9], oy = T[10] - OT[10], oz = T[11] - OT[11];
+    const together = Math.sqrt(ox * ox + oy * oy + oz * oz) < 0.001;
+    // For the plane test in leaves(): a bound on every coordinate either
+    // mesh can reach here (both root boxes), found when first needed.
+    PLANE_M = sparse ? -1 : -2;
+    let si = STACK_I, sj = STACK_J, top = 1;
+    si[0] = i0; sj[0] = j0;
+    while (top > 0) {
+      --top;
+      // A lane's trial may stop once a lower trial is known to be clear.
+      if ((++TICK & 1023) === 0 && lanes.cancel.check !== null && lanes.cancel.check()) throw lanes.CANCELLED;
+      const i = si[top], j = sj[top];
+      const a = this.box(i);
+      let R, b;
+      if (sparse) { other.worldInto(j, SCRATCH); R = SCRATCH; b = 0; } else { R = other.boxes; b = other.box(j); }
+      if (!(A[a] <= R[b + 3] && A[a + 3] >= R[b] && A[a + 1] <= R[b + 4] && A[a + 4] >= R[b + 1] && A[a + 2] <= R[b + 5] && A[a + 5] >= R[b + 2])) continue;
+      // Every triangle of this subtree has its centroid inside the joint
+      // radius (its padded box does), so leaves() would excuse them all.
+      if (joint > 0) {
+        const dx = greater(Math.abs(A[a] - T[9]), Math.abs(A[a + 3] - T[9]));
+        const dy = greater(Math.abs(A[a + 1] - T[10]), Math.abs(A[a + 4] - T[10]));
+        const dz = greater(Math.abs(A[a + 2] - T[11]), Math.abs(A[a + 5] - T[11]));
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) <= joint * (1 - 1e-9) - 1e-9) continue;
+      }
+      const al = aL[i], bl = bL[j];
+      // Compare world extents. Local millimetre flowers against metre
+      // hosts would otherwise descend to individual petals first.
+      if (al > 0 && (bl <= 0 || size2(A, a) > size2(R, b))) {
+        if (top + 2 > si.length) { si = STACK_I = grow(si); sj = STACK_J = grow(sj); }
+        si[top] = aR[i]; sj[top] = j; si[top + 1] = al; sj[top + 1] = j; top += 2;
+        continue;
+      }
+      if (bl > 0) {
+        if (top + 2 > si.length) { si = STACK_I = grow(si); sj = STACK_J = grow(sj); }
+        si[top] = i; sj[top] = bR[j]; si[top + 1] = i; sj[top + 1] = bl; top += 2;
+        continue;
+      }
+      if (this.leaves(-al, aR[i], other, -bl, bR[j], joint, support, sparse, together, R, b, a)) return true;
+    }
+    return false;
+  }
+  // One bit per triangle of the other leaf (at most four) whose plane this
+  // leaf's box might reach. crosses() computes that plane from points taken
+  // relative to a vertex of ours, so it can differ from planeOf's by
+  // rounding: the margin bounds that by the edge lengths, the distance
+  // across the two boxes (L) and the largest coordinate (PLANE_M).
+  reach(other, q0, q1, RB, rb, ab) {
+    const A = this.boxes;
+    let L = 0;
+    for (let k = 0; k < 3; k++) {
+      const lo = A[ab + k] < RB[rb + k] ? A[ab + k] : RB[rb + k], hi = A[ab + 3 + k] > RB[rb + 3 + k] ? A[ab + 3 + k] : RB[rb + 3 + k];
+      L += hi - lo;
+    }
+    const K = 1e-12 * (PLANE_M + L), G = other.planes, stamp = other.planeRev, rev = other.revision;
+    let live = 0;
+    for (let q = q0; q < q1; q++) {
+      const g = stamp[q] === rev ? 6 * q : other.planeOf(q);
+      const mx = G[g], my = G[g + 1], mz = G[g + 2], c = G[g + 3], len = G[g + 4], edge = G[g + 5];
+      let lo = 0, hi = 0;
+      let t1 = mx * A[ab], t2 = mx * A[ab + 3]; if (t1 < t2) { lo += t1; hi += t2; } else { lo += t2; hi += t1; }
+      t1 = my * A[ab + 1]; t2 = my * A[ab + 4]; if (t1 < t2) { lo += t1; hi += t2; } else { lo += t2; hi += t1; }
+      t1 = mz * A[ab + 2]; t2 = mz * A[ab + 5]; if (t1 < t2) { lo += t1; hi += t2; } else { lo += t2; hi += t1; }
+      const need = 2e-4 * len * (1 + 1e-6) + K * (len + (L + edge) * edge);
+      if (lo - c > need || c - hi > need) other.planeCuts++;
+      else live |= 1 << (q - q0);
+    }
+    other.planeTests += q1 - q0;
+    return live;
+  }
+  // Triangle p at this pose into G[t..t+15]: its world vertices; the normal
+  // n, the extent of the triangle along n (hi0, lo0) and the tolerance as
+  // crosses() computes them; the centroid's distance from the pose origin.
+  fill(p, G, t) {
+    const AF = this.mesh.F, Q = this.points, T = this.T;
+    const x = this.pt(AF[3 * p]), y = this.pt(AF[3 * p + 1]), z = this.pt(AF[3 * p + 2]);
+    const ax = Q[x], ay = Q[x + 1], az = Q[x + 2];
+    G[t] = ax; G[t + 1] = ay; G[t + 2] = az;
+    G[t + 3] = Q[y]; G[t + 4] = Q[y + 1]; G[t + 5] = Q[y + 2];
+    G[t + 6] = Q[z]; G[t + 7] = Q[z + 1]; G[t + 8] = Q[z + 2];
+    const Bx = Q[y] - ax, By = Q[y + 1] - ay, Bz = Q[y + 2] - az;
+    const Cx = Q[z] - ax, Cy = Q[z + 1] - ay, Cz = Q[z + 2] - az;
+    const nx = By * Cz - Bz * Cy, ny = Bz * Cx - Bx * Cz, nz = Bx * Cy - By * Cx;
+    const px = nx * Bx + ny * By + nz * Bz, py = nx * Cx + ny * Cy + nz * Cz;
+    let hi0 = 0; if (hi0 < px) hi0 = px; if (hi0 < py) hi0 = py;
+    let lo0 = 0; if (px < lo0) lo0 = px; if (py < lo0) lo0 = py;
+    G[t + 9] = nx; G[t + 10] = ny; G[t + 11] = nz; G[t + 12] = hi0; G[t + 13] = lo0;
+    G[t + 14] = 4e-8 * (nx * nx + ny * ny + nz * nz);
     const third = 1 / 3;
-    for (let p = -al; p < ar; p++) {
-      const uc = ma.C[p];
-      const x = this.pt(ma.F[3 * p]), y = this.pt(ma.F[3 * p + 1]), z = this.pt(ma.F[3 * p + 2]);
+    const cx = (Q[x] + Q[y] + Q[z]) * third - T[9], cy = (Q[x + 1] + Q[y + 1] + Q[z + 1]) * third - T[10], cz = (Q[x + 2] + Q[y + 2] + Q[z + 2]) * third - T[11];
+    G[t + 15] = Math.sqrt(cx * cx + cy * cy + cz * cz);
+    TRI_STAMP[p] = TRI_EPOCH;
+  }
+  // Triangles [p0, p1) of this mesh against [q0, q1) of the other's.
+  // RB[rb..rb+5] is the other leaf's world box; it holds all its vertices.
+  // this.boxes[ab..ab+5] is this leaf's padded world box; it holds all of
+  // this leaf's vertices with 0.0002 to spare.
+  leaves(p0, p1, other, q0, q1, joint, support, sparse, together, RB, rb, ab) {
+    const ma = this.mesh, mb = other.mesh, AC = ma.C, BF = mb.F, BC = mb.C;
+    let R = null;
+    // The other leaf's triangles whose planes this leaf's box might reach.
+    let live = -1, D = -1;
+    if (PLANE_M === -2) {
+      const A = this.boxes, a = this.box(0), B = other.boxes, b = other.box(0);
+      PLANE_M = 0;
+      for (let k = 0; k < 6; k++) PLANE_M = greater(PLANE_M, greater(Math.abs(A[a + k]), Math.abs(B[b + k])));
+    }
+    if (PLANE_M >= 0 && q1 - q0 <= 4 && other.usePlanes()) {
+      live = this.reach(other, q0, q1, RB, rb, ab);
+      if (live === 0) return false;
+    }
+    if (TRI_OWNER !== this || TRI_MESH !== ma || TRI_REV !== this.revision) {
+      TRI_OWNER = this; TRI_MESH = ma; TRI_REV = this.revision;
+      if (TRI_STAMP.length < ma.nf) { TRI = new Float64Array(16 * ma.nf); TRI_STAMP = new Int32Array(ma.nf); TRI_EPOCH = 0; }
+      if (++TRI_EPOCH > 0x3fffffff) { TRI_STAMP.fill(0); TRI_EPOCH = 1; }
+    }
+    const G = TRI;
+    for (let p = p0; p < p1; p++) {
+      const uc = AC[p];
       // A pedicel has to enter the base. Excuse only triangles at
       // that insertion, never the whole supporting branch.
       if (support && uc) continue;
-      if (joint > 0) {
-        const cx = (Q[x] + Q[y] + Q[z]) * third - T[9], cy = (Q[x + 1] + Q[y + 1] + Q[z + 1]) * third - T[10], cz = (Q[x + 2] + Q[y + 2] + Q[z + 2]) * third - T[11];
-        if (Math.sqrt(cx * cx + cy * cy + cz * cz) <= joint) continue;
-      }
-      for (let q = -bl; q < br; q++) {
-        if (uc && mb.C[q] && together) continue;
-        const va = mb.F[3 * q], vb = mb.F[3 * q + 1], vc = mb.F[3 * q + 2];
-        let dx, dy, dz, ex, ey, ez, fx, fy, fz;
+      const t = 16 * p;
+      if (TRI_STAMP[p] !== TRI_EPOCH) this.fill(p, G, t);
+      if (joint > 0 && G[t + 15] <= joint) continue;
+      // World vertices of the other leaf, once per leaf pair: cached
+      // points, or transformed into LEAF for a sparse (pose-only) instance.
+      if (R === null) {
         if (sparse) {
-          let o = 3 * va, X = OP[o], Y = OP[o + 1], Z = OP[o + 2];
-          dx = OT[0] * X + OT[3] * Y + OT[6] * Z + OT[9]; dy = OT[1] * X + OT[4] * Y + OT[7] * Z + OT[10]; dz = OT[2] * X + OT[5] * Y + OT[8] * Z + OT[11];
-          o = 3 * vb; X = OP[o]; Y = OP[o + 1]; Z = OP[o + 2];
-          ex = OT[0] * X + OT[3] * Y + OT[6] * Z + OT[9]; ey = OT[1] * X + OT[4] * Y + OT[7] * Z + OT[10]; ez = OT[2] * X + OT[5] * Y + OT[8] * Z + OT[11];
-          o = 3 * vc; X = OP[o]; Y = OP[o + 1]; Z = OP[o + 2];
-          fx = OT[0] * X + OT[3] * Y + OT[6] * Z + OT[9]; fy = OT[1] * X + OT[4] * Y + OT[7] * Z + OT[10]; fz = OT[2] * X + OT[5] * Y + OT[8] * Z + OT[11];
+          R = LEAF;
+          const OT = other.T, OP = mb.P;
+          for (let q = q0, o = 0; q < q1; q++) for (let k = 0; k < 3; k++, o += 3) {
+            const v = 3 * BF[3 * q + k], X = OP[v], Y = OP[v + 1], Z = OP[v + 2];
+            R[o] = OT[0] * X + OT[3] * Y + OT[6] * Z + OT[9]; R[o + 1] = OT[1] * X + OT[4] * Y + OT[7] * Z + OT[10]; R[o + 2] = OT[2] * X + OT[5] * Y + OT[8] * Z + OT[11];
+          }
         } else {
-          const d = other.pt(va), e = other.pt(vb), f = other.pt(vc);
-          dx = OQ[d]; dy = OQ[d + 1]; dz = OQ[d + 2]; ex = OQ[e]; ey = OQ[e + 1]; ez = OQ[e + 2]; fx = OQ[f]; fy = OQ[f + 1]; fz = OQ[f + 2];
+          R = other.points;
+          if (other.full !== other.revision) for (let q = 3 * q0; q < 3 * q1; q++) other.pt(BF[q]);
         }
-        if (!crosses(Q[x], Q[x + 1], Q[x + 2], Q[y], Q[y + 1], Q[y + 2], Q[z], Q[z + 1], Q[z + 2], dx, dy, dz, ex, ey, ez, fx, fy, fz)) continue;
-        if (other.wood && va >= this.insertion.first && va < this.insertion.end &&
-          !this.insertion.outside(new Vec(Q[x], Q[x + 1], Q[x + 2]), new Vec(Q[y], Q[y + 1], Q[y + 2]), new Vec(Q[z], Q[z + 1], Q[z + 2]),
-            this.pose.o, new Vec(dx, dy, dz), new Vec(ex, ey, ez), new Vec(fx, fy, fz))) continue;
+      }
+      const ax = G[t], ay = G[t + 1], az = G[t + 2];
+      const nx = G[t + 9], ny = G[t + 10], nz = G[t + 11], hi0 = G[t + 12], lo0 = G[t + 13], tol = G[t + 14];
+      const x = t, y = t + 3, z = t + 6;
+      // If the other leaf's box lies beyond this plane by more than the
+      // tolerance, the test below rejects every one of its triangles. The
+      // extra 1e-12 of the projection scale exceeds any rounding difference
+      // between the box bound and the per-vertex projections; |n|1 * D
+      // bounds that scale, since this vertex lies in this leaf's box.
+      if (tol > 1e-200) {
+        if (D < 0) for (let k = 0; k < 3; k++) {
+          const A = this.boxes, lo = A[ab + k] < RB[rb + k] ? A[ab + k] : RB[rb + k], hi = A[ab + 3 + k] > RB[rb + 3 + k] ? A[ab + 3 + k] : RB[rb + 3 + k];
+          D = greater(D, hi - lo);
+        }
+        let m = 0, M = 0;
+        let t1 = nx * (RB[rb] - ax), t2 = nx * (RB[rb + 3] - ax); if (t1 < t2) { m += t1; M += t2; } else { m += t2; M += t1; }
+        t1 = ny * (RB[rb + 1] - ay); t2 = ny * (RB[rb + 4] - ay); if (t1 < t2) { m += t1; M += t2; } else { m += t2; M += t1; }
+        t1 = nz * (RB[rb + 2] - az); t2 = nz * (RB[rb + 5] - az); if (t1 < t2) { m += t1; M += t2; } else { m += t2; M += t1; }
+        const need = Math.sqrt(tol) * (1 + 1e-6) + 1e-12 * (Math.abs(nx) + Math.abs(ny) + Math.abs(nz)) * D;
+        if (m - hi0 > need || lo0 - M > need) continue;
+      }
+      for (let q = q0; q < q1; q++) {
+        if ((live & (1 << (q - q0))) === 0 || (uc && BC[q] && together)) continue;
+        const va = BF[3 * q];
+        let d, e, f;
+        if (sparse) { d = 9 * (q - q0); e = d + 3; f = d + 6; } else { d = 3 * va; e = 3 * BF[3 * q + 1]; f = 3 * BF[3 * q + 2]; }
+        const u = nx * (R[d] - ax) + ny * (R[d + 1] - ay) + nz * (R[d + 2] - az);
+        const v = nx * (R[e] - ax) + ny * (R[e + 1] - ay) + nz * (R[e + 2] - az);
+        const w = nx * (R[f] - ax) + ny * (R[f + 1] - ay) + nz * (R[f + 2] - az);
+        let lo1 = u; if (v < lo1) lo1 = v; if (w < lo1) lo1 = w;
+        let hi1 = u; if (hi1 < v) hi1 = v; if (hi1 < w) hi1 = w;
+        const g1 = lo1 - hi0, g2 = lo0 - hi1, gap = g1 < g2 ? g2 : g1;
+        if (gap > 0 && gap * gap > tol) continue;
+        if (!crosses(G, x, y, z, R, d, e, f)) continue;
+        if (other.wood && inRange(this.insertion, mb.orig === null ? va : mb.orig[va]) &&
+          !this.insertion.outside(new Vec(G[x], G[x + 1], G[x + 2]), new Vec(G[y], G[y + 1], G[y + 2]), new Vec(G[z], G[z + 1], G[z + 2]),
+            this.pose.o, new Vec(R[d], R[d + 1], R[d + 2]), new Vec(R[e], R[e + 1], R[e + 2]), new Vec(R[f], R[f + 1], R[f + 2]))) continue;
+        HIT_P = p; HIT_Q = q;
         return true;
       }
     }
@@ -391,12 +789,53 @@ export function run(args) {
   if (tag === 10004) return buffers.stalks(input);
   if (tag === 10003) return buffers.surface(input);
   if (tag === 10002) return leaf_fit.solve(input);
+  const trials = tag < 10000 ? tag : input.data[input.cur];
+  if (lanes.size() && Number.isInteger(trials) && trials >= LANE_TRIALS && trials <= 10000 && input.data.length <= LANE_NUMBERS) return fitInLanes(input, tag, trials);
   return fit(input, tag);
 }
 
-// 10001 is outside the v1 trial-count range. The extension adds a wood
-// vertex interval and insertion radius per mounted instance.
-function fit(input, count) {
+// ---- Lanes (JavaScript only, see lanes.js) ----
+// Below a few trials the fitter stays on one thread, and so do queries big
+// enough that a copy of the scene per thread costs too much memory (the
+// largest preset query is about 1.1 million numbers).
+const LANE_TRIALS = 4, LANE_NUMBERS = 4000000;
+function fitInLanes(input, tag, trials) {
+  const sab = new SharedArrayBuffer(8 * input.data.length);
+  const shared = new Float64Array(sab);
+  shared.set(input.data);
+  const ctx = lanes.Lanes.create(lanes.size() + 1, trials);
+  lanes.post({ args: sab, ctrl: ctx.sab, W: ctx.W, T: ctx.T, cur: input.cur, tag });
+  try {
+    const result = fit(Input.from(shared, input.cur), tag, ctx);
+    ctx.abort(2);
+    return result;
+  } catch (e) {
+    ctx.abort(1);
+    if (e !== lanes.ABORTED) throw e;
+    // A helper failed or never started: the same query on this thread gives
+    // the same answer. A helper that never started makes later queries
+    // single-threaded too.
+    if (ctx.missing()) {
+      lanes.stop();
+      console.warn('PolyFlora: a fitter thread did not respond; fitting on one thread.');
+    }
+    return fit(Input.from(shared, input.cur), tag);
+  }
+}
+// A helper thread's share of a query posted by fitInLanes. It stops when
+// the query is answered.
+export function lane({ args, ctrl, W, T, w, cur, tag }) {
+  const ctx = new lanes.Lanes(ctrl, W, w, T);
+  if (ctx.done()) return;
+  ctx.join();
+  try {
+    fit(Input.from(new Float64Array(args), cur), tag, ctx);
+  } catch (e) {
+    if (e !== lanes.ABORTED) ctx.abort(1);
+  }
+}
+
+function fit(input, count, lane = null) {
   const restore = count === 10008;
   const mounted = count === 10001 || restore;
   if (mounted) count = input.count(10000);
@@ -497,7 +936,7 @@ function fit(input, count) {
         supports.push(s);
       }
     }
-    const result = pass(entries, meshes, folds, supports, options, joints, mounted, restore, blocked, count);
+    const result = pass(entries, meshes, folds, supports, options, joints, mounted, restore, blocked, count, lane);
     if (!restore) return result.codes;
     passes.push(result.codes);
     const { best, bestCount } = result;
@@ -516,7 +955,7 @@ const byKey = (key, descending = false) => (a, b) => {
   const x = key(a), y = key(b);
   return descending ? (x > y ? -1 : y > x ? 1 : 0) : (x < y ? -1 : y < x ? 1 : 0);
 };
-function pass(entries, meshes, folds, supports, options, joints, mounted, restore, blocked, count) {
+function pass(entries, meshes, folds, supports, options, joints, mounted, restore, blocked, count, lane = null) {
   const scale = options.map((o) => o.x.length());
   let order = entries.map((_, i) => i).sort(byKey((i) => entries[i].rank, true));
   // Precompute a conservative neighbourhood valid for every trial. All
@@ -557,6 +996,8 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
     return { codes: contact, best: contact, bestCount: 0 };
   }
   let work = null;
+  // Supports in the order to test them: the one hit last comes first.
+  const sup = supports.slice();
   let best = [], bestFold = [];
   const rejected = new Array(entries.length).fill(0), start = new Array(entries.length).fill(0);
   let bestCount = entries.length + 1;
@@ -601,15 +1042,24 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
           candidate.mesh = mesh;
           candidate.set(pose);
           if (restore && blocked[i][n]) return false;
-          for (const stem of supports) if (candidate.hit(0, stem, 0, item.joint, true)) {
-            if (restore && fold.n === 0) blocked[i][n] = 1;
+          // Any support collision fails the trial; a neighbour collision
+          // fails it and counts as a contact. Only whether one exists
+          // matters, so quick checks on every obstacle of a group run before
+          // full searches, and the obstacle hit moves to the front.
+          let k = -1;
+          for (let s = 0; s < sup.length && k < 0; s++) if (candidate.quick(sup[s], item.joint, true)) k = s;
+          for (let s = 0; s < sup.length && k < 0; s++) if (candidate.search(sup[s], item.joint, true)) k = s;
+          if (k >= 0) {
+            const t = sup[k]; sup[k] = sup[0]; sup[0] = t;
+            if (restore && fold.n === 0) { if (lane) lane.curBlocked = 1; else blocked[i][n] = 1; }
             return false;
           }
-          for (let k = 0; k < close.length; k++) {
-            if (candidate.hit(0, placed[close[k]], 0)) {
-              const t = close[k]; close[k] = close[0]; close[0] = t;
-              touchedOther = true; return false;
-            }
+          for (let s = 0; s < close.length && k < 0; s++) if (candidate.quick(placed[close[s]])) k = s;
+          for (let s = 0; s < close.length && k < 0; s++) if (candidate.search(placed[close[s]])) k = s;
+          if (k >= 0) {
+            const t = close[k]; close[k] = close[0]; close[0] = t;
+            if (lane) lane.curTouched = 1; else touchedOther = true;
+            return false;
           }
           if (n !== 0 && candidate.boxes[candidate.box(0) + 1] < 0) {
             const T = candidate.T, P = mesh.P;
@@ -626,9 +1076,24 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
       };
       let n = start[i];
       item.folded = false;
-      for (; n <= options.length; n++) {
-        const hit = test(obj, near, n);
-        if (hit) { item.folded = hit === 2; break; }
+      if (lane) {
+        // The lanes share the trials; every lane then applies what the
+        // sequential loop would have seen up to the lowest clear trial.
+        const pick = lane.search(n, options.length, (m) => test(obj, near, m));
+        if (lane.touched) touchedOther = true;
+        for (const m of lane.blocked) blocked[i][m] = 1;
+        if (pick < 0) n = options.length + 1;
+        else {
+          n = pick;
+          item.folded = lane.outcome === 2;
+          obj.mesh = item.folded ? fold : freeMesh;
+          obj.set(pick === 0 ? item.m : item.m.adjust(options[pick - 1]));
+        }
+      } else {
+        for (; n <= options.length; n++) {
+          const hit = test(obj, near, n);
+          if (hit) { item.folded = hit === 2; break; }
+        }
       }
       if (n > options.length) {
         obj.mesh = freeMesh;

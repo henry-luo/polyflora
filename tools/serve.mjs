@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Minimal static server for local use: node tools/serve.mjs [port]
+// It sends the cross-origin isolation headers that let the fitter use extra
+// threads (src/fit/lanes.js); on GitHub Pages sw.js adds them instead.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
@@ -15,7 +17,11 @@ createServer(async (req, res) => {
   if (!path.startsWith(root)) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(path);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body);
+    res.writeHead(200, {
+      'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    }).end(body);
   } catch {
     res.writeHead(404).end('Not found');
   }

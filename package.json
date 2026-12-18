@@ -10,6 +10,7 @@
     "start": "node tools/serve.mjs",
     "test": "node tests/smoke.mjs",
     "test:all": "node tests/smoke.mjs --all",
+    "test:lanes": "node tests/lanes.mjs",
     "sync": "node tools/sync.mjs status"
   }
 }

@@ -201,7 +201,9 @@ $('#import-recipe').addEventListener('change', async (e) => {
 // ---- Generation in a worker; a newer request replaces a running one ----
 let worker = null, busy = false, seq = 0, timer = null;
 function spawn() {
-  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  // ?lanes=n sets the number of extra fitter threads (0 for one thread).
+  const lanes = new URLSearchParams(location.search).get('lanes');
+  worker = new Worker(new URL(`./worker.js${lanes === null ? '' : `?lanes=${encodeURIComponent(lanes)}`}`, import.meta.url), { type: 'module' });
   worker.onmessage = (e) => receive(e.data);
   worker.onerror = (e) => { busy = false; overlay(null); status(`Worker failed: ${e.message ?? 'see console'}`, true); };
 }
@@ -235,7 +237,7 @@ function receive(data) {
   state.frameNext = false;
   renderControls();
   const instances = data.groups.reduce((n, g) => n + g.matrices.length / 16, 0);
-  $('#stats').textContent = `${data.triangles.toLocaleString()} triangles · ${data.groups.length} groups · ${instances.toLocaleString()} instances · ${(data.ms / 1000).toFixed(1)} s`;
+  $('#stats').textContent = `${data.triangles.toLocaleString()} triangles · ${data.groups.length} groups · ${instances.toLocaleString()} instances · ${(data.ms / 1000).toFixed(1)} s${data.threads > 1 ? ` on ${data.threads} threads` : ''}`;
   $('#focus').disabled = !(data.heads?.length);
 }
 function overlay(text) {

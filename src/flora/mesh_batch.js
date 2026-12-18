@@ -13,13 +13,15 @@ export const CANOPY = 10007;
 export const ATTACHED = 10008;
 export const VELVET = 10009;
 
-// Tests may observe every query (arguments and result).
+// Tests and tools may observe every query (arguments, result and time).
 let observer = null;
 export const observe = (f) => { observer = f; };
 // `streams` queries return arrays of numeric streams, others plain JSON.
 export function query(args, streams = false, suffix = '') {
+  if (!observer) return run(args);
+  const t0 = performance.now();
   const result = run(args);
-  if (observer) observer(args, streams, result);
+  observer(args, streams, result, performance.now() - t0);
   return result;
 }
 

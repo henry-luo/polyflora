@@ -106,6 +106,8 @@ node tools/serve.mjs
 
 Then open <http://localhost:8080>. Any static file server works, for example `python3 -m http.server`. Opening `index.html` directly from disk does not, because browsers block module workers on `file://`.
 
+The fitter uses extra threads only when the page is cross-origin isolated, since they share memory. `tools/serve.mjs` sends the two headers this needs. Where a server cannot send them, as on GitHub Pages, the small service worker `sw.js` adds them, and the first visit reloads once. It uses up to four threads, leaving a core for the page. Add `?lanes=0` to the address (`http://localhost:8080/?lanes=0#rose`) to fit on one thread, or `?lanes=n` for n extra threads (at most 3). The viewer's status line shows the time and the number of threads used.
+
 ```bash
 npm test            # builds 8 presets end to end and checks the meshes
 npm run test:all    # all 306 presets (several minutes)
@@ -116,7 +118,7 @@ npm run test:all    # all 306 presets (several minutes)
 Flora is developed in Homer, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
 
 - **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
-- **The fitter.** In Homer, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way.
+- **The fitter.** In Homer, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that all 306 models are still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
 - **Tracking.** `sync.json` records a hash of every Homer source and data file as last ported. `node tools/sync.mjs status --homer ../Homer` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync.
 - **Parity.** Before a release the ports are compared with Homer's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match Homer to within 1e-6 for all 156 garden, 50 florist and 59 arid presets, apart from the leaf poses noted below. Fitted, surfaced models match to within 1e-9 for the presets compared end to end. The 26 Plant2-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match Homer to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 306 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
 
@@ -135,7 +137,7 @@ src/
   flora/              Flora generators, one module per home_flora/*.ls
   botany/             shared organ, patch and brush geometry (botany/*.ls)
   plant2/             Plant2 hosts (plant2/*.ls): the routes of the 26 hosted presets
-  fit/                organ fitter (port of the native mesh_fit helper)
+  fit/                organ fitter (port of the native mesh_fit helper; lanes.js adds threads)
   lambda/             Lambda runtime helpers used by the ports
   viewer/             three.js scene, page logic and generator worker
 data/                 preset tables copied from Homer

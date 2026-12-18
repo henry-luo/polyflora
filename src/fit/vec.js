@@ -61,6 +61,12 @@ export class Input {
     this.data = flat;
     this.cur = 0;
   }
+  // A query another Input already flattened (shared with fitter lanes).
+  static from(data, cur = 0) {
+    const input = Object.create(Input.prototype);
+    input.data = data; input.cur = cur;
+    return input;
+  }
   number() {
     if (this.cur >= this.data.length) throw new Error('invalid number');
     const x = this.data[this.cur++];

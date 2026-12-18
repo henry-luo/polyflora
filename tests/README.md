@@ -38,3 +38,24 @@ every query to Homer's native helper (`home_flora/temp/mesh-fit`, built by
 ```bash
 node tests/fit_check.mjs ../Homer/home_flora/temp/mesh-fit rose,babys-breath
 ```
+
+**Speed and identity.** `tools/bench.mjs` builds presets in worker threads,
+reports time per phase (growth, fitting, surfaces) and fingerprints every
+finished model. Compare a change against a saved run; any model that is not
+bit-identical is reported.
+
+```bash
+node tools/bench.mjs --all --jobs 4 --out before.json
+node tools/bench.mjs --all --jobs 4 --base before.json
+node tools/bench.mjs --all --jobs 1 --lanes 3 --base before.json   # 4 fitter threads
+```
+
+**Fitter threads.** `tests/lanes.mjs` builds presets on one thread, keeping
+every fit query, then answers each query again with extra fitter threads
+(`src/fit/lanes.js`). Every answer must be identical.
+
+```bash
+node tests/lanes.mjs                          # five presets, 3 extra threads
+node tests/lanes.mjs camellia,scabiosa --lanes 1
+```
+

@@ -3,12 +3,22 @@
 // metres for Plant2 hosts), linear vertex colours, column-major instance
 // matrices, and each Plant2 group's raw RGBA maps (row zero first).
 import * as compose from '../compose.js';
+import * as lanes from '../fit/lanes.js';
+
+// Extra fitter threads (src/fit/lanes.js). They need a cross-origin isolated
+// page: tools/serve.mjs sends the headers and sw.js adds them on static
+// hosts. The fitter takes up to four threads, leaving at least one core for
+// the page; ?lanes=n on the page address asks for n helpers (0 to 3).
+const asked = new URL(self.location.href).searchParams.get('lanes');
+const helpers = asked !== null ? +asked : Math.min(lanes.MAX_HELPERS, (navigator.hardwareConcurrency || 1) - 2);
+const ready = Promise.race([lanes.startBrowser(helpers), new Promise((resolve) => setTimeout(resolve, 3000))]);
 
 const linear = (c) => {
   const x = c < 0 ? 0 : c > 1 ? 1 : c;
   return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
 };
-self.onmessage = (event) => {
+self.onmessage = async (event) => {
+  await ready;
   const { id, recipe } = event.data;
   try {
     const t0 = performance.now();
@@ -43,7 +53,7 @@ self.onmessage = (event) => {
     const atlas = model.atlas;
     if (atlas) transfer.push(atlas.albedo.buffer, atlas.normal.buffer, atlas.orm.buffer);
     self.postMessage({
-      id, ok: true, ms, groups, atlas, bounds: model.bounds, triangles: model.triangles,
+      id, ok: true, ms, threads: lanes.size() + 1, groups, atlas, bounds: model.bounds, triangles: model.triangles,
       heads: model.heads ?? [], diameter: model.diameter ?? null, species: model.species ?? null,
       settings: model.settings, metres: model.metres_per_unit, generator: model.generator,
     }, transfer);

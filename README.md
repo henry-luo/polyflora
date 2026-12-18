@@ -1,0 +1,139 @@
+# PolyFlora
+
+Procedural flowers, cut stems, succulents, cacti and garden plants, grown in your browser with [three.js](https://threejs.org). Pick one of **306 presets**, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
+
+PolyFlora is the public release of **Flora**, the plant generator in the Homer project. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
+
+| | | | | |
+|:-:|:-:|:-:|:-:|:-:|
+| ![Garden rose](docs/images/rose.jpg) | ![Bougainvillea](docs/images/bougainvillea.jpg) | ![Queen Victoria agave](docs/images/queen-agave.jpg) | ![King protea, dried bunch](docs/images/king-protea.jpg) | ![Sunflower](docs/images/sunflower.jpg) |
+| Garden rose | Bougainvillea | Queen Victoria agave | King protea | Sunflower |
+| ![Baby's breath](docs/images/babys-breath.jpg) | ![Golden barrel cactus](docs/images/golden-barrel.jpg) | ![Lavender](docs/images/lavender.jpg) | ![Anthurium](docs/images/anthurium.jpg) | ![Turkish sage](docs/images/turkish-sage.jpg) |
+| Baby's breath | Golden barrel | Lavender | Anthurium | Turkish sage |
+
+## What you can do
+
+| | |
+|---|---|
+| **Browse** | 306 presets in 68 botanical families, plus groups such as Floristry, Succulents and Cacti. Search by English, Chinese (中文) or Latin name. |
+| **Edit** | Change any preset's recipe: seed, stems, height, spread, bloom size and opening, leaf nodes and scale, colour variation, ageing, weathering, asymmetry and more. Cut flowers also come as a cut stem, a bunch or a dried bunch, and bougainvillea has nine bract palettes. A cultivar tint recolours petals and bracts. |
+| **Grow without collisions** | Leaves, flowers, buds and fruit are posed so their triangles do not intersect. A triangle-level fitter tries rotations and scales around each organ's attachment point. |
+| **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
+| **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
+| **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
+
+## Start here
+
+1. [Run PolyFlora locally](#run-it-locally) and open it in a browser.
+2. Pick a plant on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
+3. Move a slider. The plant regrows when you release it. **Randomise** picks a new seed and variation seed, and **Reset** restores the preset.
+4. Export a GLB, or save the recipe JSON and load it again later.
+
+## The plant library
+
+| Collection | Presets | Examples |
+|---|---:|---|
+| Garden plants | 156 | rose, sunflower, lavender, peony, foxglove, lupin, iris, hydrangea, bougainvillea |
+| Floristry | 50 | anthurium, king protea, baby's breath, pampas grass, eucalyptus, ornamental cabbage |
+| Succulents and cacti | 99 | Queen Victoria agave, golden barrel, echeveria, houseleek, pachypodium, euphorbia |
+| Turkish sage | 1 | *Phlomis russeliana*, the first Flora model |
+
+In Homer, 26 of these plants (sunflower, camellia, cherry and others) grow on a whole-tree Plant2 host. PolyFlora shows their standalone Flora specimen until the Plant2 host is ported.
+
+## Recipes
+
+A recipe names a preset and any settings you changed. Omitted settings use the preset's defaults, and every value is clamped to its slider's range. Lengths are millimetres.
+
+```json
+{
+  "version": 2,
+  "generator": "flora",
+  "standalone": true,
+  "plant": { "id": "rose", "seed": 27, "stems": 7, "tint": [0.85, 0.2, 0.42] }
+}
+```
+
+Each preset lists its settings as `[key, label, min, max, step]` in `catalog.LIBRARY[i].controls`. Two optional top-level fields set the surface: `"textures": false` turns off the tissue atlas, and `"resolution"` sets the atlas size to 64, 128 (the default), 256 or 512.
+
+## Use the models
+
+**GLB.** Each organ group (stem, leaf stages, flower stages, buds, fruit) becomes one mesh with vertex colours (`COLOR_0`) and a shared 128-pixel tissue atlas for base colour, normal, occlusion and roughness. The instanced export keeps one copy of each organ and its placements. If your tool does not read `EXT_mesh_gpu_instancing`, use **GLB (baked)**.
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const gltf = await new GLTFLoader().loadAsync('rose-27.glb');
+scene.add(gltf.scene);
+```
+
+**In code.** The same modules run in the browser and in Node 22 or later:
+
+```js
+import * as compose from './src/compose.js';
+
+const model = compose.generate(compose.recipe('lavender', { stems: 9 }));
+for (const group of model.groups) {
+  // group.mesh: positions, normals (mm), sRGB colours, uvs, indices
+  // group.matrices: column-major 4×4 instance poses, in mm
+  console.log(group.kind, group.matrices.length);
+}
+```
+
+In the viewer, `window.polyflora` exposes the scene, the current state and the catalogue for scripting from the console.
+
+## Run it locally
+
+You need a browser with WebGL 2, module workers and JSON import attributes, such as Chrome or Edge 123+, Safari 17.2+ or Firefox 138+. The tools and tests need Node.js 22 or later.
+
+```bash
+git clone https://github.com/henry-luo/polyflora.git
+cd polyflora
+node tools/serve.mjs
+```
+
+Then open <http://localhost:8080>. Any static file server works, for example `python3 -m http.server`. Opening `index.html` directly from disk does not, because browsers block module workers on `file://`.
+
+```bash
+npm test            # builds 8 presets end to end and checks the meshes
+npm run test:all    # all 306 presets (several minutes)
+```
+
+## How PolyFlora follows Homer
+
+Flora is developed in Homer, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
+
+- **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
+- **The fitter.** In Homer, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way.
+- **Tracking.** `sync.json` records a hash of every Homer source and data file as last ported. `node tools/sync.mjs status --homer ../Homer` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync.
+- **Parity.** Before a release the ports are compared with Homer's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match Homer to within 1e-6 for all 156 garden, 50 florist and 59 arid presets, apart from the leaf poses noted below. Fitted, surfaced models match to within 1e-9 for the presets compared end to end. Every fitter query from all 306 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
+
+### Known differences
+
+- JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea and some leafy succulents can sit at slightly different angles than in Homer.
+- Whole-tree Plant2 hosts are not ported yet (see [The plant library](#the-plant-library)).
+- This release builds the full-detail level only. Homer's reduced distance meshes, spine relief panels, wind animation and foliage translucency are not included.
+
+## Project structure
+
+```
+index.html            viewer page (importmap for three.js)
+src/
+  compose.js          recipe → fitted, surfaced specimen
+  flora/              Flora generators, one module per home_flora/*.ls
+  botany/             shared organ, patch and brush geometry (botany/*.ls)
+  plant2/             parts of Plant2 that Flora uses
+  fit/                organ fitter (port of the native mesh_fit helper)
+  lambda/             Lambda runtime helpers used by the ports
+  viewer/             three.js scene, page logic and generator worker
+data/                 preset tables copied from Homer
+tests/                smoke test and Homer parity harnesses
+tools/                local server and Homer sync
+docs/images/          gallery renders
+```
+
+## Credits
+
+Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of Homer's Plant2. [NOTICE.md](NOTICE.md) has its MIT licence. The viewer uses [three.js](https://threejs.org).
+
+## Licence
+
+[MIT](LICENSE)

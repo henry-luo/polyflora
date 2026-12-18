@@ -1,0 +1,67 @@
+// Port of home_flora/catalog.ls. The Flora preset library: garden,
+// florist, succulent and arid presets, with families and extra groups.
+import * as owners from '../botany/ownership.js';
+import * as g from './geometry.js';
+import * as contact from './contact.js';
+import * as organic from './variation.js';
+import * as desert from './succulents.js';
+import * as sage from './sage.js';
+import * as vine from './bougainvillea.js';
+import * as garden from './garden.js';
+import * as florist from './floristry.js';
+import FAMILIES_DATA from '../../data/flora/families.json' with { type: 'json' };
+import FLORISTRY_DATA from '../../data/flora/floristry.json' with { type: 'json' };
+import { raise, error, truthy } from '../lambda/core.js';
+
+export const FAMILIES = FAMILIES_DATA;
+export const FLORISTRY = FLORISTRY_DATA;
+const PRESETS = [
+  { id: 'turkish-sage', latin: 'Phlomis russeliana', title: 'Turkish sage', zh: '土耳其鼠尾草', controls: sage.CONTROLS },
+  ...garden.DATA.map((sp) => ({ ...sp, controls: garden.controls(sp) })),
+  ...FLORISTRY.map((sp) => ({ ...sp, controls: florist.controls(sp) })),
+  ...desert.DATA.map((sp) => ({ ...sp, controls: desert.controls(sp) })),
+];
+// Botanical family always comes first. Extra groups can cross families.
+export const LIBRARY = PRESETS.map((sp) => {
+  const link = owners.preset(sp.id);
+  return {
+    ...sp, owner: link?.owner ?? 'homer_flora',
+    ...(link == null ? {} : { plant2: link.plant2, alias: link.name }), family: FAMILIES[sp.id],
+    groups: [FAMILIES[sp.id], ...(sp.groups ?? []),
+      ...(sp.collection === 'succulents' ? ['Succulents', ...(FAMILIES[sp.id] === 'Cactaceae' ? ['Cacti'] : [])] : [])],
+  };
+});
+export const SPECIES = LIBRARY.filter((sp) => sp.owner === 'homer_flora');
+export const PLANT2_ALIASES = LIBRARY.filter((sp) => sp.owner === 'homer_plant2');
+export const GROUPS = [...new Set(LIBRARY.flatMap((sp) => sp.groups))].sort();
+// Original IDs also select the corresponding Flora preset in a JSON file.
+const ALIASES = { 'vegetation-allium': 'allium', 'vegetation-daisy': 'daisy', 'vegetation-tulip': 'tulip' };
+export function entry(id) {
+  const key = Number.isInteger(id) ? id : ALIASES[id] ?? id;
+  return LIBRARY.find((item) => item.id === key || item.latin === key ||
+    (item.plant2 != null && (item.plant2 === key || item.alias === key || item.title === key)) || (item.source != null && item.source === key));
+}
+function draft(sp, options) {
+  if (sp?.id === 'turkish-sage') return sage.generate(options);
+  if (sp?.collection === 'succulents') return desert.generate(sp, options);
+  if (['florist', 'greenery'].includes(sp?.form)) return florist.generate(sp, options);
+  if (sp != null) return garden.generate(sp, options);
+  return raise(error('Unknown Flora species'));
+}
+export const generate = (options) => organic.expand(draft(entry(truthy(options.id) ? options.id : SPECIES[0].id), options));
+
+// Live models use the same recipes and organ order. Resolve deferred
+// numerical work before variation and the final triangle contact pass.
+export function live(options) {
+  const preset = entry(truthy(options.id) ? options.id : SPECIES[0].id);
+  if (preset == null) raise(error('Unknown Flora species'));
+  const sp = { ...preset, batch: true };
+  if (sp.collection === 'succulents' && sp.units != null) return organic.expand(desert.live(sp, options));
+  const raw = sp.id === 'bougainvillea' ? vine.live(sp, garden.settings(sp, options)) : draft(sp, options);
+  const first = raw.groups[0];
+  const model = first.mesh.sweeps == null ? raw : { ...raw, groups: [{ ...first, mesh: g.expand(first.mesh) }, ...raw.groups.slice(1)] };
+  const batch = model.groups.find((q) => q.contactSpec != null);
+  if (batch == null) return organic.live(model);
+  const solved = contact.solve(batch);
+  return organic.live({ ...model, groups: model.groups.flatMap((q) => (q.contactSpec != null ? solved : [q])) });
+}

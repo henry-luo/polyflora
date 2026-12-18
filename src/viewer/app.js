@@ -34,8 +34,17 @@ function writeHash() {
   history.replaceState(null, '', `#${state.id}${rest ? '&' + rest : ''}`);
   // In a frame (?embed), the link opens this plant in the full viewer.
   $('#open-full').href = `./${location.hash}`;
-  // The header link opens this plant's page in the species wiki.
-  $('#wiki-link').href = `doc/wiki/${state.id}.html`;
+  // The header link opens this plant's page in the species wiki, or the
+  // wiki index for a plant that has no page yet.
+  wikiPage(state.id).then((url) => { $('#wiki-link').href = url; });
+}
+const wikiPages = new Map();
+function wikiPage(id) {
+  if (!wikiPages.has(id)) {
+    const url = `doc/wiki/${id}.html`;
+    wikiPages.set(id, fetch(url, { method: 'HEAD' }).then((r) => (r.ok ? url : 'doc/wiki/'), () => 'doc/wiki/'));
+  }
+  return wikiPages.get(id);
 }
 function readHash() {
   const raw = location.hash.slice(1);

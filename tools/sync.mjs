@@ -30,7 +30,7 @@ const STATE = join(ROOT, 'sync.json');
 // JSON data is copied verbatim from Homer.
 const DATA = {
   'data/botany/shared.json': 'botany/shared.json',
-  ...Object.fromEntries(['arid', 'chinese', 'defaults', 'families', 'floristry', 'species', 'succulents']
+  ...Object.fromEntries(['arid', 'chinese', 'defaults', 'epiphytes', 'families', 'floristry', 'fungi', 'species', 'succulents', 'urban', 'wildflowers']
     .map((n) => [`data/flora/${n}.json`, `home_flora/${n}.json`])),
   'data/plant2/rules.json': 'plant2/rules.json',
   'data/plant2/woody.json': 'plant2/woody.json',

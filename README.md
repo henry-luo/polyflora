@@ -1,6 +1,6 @@
 # PolyFlora
 
-Procedural flowers, cut stems, succulents, cacti and garden plants, grown in your browser with [three.js](https://threejs.org). Pick one of **306 presets**, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
+Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **468 presets**, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
 **[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)**
 
@@ -17,13 +17,13 @@ PolyFlora is the public release of **Flora**, the plant generator in the Homer p
 
 | | |
 |---|---|
-| **Browse** | 306 presets in 68 botanical families, plus groups such as Floristry, Succulents and Cacti. Search by English, Chinese (中文) or Latin name. |
+| **Browse** | 468 presets in 97 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers and Urban gardens. Search by English, Chinese (中文) or Latin name. |
 | **Edit** | Change any preset's recipe: seed, stems, height, spread, bloom size and opening, leaf nodes and scale, colour variation, ageing, weathering, asymmetry and more. Cut flowers also come as a cut stem, a bunch or a dried bunch, and bougainvillea has nine bract palettes. A cultivar tint recolours petals and bracts. |
 | **Grow without collisions** | Leaves, flowers, buds and fruit are posed so their triangles do not intersect. A triangle-level fitter tries rotations and scales around each organ's attachment point. |
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
-| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for every preset, with a photo, notes on the plant, a facts table and the live 3D model. |
+| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the first 306 presets, with a photo, notes on the plant, a facts table and the live 3D model. |
 
 ## Start here
 
@@ -120,8 +120,8 @@ Then open <http://localhost:8080>. Any static file server works, for example `py
 The fitter uses extra threads only when the page is cross-origin isolated, since they share memory. `tools/serve.mjs` sends the two headers this needs. Where a server cannot send them, as on GitHub Pages, the small service worker `sw.js` adds them, and the first visit reloads once. It uses up to four threads, leaving a core for the page. Add `?lanes=0` to the address (`http://localhost:8080/?lanes=0#rose`) to fit on one thread, or `?lanes=n` for n extra threads (at most 3). The viewer's status line shows the time and the number of threads used.
 
 ```bash
-npm test            # builds 8 presets end to end and checks the meshes
-npm run test:all    # all 306 presets (several minutes)
+npm test            # builds 12 presets end to end and checks the meshes
+npm run test:all    # all 468 presets (several minutes)
 ```
 
 ## How PolyFlora follows Homer
@@ -129,9 +129,9 @@ npm run test:all    # all 306 presets (several minutes)
 Flora is developed in Homer, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
 
 - **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
-- **The fitter.** In Homer, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that all 306 models are still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
+- **The fitter.** In Homer, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
 - **Tracking.** `sync.json` records a hash of every Homer source and data file as last ported. `node tools/sync.mjs status --homer ../Homer` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync.
-- **Parity.** Before a release the ports are compared with Homer's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match Homer to within 1e-6 for all 156 garden, 50 florist and 59 arid presets, apart from the leaf poses noted below. Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 280 Flora presets, with the same exceptions. The 26 Plant2-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match Homer to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 306 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
+- **Parity.** Before a release the ports are compared with Homer's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match Homer to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant2-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match Homer to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
 
 ### Known differences
 

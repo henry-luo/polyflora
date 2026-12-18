@@ -4,9 +4,9 @@
 mesh, index and instance matrix.
 
 ```bash
-node tests/smoke.mjs                 # eight presets, one per collection
+node tests/smoke.mjs                 # twelve presets, at least one per collection
 node tests/smoke.mjs rose,iris       # chosen presets
-node tests/smoke.mjs --all           # all 306
+node tests/smoke.mjs --all           # all 468
 ```
 
 **Homer parity.** Each `tests/harness/*.mjs` mirrors a Lambda harness in
@@ -16,6 +16,14 @@ JSON numerically (relative tolerance, default 1e-6).
 ```bash
 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh catalog rose,anthurium
 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh compose sunflower 1e-9
+```
+
+`stage` compares the catalog models at another bloom stage, given in `STAGE`:
+100 is full bloom, up to 100 is flowering, above 100 fruit and above 200 dry.
+Fungi stop at 200.
+
+```bash
+STAGE=160 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh stage impatiens,amanita-muscaria
 ```
 
 Two harnesses cover the 26 Plant2-hosted presets. `hosted` compares the

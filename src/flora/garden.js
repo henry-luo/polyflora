@@ -1,6 +1,7 @@
 // Port of home_flora/garden.ls. Garden, florist and Singapore flowers.
 import * as fruit from './fruit.js';
 import * as life from '../botany/reproduction.js';
+import * as urban from './urban.js';
 import * as organic from './variation.js';
 import * as vine from './bougainvillea.js';
 import * as inflo from './inflorescence.js';
@@ -18,8 +19,10 @@ import * as layers from './layers.js';
 import * as racemes from './racemes.js';
 import * as special from './special.js';
 import SPECIES from '../../data/flora/species.json' with { type: 'json' };
+import URBAN_DATA from '../../data/flora/urban.json' with { type: 'json' };
 import { add, max, min } from '../lambda/core.js';
 
+export const URBAN = URBAN_DATA;
 export const DATA = SPECIES;
 export const controls = (sp) => [
   ['seed', 'Seed', 1, 99999, 1], ['stems', 'Flowering stems', 1, 12, 1],
@@ -78,6 +81,7 @@ export function flowers(sp, s, phase, poses) {
 }
 export function generate(sp, options) {
   const s = settings(sp, options);
+  if (sp.collection === 'urban') return urban.grow(sp, s);
   return sp.id === 'bougainvillea' ? vine.build(sp, s) : standard(sp, s);
 }
 function standard(sp, s) {

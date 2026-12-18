@@ -6,7 +6,8 @@ import * as compose from '../src/compose.js';
 
 const arg = process.argv[2];
 const ids = arg === '--all' ? compose.catalog.LIBRARY.map((p) => p.id)
-  : arg ? arg.split(',') : ['rose', 'lavender', 'king-protea', 'babys-breath', 'queen-agave', 'golden-barrel', 'turkish-sage', 'bougainvillea'];
+  : arg ? arg.split(',') : ['rose', 'lavender', 'king-protea', 'babys-breath', 'queen-agave', 'golden-barrel', 'turkish-sage', 'bougainvillea',
+    'phalaenopsis-amabilis', 'amanita-muscaria', 'rudbeckia-fulgida', 'impatiens'];
 const finite = (a) => a.every(Number.isFinite);
 let failures = 0;
 for (const id of ids) {

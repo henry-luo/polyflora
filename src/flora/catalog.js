@@ -1,5 +1,6 @@
 // Port of home_flora/catalog.ls. The Flora preset library: garden,
-// florist, succulent and arid presets, with families and extra groups.
+// florist, succulent, arid, epiphyte, urban, fungus and wildflower presets,
+// with families and extra groups.
 import * as owners from '../botany/ownership.js';
 import * as g from './geometry.js';
 import * as contact from './contact.js';
@@ -7,8 +8,12 @@ import * as organic from './variation.js';
 import * as desert from './succulents.js';
 import * as sage from './sage.js';
 import * as vine from './bougainvillea.js';
+import * as bloom from './bloom_stage.js';
 import * as garden from './garden.js';
 import * as florist from './floristry.js';
+import * as wildflowers from './wildflowers.js';
+import * as fungi from './fungi.js';
+import * as canopy from './epiphytes.js';
 import FAMILIES_DATA from '../../data/flora/families.json' with { type: 'json' };
 import FLORISTRY_DATA from '../../data/flora/floristry.json' with { type: 'json' };
 import { raise, error, truthy } from '../lambda/core.js';
@@ -20,6 +25,10 @@ const PRESETS = [
   ...garden.DATA.map((sp) => ({ ...sp, controls: garden.controls(sp) })),
   ...FLORISTRY.map((sp) => ({ ...sp, controls: florist.controls(sp) })),
   ...desert.DATA.map((sp) => ({ ...sp, controls: desert.controls(sp) })),
+  ...canopy.DATA.map((sp) => ({ ...sp, controls: canopy.controls(sp) })),
+  ...garden.URBAN.map((sp) => ({ ...sp, controls: garden.controls(sp) })),
+  ...(bloom.ENABLED ? fungi.DATA.map((sp) => ({ ...sp, controls: fungi.controls(sp) })) : []),
+  ...(bloom.ENABLED ? wildflowers.DATA.map((sp) => ({ ...sp, controls: garden.controls(sp) })) : []),
 ];
 // Botanical family always comes first. Extra groups can cross families.
 export const LIBRARY = PRESETS.map((sp) => {
@@ -44,6 +53,9 @@ export function entry(id) {
 }
 function draft(sp, options) {
   if (sp?.id === 'turkish-sage') return sage.generate(options);
+  if (sp?.collection === 'wildflowers') return wildflowers.grow(sp, garden.settings(sp, options));
+  if (sp?.collection === 'fungi') return fungi.generate(sp, options);
+  if (sp?.collection === 'epiphytes') return canopy.generate(sp, options);
   if (sp?.collection === 'succulents') return desert.generate(sp, options);
   if (['florist', 'greenery'].includes(sp?.form)) return florist.generate(sp, options);
   if (sp != null) return garden.generate(sp, options);

@@ -5,6 +5,7 @@
 import * as r from './recipe.js';
 import * as selection from './selection.js';
 import * as crops from './crops.js';
+import * as fern from './fern.js';
 import * as specimen from './specimen.js';
 import * as detail from './detail.js';
 import WOODY_DATA from '../../data/plant2/woody.json' with { type: 'json' };
@@ -24,6 +25,7 @@ function full(sp, recipe, options) {
   // rebuild.materials keeps nothing for a new plant.
   const retained = {};
   if (recipe.detail === 'closeup' && sp.patch) {
+    if (sp.kind === 'fern') return finish(sp, options, recipe, fern.grow(recipe, sp.profile), retained);
     if (sp.kind === 'crop') return finish(sp, options, recipe, crops.grow(recipe, sp.profile), retained);
   }
   raise(error(`The Plant2 route for ${sp.name} is not ported yet`));

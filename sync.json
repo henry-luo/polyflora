@@ -81,6 +81,8 @@
   "plant2/crop_leaves.ls": "8aa89216acd1394be3409c0567d55287ca9a0edab0c1641962789320db0fa474",
   "plant2/crops.ls": "8e2075b32f3f4a674a4088b946f8e4351b6b786e1f0b4cf2d857e8756071392f",
   "plant2/detail.ls": "e811075129e7a93c7aa393ac0abccb3c118f89c1cdca16845daabfb770ac79c9",
+  "plant2/fern.ls": "709be505b51ab8e9199f980dc3abd41c76c511d2b92480580ead5782932a53f7",
+  "plant2/fern_surface.ls": "965ccab2709678f8d1835693bfc9714bfc27d64fed21f255ad6e7e20342b99e3",
   "plant2/grid_distance.ls": "71bdd297289364e67769e7070390e616224c908345c39b99d6559401beef6f0a",
   "plant2/materials.ls": "e28eab2a648ce019cac59942240ff849390eafecd347cbb58d30d1328df0a666",
   "plant2/patch_surface.ls": "66833eb3384fab7997ba8211c967084dcca2cc1e59a5b0c2079ba84e666dc72f",
@@ -125,6 +127,20 @@
     "plant2/selection.ls",
     "plant2/surface_grid.ls",
     "plant2/specimen.ls"
+   ],
+   "uncommitted": []
+  },
+  {
+   "date": "2026-12-18",
+   "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
+   "dirty": true,
+   "note": "Plant2 host port, fern route (leatherleaf-fern). Baseline: Homer working tree at 9c5cafa8; plant2/*.ls clean, home_flora/*.ls and botany/*.ls with uncommitted changes outside these modules.",
+   "modules": [
+    "plant2/fern.ls",
+    "plant2/fern_surface.ls",
+    "plant2/specimen.ls",
+    "plant2/catalog.ls",
+    "home_flora/compose.ls"
    ],
    "uncommitted": []
   }

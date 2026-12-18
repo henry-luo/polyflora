@@ -4,6 +4,7 @@
 // weights (motion.weights), since its viewer has no wind animation.
 import * as tr from '../lambda/scene/transform.js';
 import * as organs from '../botany/organs.js';
+import * as fern_surface from './fern_surface.js';
 import * as patch_surface from './patch_surface.js';
 import { or, raise, error } from '../lambda/core.js';
 
@@ -38,7 +39,7 @@ function group(kind, mesh, sp, p, batches) {
   const swatch = batches.fullAtlas !== true && ['fern', 'crop', 'meadow', 'tussock'].includes(method);
   const saved = batches.retained?.[kind] ?? null;
   const maps = saved != null ? saved.maps
-    : swatch && method === 'fern' ? raise(error('Fern swatches are not ported yet'))
+    : swatch && method === 'fern' ? fern_surface.maps(p, sp.profile.form)
     : swatch ? patch_surface.maps(p, sp)
     : leaf ? { size: batches.leafMaps.size, albedo: batches.leafMaps.albedo, normal: batches.leafMaps.normal, orm: batches.leafMaps.orm }
     : batches.woodMaps != null ? batches.woodMaps : raise(error('Bark maps are not ported yet'));

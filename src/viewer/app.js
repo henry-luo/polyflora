@@ -12,13 +12,14 @@ const el = (tag, props = {}, ...children) => {
 const stage = new Stage($('#view'));
 const presets = [...catalog.LIBRARY].sort((a, b) => a.title.localeCompare(b.title));
 const byId = new Map(presets.map((p) => [p.id, p]));
-const state = { id: 'rose', overrides: {}, tint: null, textures: true, resolution: 128, settings: null, model: null, head: -1 };
+const state = { id: 'rose', overrides: {}, tint: null, standalone: false, textures: true, resolution: 128, settings: null, model: null, head: -1 };
 
 // ---- Recipe and permalink ----
 function recipe() {
   const plant = { ...state.overrides, id: state.id };
   if (state.tint) plant.tint = state.tint;
-  const out = { version: 2, generator: 'flora', standalone: true, plant };
+  // Plant2 presets grow on their whole-plant host unless the recipe is standalone.
+  const out = { version: 2, generator: 'flora', ...(state.standalone && byId.get(state.id)?.owner === 'homer_plant2' ? { standalone: true } : {}), plant };
   if (!state.textures) out.textures = false;
   if (state.resolution !== 128) out.resolution = state.resolution;
   return out;
@@ -101,9 +102,12 @@ function renderControls() {
   $('#preset-latin').textContent = p.latin ?? '';
   $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].join(' · ');
   $('#hosted-note').hidden = p.owner !== 'homer_plant2';
+  $('#standalone').checked = state.standalone;
   const box = $('#controls');
   box.replaceChildren();
-  for (const row of p.controls) {
+  // Stems, leaves, height and spread switch a Plant2 preset to its
+  // standalone specimen (whole.request), as in Homer.
+  for (const row of state.hostOnly ? p.controls.filter((r) => r[0] === 'seed') : p.controls) {
     const [key, label, lo, hi, step, choices] = row;
     const value = state.overrides[key] ?? s[key] ?? lo;
     const id = `c-${key}`;
@@ -138,6 +142,7 @@ $('#randomise').addEventListener('click', () => {
 $('#tint-on').addEventListener('change', (e) => { state.tint = e.target.checked ? unhex($('#tint').value) : null; generate(); });
 $('#tint').addEventListener('change', (e) => { if ($('#tint-on').checked) { state.tint = unhex(e.target.value); generate(); } });
 $('#textures').addEventListener('change', (e) => { state.textures = e.target.checked; generate(); });
+$('#standalone').addEventListener('change', (e) => { state.standalone = e.target.checked; generate({ frame: true }); });
 $('#resolution').addEventListener('change', (e) => { state.resolution = +e.target.value; generate(); });
 
 // ---- Display ----
@@ -183,12 +188,13 @@ $('#import-recipe').addEventListener('change', async (e) => {
     state.overrides = Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v === 'number'));
     state.tint = Array.isArray(tint) && tint.length === 3 ? tint : null;
     state.textures = req.textures !== false;
+    state.standalone = req.standalone === true;
     state.resolution = [64, 128, 256, 512].includes(req.resolution) ? req.resolution : 128;
     $('#textures').checked = state.textures;
     $('#resolution').value = state.resolution;
     renderList();
     generate({ frame: true });
-    if (req.host || req.binding) status('Plant2 host settings were ignored: this release builds standalone Flora models.', true);
+    if (req.host || req.binding) status('Explicit Plant2 host settings were replaced by the preset\'s own host.', true);
   } catch (err) { status(`Could not load recipe: ${err.message}`, true); }
 });
 
@@ -221,7 +227,10 @@ function receive(data) {
   if (!data.ok) { status(`Generation failed: ${data.error}`, true); return; }
   status('');
   state.model = data;
-  state.settings = data.settings;
+  // A crop, fern, grass or climbing-rose host carries Plant2's own
+  // settings. Only its seed comes from the Flora recipe.
+  state.hostOnly = data.generator === 'treegen';
+  state.settings = state.hostOnly ? { seed: data.settings?.seed } : data.settings;
   stage.show(data, { frame: state.frameNext });
   state.frameNext = false;
   renderControls();

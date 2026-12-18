@@ -1,6 +1,7 @@
 // three.js presentation of a Flora specimen, following Homer's
 // presentation.ls: one instanced mesh per organ group, vertex colours for
 // pigment and a shared four-panel tissue atlas for relief and roughness.
+// A Plant2 host's wood and foliage carry their own painted maps.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -46,6 +47,7 @@ export class Stage {
     this.root.name = 'flora';
     scene.add(this.root);
     this.atlas = null;
+    this.maps = [];
     this.model = null;
     this.wireframe = false;
     this.autoRotate = false;
@@ -79,10 +81,20 @@ export class Stage {
       geometry.setIndex(new THREE.BufferAttribute(g.indices, 1));
       const mat = g.material ?? {};
       const mapped = Boolean(mat.atlas && g.uvs && this.atlas);
+      const own = mat.maps != null && g.uvs ? mapTextures(mat.maps, this.renderer, g.kind === 'wood') : null;
+      if (own) this.maps.push(own);
       const material = new THREE.MeshStandardMaterial({
         name: g.kind, vertexColors: true, side: THREE.DoubleSide, metalness: 0,
-        roughness: mapped ? 1.0 : mat.roughness ?? 0.82, wireframe: this.wireframe,
+        roughness: mapped || own?.normal ? 1.0 : mat.roughness ?? 0.82, wireframe: this.wireframe,
       });
+      if (own) {
+        // As plant2/scene.ls: sRGB albedo, linear normal and ORM maps, and
+        // an alpha cutout on the leaf cards.
+        if (own.albedo) material.map = own.albedo;
+        if (own.normal) material.normalMap = own.normal;
+        if (own.orm) material.roughnessMap = material.metalnessMap = material.aoMap = own.orm;
+        if (mat.mask) material.alphaTest = mat.cutoff ?? 0.5;
+      }
       if (mapped) {
         material.map = this.atlas.albedo;
         material.normalMap = this.atlas.normal;
@@ -116,6 +128,8 @@ export class Stage {
     }
     if (this.atlas) for (const t of Object.values(this.atlas)) t.dispose();
     this.atlas = null;
+    for (const maps of this.maps) for (const t of Object.values(maps)) t.dispose();
+    this.maps = [];
   }
   box() {
     const b = this.model?.bounds, s = this.root.scale.x;
@@ -193,7 +207,7 @@ export class Stage {
 // Canvas-backed so GLTFExporter can encode them. Atlas row 0 is v = 0;
 // with flipY off it is also the first (top) row of the exported PNG,
 // which is where glTF places v = 0.
-function atlasTextures(atlas, renderer) {
+function atlasTextures(atlas, renderer, repeat = false) {
   const n = atlas.size;
   const make = (data, color) => {
     const canvas = document.createElement('canvas');
@@ -201,7 +215,7 @@ function atlasTextures(atlas, renderer) {
     canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), n, n), 0, 0);
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
@@ -210,5 +224,8 @@ function atlasTextures(atlas, renderer) {
     t.needsUpdate = true;
     return t;
   };
-  return { albedo: make(atlas.albedo, true), normal: make(atlas.normal, false), orm: make(atlas.orm, false) };
+  return Object.fromEntries([['albedo', true], ['normal', false], ['orm', false]]
+    .filter(([k]) => atlas[k] != null).map(([k, color]) => [k, make(atlas[k], color)]));
 }
+// A Plant2 group's own maps: bark repeats around and along the limbs.
+const mapTextures = (maps, renderer, repeat) => atlasTextures(maps, renderer, repeat);

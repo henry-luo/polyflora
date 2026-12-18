@@ -1,6 +1,7 @@
 // Generates Flora models off the main thread. Meshes travel back as typed
-// arrays: positions and normals in millimetres, linear vertex colours,
-// column-major instance matrices.
+// arrays: positions and normals in model units (millimetres for Flora,
+// metres for Plant2 hosts), linear vertex colours, column-major instance
+// matrices, and each Plant2 group's raw RGBA maps (row zero first).
 import * as compose from '../compose.js';
 
 const linear = (c) => {
@@ -20,20 +21,31 @@ self.onmessage = (event) => {
       const colors = new Float32Array(m.colors.length);
       const srgb = g.material.encoding !== 'linear';
       for (let i = 0; i < colors.length; i++) colors[i] = srgb ? linear(m.colors[i]) : m.colors[i];
-      const uvs = m.uvs ? Float32Array.from(m.uvs) : null;
+      // Plant2 swatches draw from the centre of their maps (plant2/scene.ls).
+      const mat = g.material ?? {};
+      const uvs = !m.uvs ? null : mat.uvScale != null ? Float32Array.from(m.uvs, (u) => u * mat.uvScale + mat.uvOffset) : Float32Array.from(m.uvs);
       const indices = Uint32Array.from(m.indices);
       const matrices = new Float32Array(16 * g.matrices.length);
       g.matrices.forEach((mat, i) => matrices.set(mat, 16 * i));
       transfer.push(positions.buffer, normals.buffer, colors.buffer, indices.buffer, matrices.buffer);
       if (uvs) transfer.push(uvs.buffer);
-      return { kind: g.kind, positions, normals, colors, uvs, indices, matrices, material: g.material };
+      let material = g.material;
+      if (mat.maps != null) {
+        const maps = { size: mat.maps.size };
+        for (const k of ['albedo', 'normal', 'orm']) if (mat.maps[k] != null) {
+          maps[k] = Uint8Array.from(mat.maps[k]);
+          transfer.push(maps[k].buffer);
+        }
+        material = { ...mat, maps, mipmaps: null };
+      }
+      return { kind: g.kind, positions, normals, colors, uvs, indices, matrices, material };
     });
     const atlas = model.atlas;
     if (atlas) transfer.push(atlas.albedo.buffer, atlas.normal.buffer, atlas.orm.buffer);
     self.postMessage({
       id, ok: true, ms, groups, atlas, bounds: model.bounds, triangles: model.triangles,
       heads: model.heads ?? [], diameter: model.diameter ?? null, species: model.species ?? null,
-      settings: model.settings, metres: model.metres_per_unit,
+      settings: model.settings, metres: model.metres_per_unit, generator: model.generator,
     }, transfer);
   } catch (error) {
     self.postMessage({ id, ok: false, error: String(error?.message ?? error) });

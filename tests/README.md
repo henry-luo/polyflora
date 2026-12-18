@@ -18,7 +18,20 @@ HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh catalog rose,anthurium
 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh compose sunflower 1e-9
 ```
 
-**Fitter parity.** Builds and fits presets with the JavaScript fitter and sends
+Two harnesses cover the 26 Plant2-hosted presets. `hosted` compares the
+finished model, Flora organs and painted textures included (texture PNGs are
+decoded to RGBA, row zero first). `host` compares only the woody Plant2 host
+before `compose.hosted` mounts Flora's organs, with its rig links, leaf frames
+and organ slots. When the documents list several presets, `compare.mjs` also
+prints one line per preset.
+
+```bash
+HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh hosted fuchsia,cherry,sunflower
+HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh host camellia,almond
+```
+
+**Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant2
+presets through `compose.generate`, which fits the mounted organs) and sends
 every query to Homer's native helper (`home_flora/temp/mesh-fit`, built by
 `home_flora/tools/mesh_fit.sh build`). The two must answer identically.
 

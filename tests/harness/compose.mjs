@@ -8,4 +8,4 @@ const slim = (m) => ({
   })),
 });
 const ids = process.argv[2].split(',');
-process.stdout.write(JSON.stringify(ids.map((id) => slim(compose.generate(compose.recipe(id))))));
+process.stdout.write(JSON.stringify(ids.map((id) => slim(compose.generate(compose.recipe(id, {}, true))))));

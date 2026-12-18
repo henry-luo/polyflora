@@ -2,6 +2,7 @@
 //   node tests/compare.mjs expected.json actual.json [tolerance]
 // Reports the first structural mismatches and the largest numeric error.
 import { readFileSync } from 'node:fs';
+import { expand } from './png.mjs';
 
 export function compare(a, b, tol = 1e-6) {
   const issues = [];
@@ -40,7 +41,7 @@ export function compare(a, b, tol = 1e-6) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [, , fa, fb, t] = process.argv;
-  const r = compare(JSON.parse(readFileSync(fa, 'utf8')), JSON.parse(readFileSync(fb, 'utf8')), t ? Number(t) : 1e-6);
+  const r = compare(expand(JSON.parse(readFileSync(fa, 'utf8'))), expand(JSON.parse(readFileSync(fb, 'utf8'))), t ? Number(t) : 1e-6);
   console.log(`numbers ${r.count}, worst relative error ${r.worst.toExponential(2)} at ${r.where}`);
   for (const i of r.issues.slice(0, 20)) console.log('  ' + i);
   process.exit(r.issues.length ? 1 : 0);

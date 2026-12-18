@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compare a Lambda harness in Homer with its JavaScript mirror.
 #   HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh catalog rose,lavender [tolerance]
-# Harness names: catalog, compose, garden, succ (succulents), petals.
+# Harness names: catalog, compose, garden, succ (succulents), petals, hosted.
 # The Lambda harness is copied into Homer's ignored home_flora/temp folder.
 set -eu
 name=$1; ids=${2:-}; tol=${3:-1e-6}

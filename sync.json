@@ -28,9 +28,10 @@
   "home_flora/cactus_organs.ls": "ebb3134a8d858eee8226927d4069a15ab2ca55bab3e53ea0782ad6d9a65dafa7",
   "home_flora/catalog.ls": "e603fff634b53b7a95b12ee99679c0e80bbbb28a92ad674ab157ec2c1b7bc5c5",
   "home_flora/clusters.ls": "637377370989572d0c805a8f7def3969c7bad8e2e87cf3e219aad14fac688e96",
-  "home_flora/compose.ls": "e61838f53ddda72bd1caaed70c162ca693af9b8c153704e58066f3f385576664",
+  "home_flora/compose.ls": "c40b81a8d7e668d85e202a8c352461a8f0e806cfba40b78a6542be18f7f04b13",
   "home_flora/contact.ls": "f0929db430025fd56437612619ca5993bdc9e59415735f465f1b32b7a9c10427",
   "home_flora/corollas.ls": "c12c11da677f8ff5db3c7e66163988bb691bd5b667542e6719543905d2ff859b",
+  "home_flora/crop_organs.ls": "37cfc0286e877ea0688c8ea8b8de99550fde0d06bd1082be2096d5dbe2c32681",
   "home_flora/cut_sheet.ls": "8fa89c699ac402323bb013cb935f5b98e88949cbf97f262536eab246b3bf25bd",
   "home_flora/fitting.ls": "3c122d580d4b312173c9c2d00ee1e07945056a322794e8fb8df2b079c6d00694",
   "home_flora/florist_bloom.ls": "dad3c9a45c94147bff4037bdfca10b9124c8a489d387d9d7d71eeffb08c7444e",
@@ -72,10 +73,22 @@
   "home_flora/tools/mesh_buffers.hpp": "39e5eaa71d8eeccdd9c01b45c64a5122f97cf9065945a51644cc4c0da9189d1e",
   "home_flora/tools/mesh_fit.cpp": "23643fcf71c14ff6344f614fdd74dd2b0582a5d4c4c209b05487fe38efe00965",
   "home_flora/variation.ls": "a917212f75fa8537a4b63947440f8c181761dc9cba5e3283bd393efa3c5a3313",
+  "home_flora/whole.ls": "6c930494cd692f9532203ed13b93b9c91c1b8ec0ecd5a02119890d8c8dd941d0",
+  "plant2/bark.ls": "b312f8bd47ff05d9d5a95445bdc1ac17e3790ea79d357373f8831fd3dd9075f0",
+  "plant2/catalog.ls": "b646844a64a54d3f52ee0092d6d411e024dc6677989590a1204bfb2a104a8e77",
   "plant2/clonal_growth.ls": "51bcec9db9dbe9c4b62e93afc84982f23eba48d6f95f750a991ef12c9ae02aca",
   "plant2/column_growth.ls": "3cc03ec2097a246e83a72feeb2edc848cd6fca7425a3ddeeb370dd116b121a24",
+  "plant2/crop_leaves.ls": "8aa89216acd1394be3409c0567d55287ca9a0edab0c1641962789320db0fa474",
+  "plant2/crops.ls": "8e2075b32f3f4a674a4088b946f8e4351b6b786e1f0b4cf2d857e8756071392f",
+  "plant2/detail.ls": "e811075129e7a93c7aa393ac0abccb3c118f89c1cdca16845daabfb770ac79c9",
   "plant2/grid_distance.ls": "71bdd297289364e67769e7070390e616224c908345c39b99d6559401beef6f0a",
-  "plant2/specimen.ls": "d7a2c140618aa650fc779a63b264dc3589f0a5184786e577fffd7afe8660294d"
+  "plant2/materials.ls": "e28eab2a648ce019cac59942240ff849390eafecd347cbb58d30d1328df0a666",
+  "plant2/patch_surface.ls": "66833eb3384fab7997ba8211c967084dcca2cc1e59a5b0c2079ba84e666dc72f",
+  "plant2/recipe.ls": "b7a779d58ca609b91045062d843c2368f68faceff32565e511eb008b57f28e78",
+  "plant2/rosette.ls": "3563f7fb41c449a64373a2435d33fdb039ad2ab6d7424801b9048bbe81420887",
+  "plant2/selection.ls": "eaf29d950e937431fbfdabd46642b0e0a66f75cde7b47b8d2ac3356b712b9ca0",
+  "plant2/specimen.ls": "d7a2c140618aa650fc779a63b264dc3589f0a5184786e577fffd7afe8660294d",
+  "plant2/surface_grid.ls": "c299a469096e50e5dff7e864b00465a79ace9578b75853495123f7157fcf6776"
  },
  "data": {
   "data/botany/shared.json": "d5c9081ffcd128ad5129a022c8437782c77f36f651e316d00f63cf34a9d311d3",
@@ -85,6 +98,35 @@
   "data/flora/families.json": "744e6d26b3301e0277152eb0e0ce5f732f12f7b19e8ec9e5650e3d4caca2fc44",
   "data/flora/floristry.json": "8608ddf45dbf4da439966540a490d58c209ca1e5f1f65daf1327752e446b44a9",
   "data/flora/species.json": "ae5a855e1a092658a61f4ed76020ba9e9c5fb2c8b37ff61feb6ad64597b77472",
-  "data/flora/succulents.json": "1de232f9601a115d082d9d5ab5cdec50d5544de887de753304bb028987e714a5"
- }
+  "data/flora/succulents.json": "1de232f9601a115d082d9d5ab5cdec50d5544de887de753304bb028987e714a5",
+  "data/plant2/rules.json": "22b623495c66116142a6ce6b64228aee8cb1d54f0d3a9b6b7413aab4ce3f886d",
+  "data/plant2/woody.json": "2e20dc941f719c552e4cf9862e33dda4c875c6c7a75000f83f7b0a33a19237a4",
+  "data/plant2/species.json": "e1466ff8207b44faa90c79009b6fa1c5be39c21b2ffd2628fe3d3c912a4094ea"
+ },
+ "notes": [
+  {
+   "date": "2026-12-18",
+   "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
+   "dirty": true,
+   "note": "Plant2 host port, crop route (sunflower, queen-annes-lace). Parity baseline taken against Homer's working tree at 9c5cafa8. plant2/*.ls had no uncommitted changes by then (the earlier edits were committed in 7c12e800); home_flora/*.ls and botany/*.ls did, none of them in the modules listed here.",
+   "modules": [
+    "home_flora/compose.ls",
+    "home_flora/whole.ls",
+    "home_flora/crop_organs.ls",
+    "plant2/bark.ls",
+    "plant2/catalog.ls",
+    "plant2/crop_leaves.ls",
+    "plant2/crops.ls",
+    "plant2/detail.ls",
+    "plant2/materials.ls",
+    "plant2/patch_surface.ls",
+    "plant2/recipe.ls",
+    "plant2/rosette.ls",
+    "plant2/selection.ls",
+    "plant2/surface_grid.ls",
+    "plant2/specimen.ls"
+   ],
+   "uncommitted": []
+  }
+ ]
 }

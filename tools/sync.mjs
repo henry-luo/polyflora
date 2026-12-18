@@ -10,9 +10,10 @@
 //   node tools/sync.mjs data   [--homer ../Homer]   copy the JSON data files
 //   node tools/sync.mjs mark   [--homer ../Homer]   record the current state
 //   node tools/sync.mjs mark src/flora/garden.js    record one ported module
+//   ... mark <modules> --note "text"                 also log the Homer state
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
 const HOMER = resolve(ROOT, option('--homer', process.env.HOMER_ROOT ?? '../Homer'));
+const NOTE = option('--note', null);
 const [command = 'status', ...only] = args;
 const STATE = join(ROOT, 'sync.json');
 // JSON data is copied verbatim from Homer.
@@ -27,7 +29,19 @@ const DATA = {
   'data/botany/shared.json': 'botany/shared.json',
   ...Object.fromEntries(['arid', 'chinese', 'defaults', 'families', 'floristry', 'species', 'succulents']
     .map((n) => [`data/flora/${n}.json`, `home_flora/${n}.json`])),
+  'data/plant2/rules.json': 'plant2/rules.json',
+  'data/plant2/woody.json': 'plant2/woody.json',
 };
+// Derived data: Plant2's catalogue and profile tables hold all 1273
+// species. PolyFlora keeps the merged entries of the Plant2 hosts only.
+function derived() {
+  const read = (path) => JSON.parse(readFileSync(join(HOMER, path), 'utf8'));
+  const shared = read('botany/shared.json'), species = read('plant2/catalog.json'), profiles = read('plant2/profiles.json');
+  const hosts = new Set(shared.filter((q) => q.owner === 'homer_plant2').map((q) => q.plant2));
+  const rows = species.flatMap((sp, k) => (hosts.has(sp.id) ? [{ ...sp, ...profiles[k] }] : []));
+  return { 'data/plant2/species.json': JSON.stringify(rows) + '\n' };
+}
+const hash = (text) => createHash('sha256').update(text).digest('hex');
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -74,6 +88,9 @@ if (command === 'status') {
   for (const [dst, src] of Object.entries(DATA)) {
     if (digest(join(HOMER, src)) !== digest(join(ROOT, dst))) { changed++; console.log(`data    ${src} -> ${dst} (run: node tools/sync.mjs data)`); }
   }
+  for (const [dst, text] of Object.entries(derived())) {
+    if (hash(text) !== digest(join(ROOT, dst))) { changed++; console.log(`data    plant2/catalog.json + profiles.json -> ${dst} (run: node tools/sync.mjs data)`); }
+  }
   const { commit, dirty } = homerCommit();
   console.log(`${changed} to sync. Last synced Homer ${state.homer.commit?.slice(0, 8) ?? '-'}${state.homer.dirty ? ' (with local changes)' : ''}` +
     ` on ${state.homer.date ?? '-'}; Homer is now at ${commit?.slice(0, 8) ?? '-'}${dirty ? ' (with local changes)' : ''}.`);
@@ -82,8 +99,14 @@ if (command === 'status') {
     copyFileSync(join(HOMER, src), join(ROOT, dst));
     state.data[dst] = digest(join(ROOT, dst));
   }
+  const made = derived();
+  for (const [dst, text] of Object.entries(made)) {
+    mkdirSync(dirname(join(ROOT, dst)), { recursive: true });
+    writeFileSync(join(ROOT, dst), text);
+    state.data[dst] = hash(text);
+  }
   writeFileSync(STATE, JSON.stringify(state, null, 1) + '\n');
-  console.log(`Copied ${Object.keys(DATA).length} data files.`);
+  console.log(`Copied ${Object.keys(DATA).length} data files and derived ${Object.keys(made).length}.`);
 } else if (command === 'mark') {
   const targets = only.length ? only.map((p) => relative(ROOT, resolve(p))) : Object.keys(map);
   for (const js of targets) {
@@ -91,8 +114,21 @@ if (command === 'status') {
     state.sources[map[js]] = digest(join(HOMER, map[js]));
   }
   if (!only.length) {
-    for (const dst of Object.keys(DATA)) state.data[dst] = digest(join(ROOT, dst));
+    for (const dst of [...Object.keys(DATA), ...Object.keys(derived())]) state.data[dst] = digest(join(ROOT, dst));
     state.homer = { ...homerCommit(), date: new Date().toISOString().slice(0, 10) };
+  }
+  if (NOTE != null) {
+    // A partial sync can port from a Homer tree with uncommitted changes.
+    // Log which files were dirty, so a later sync can tell what it saw.
+    const { commit, dirty } = homerCommit();
+    let changed = [];
+    try {
+      changed = execFileSync('git', ['-C', HOMER, 'status', '--porcelain', '--', 'home_flora', 'botany', 'plant2']).toString()
+        .split('\n').filter((line) => /\.(ls|json)$/.test(line)).map((line) => line.slice(3));
+    } catch { /* no git */ }
+    const ported = targets.map((js) => map[js]);
+    (state.notes ??= []).push({ date: new Date().toISOString().slice(0, 10), commit, dirty, note: NOTE,
+      modules: ported, uncommitted: ported.filter((src) => changed.includes(src)) });
   }
   state.sources = Object.fromEntries(Object.entries(state.sources).sort());
   writeFileSync(STATE, JSON.stringify(state, null, 1) + '\n');

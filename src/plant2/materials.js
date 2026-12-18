@@ -3,7 +3,14 @@
 // {size, albedo, normal, orm}, with source row zero first: it is v = 0,
 // the bottom of the displayed image. The viewer uploads them as
 // DataTextures. Shader-graph swatches are not part of this port.
+import * as grid from './surface_grid.js';
 import { raise, error } from '../lambda/core.js';
+
+// Without a shader graph a stage uses the recipe's own resolution.
+export function size(p, stage) {
+  if (p.shader != null) raise(error('Plant2 shader graphs are not supported in PolyFlora'));
+  return stage === 'bark' && p.barkResolution > 0 ? p.barkResolution : p.resolution;
+}
 
 export const clamp = (x) => Math.max(0.0, Math.min(1.0, x));
 // Uint8ClampedArray breaks half-way ties to the even byte.
@@ -63,4 +70,17 @@ export function row(samples) {
     orm.push(byte(255 * q.ao), byte(255 * q.rough), 0, byte(255 * (q.alpha != null ? q.alpha : heights[i])));
   });
   return { heights, albedo, orm };
+}
+// Wrapped materials use the same derivatives and channel rounding as the
+// banded painters.
+export function wrapped(rows, n, wood) {
+  const heights = rows.flatMap((row) => row.heights);
+  const maps = grid.relief_maps(n, heights, image(rows, n, 'orm'), wood);
+  return { size: n, albedo: image(rows, n, 'albedo'), ...maps };
+}
+// Homer also builds a filtered mip chain for alpha-tested foliage
+// (foliage_mips). PolyFlora lets the renderer build standard mipmaps.
+export function foliage(rows, n, shader, packed = null) {
+  if (shader != null || packed != null) raise(error('Packed and shaded foliage maps are not ported to PolyFlora'));
+  return { ...wrapped(rows, n, false), mipmaps: null };
 }

@@ -22,7 +22,7 @@ export function hosted(req, host) {
 }
 // Plant2 routes are ported one at a time. Until a preset's route is
 // ported it keeps growing as a standalone Flora specimen.
-const PORTED = ['sunflower', 'queen-annes-lace', 'leatherleaf-fern', 'pampas-grass', 'bunny-tail'];
+const PORTED = ['sunflower', 'queen-annes-lace', 'leatherleaf-fern', 'pampas-grass', 'bunny-tail', 'banks-rose'];
 export function prepare(input_recipe) {
   const grown = whole.request(input_recipe);
   const req = grown.host != null && grown !== input_recipe && !PORTED.includes(grown.plant.id) ? { ...input_recipe, standalone: true } : grown;

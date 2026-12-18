@@ -31,7 +31,7 @@ export function grid(rows, cols, tile, samples, opts) {
     or(opts.minRows, 1) * 64 + or(opts.minCols, 1) + (opts.fine ? 4096 : 0) + (opts.wrap ? 8192 : 0) +
     (opts.flutter ? 16384 : 0) + (opts.keepWidth ? KEEP_WIDTH : 0) + (opts.closeOnly ? CLOSE_ONLY : 0);
   return {
-    rows, cols, flags, wrap: opts.wrap, organ: opts.organ,
+    rows, cols, flags, wrap: opts.wrap, organ: opts.organ, blade: opts.blade, support: opts.support,
     points: samples.map((q, i) => ({
       p: q[0].map(f),
       c: q[1],
@@ -103,7 +103,7 @@ export function blade(p, k, at, direction, size, rise, width, c, opts = {}) {
       const col = mul(tint, (0.59 + 0.54 * Math.sqrt(t)) * (1 - 0.095 * b + 0.05 * Math.cos(7 * x + 6 * t)));
       points.push([pt, opts.paint == null ? col : opts.paint(t, x, col)]);
     }
-  return grid(rows, cols, opts.tile == null ? 1 : opts.tile, points, { minRows: 3, minCols: 2, ...opts });
+  return grid(rows, cols, opts.tile == null ? 1 : opts.tile, points, { minRows: 3, minCols: 2, blade: true, ...opts });
 }
 
 function weld(g, b) {

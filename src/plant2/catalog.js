@@ -7,6 +7,7 @@ import * as selection from './selection.js';
 import * as cards from './cards.js';
 import * as crops from './crops.js';
 import * as fern from './fern.js';
+import * as nature from './nature.js';
 import * as specimen from './specimen.js';
 import * as detail from './detail.js';
 import WOODY_DATA from '../../data/plant2/woody.json' with { type: 'json' };
@@ -14,7 +15,7 @@ import { raise, error } from '../lambda/core.js';
 
 export const WOODY = WOODY_DATA;
 export const entry = (id) => r.entry(id);
-export const supported = (sp) => ['grass', 'crop', 'fern'].includes(sp.kind) || WOODY.includes(sp.name);
+export const supported = (sp) => ['grass', 'crop', 'fern'].includes(sp.kind) || WOODY.includes(sp.name) || nature.family(sp) != null;
 
 // Shader graphs are not ported, so shader.bake keeps every batch as it is.
 function finish(sp, options, recipe, batches, retained) {
@@ -29,7 +30,7 @@ function full(sp, recipe, options) {
     if (sp.kind === 'fern') return finish(sp, options, recipe, fern.grow(recipe, sp.profile), retained);
     if (sp.kind === 'crop') return finish(sp, options, recipe, crops.grow(recipe, sp.profile), retained);
   }
-  if (recipe.asset === 'nature') raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
+  if (recipe.asset === 'nature') return finish(sp, options, recipe, nature.grow(recipe, sp), retained);
   if (recipe.detail === 'closeup' && sp.patch) raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
   // The painted card atlas (projection.maps) is drawn only by Homer's
   // reduced levels. At level 0 the two Flora meadow grasses replace the

@@ -5,7 +5,7 @@
   "date": "2026-12-18"
  },
  "sources": {
-  "botany/brush.ls": "a7c96fbcf57d902569b67706e80ca646badc9afd95a7930128f8583569bbf02d",
+  "botany/brush.ls": "77dd084e44d980be0ce6670c5929626269c6eb25fc2ebe82020e7b42b97e9ec1",
   "botany/crown.ls": "49f9d83324f9845b16aa0e152955eab9bd6edbce44beb5367915e7de3ec6c7d5",
   "botany/mesh.ls": "a86dabaf77b5555c37e369c57e947e6a2648ed78d04b0778e5fb63e1e1380868",
   "botany/organs.ls": "f0e8f538ef93d75993add9b0f86a8d64b4f1665600b8d4fcdb04b7c8ab52635f",
@@ -73,6 +73,7 @@
   "home_flora/tools/leaf_fit.hpp": "0fd002d15751081051a26075bb0dbdd752464ac5e28a3639d64c738309452a31",
   "home_flora/tools/mesh_buffers.hpp": "39e5eaa71d8eeccdd9c01b45c64a5122f97cf9065945a51644cc4c0da9189d1e",
   "home_flora/tools/mesh_fit.cpp": "23643fcf71c14ff6344f614fdd74dd2b0582a5d4c4c209b05487fe38efe00965",
+  "home_flora/tropical.ls": "b03b01a2e221082f96ec981c02898056490089b3a730ca38dafb681f02c6b3d3",
   "home_flora/variation.ls": "a917212f75fa8537a4b63947440f8c181761dc9cba5e3283bd393efa3c5a3313",
   "home_flora/whole.ls": "6c930494cd692f9532203ed13b93b9c91c1b8ec0ecd5a02119890d8c8dd941d0",
   "plant2/bark.ls": "b312f8bd47ff05d9d5a95445bdc1ac17e3790ea79d357373f8831fd3dd9075f0",
@@ -88,12 +89,15 @@
   "plant2/grass.ls": "a6444b3d685c651e7e9724726f2caeee47e2066e9790d816d2f8701db0aa8470",
   "plant2/grid_distance.ls": "71bdd297289364e67769e7070390e616224c908345c39b99d6559401beef6f0a",
   "plant2/materials.ls": "e28eab2a648ce019cac59942240ff849390eafecd347cbb58d30d1328df0a666",
+  "plant2/nature.ls": "c47f214d492e2401c5604871ca06bae5427d6ef55d00260ae36aa69e05f5ee46",
+  "plant2/nature_surface.ls": "549c6eca207302394707ef241a7fe23636a8bb7f5e87282aef2e132bae090f14",
   "plant2/patch_surface.ls": "66833eb3384fab7997ba8211c967084dcca2cc1e59a5b0c2079ba84e666dc72f",
   "plant2/recipe.ls": "b7a779d58ca609b91045062d843c2368f68faceff32565e511eb008b57f28e78",
   "plant2/rosette.ls": "3563f7fb41c449a64373a2435d33fdb039ad2ab6d7424801b9048bbe81420887",
   "plant2/selection.ls": "eaf29d950e937431fbfdabd46642b0e0a66f75cde7b47b8d2ac3356b712b9ca0",
   "plant2/specimen.ls": "d7a2c140618aa650fc779a63b264dc3589f0a5184786e577fffd7afe8660294d",
-  "plant2/surface_grid.ls": "c299a469096e50e5dff7e864b00465a79ace9578b75853495123f7157fcf6776"
+  "plant2/surface_grid.ls": "c299a469096e50e5dff7e864b00465a79ace9578b75853495123f7157fcf6776",
+  "plant2/tropical.ls": "68c66426f473d405e4dddcb9ef2836db02083b7f744fb588748238838585fc04"
  },
  "data": {
   "data/botany/shared.json": "d5c9081ffcd128ad5129a022c8437782c77f36f651e316d00f63cf34a9d311d3",
@@ -161,6 +165,27 @@
     "home_flora/compose.ls"
    ],
    "uncommitted": []
+  },
+  {
+   "date": "2026-12-18",
+   "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
+   "dirty": true,
+   "note": "Plant2 host port, nature route (banks-rose). botany/brush.ls synced (grids carry blade and support). Foliage mip chains (foliage_mips) not ported. Baseline: Homer working tree at 9c5cafa8; plant2/*.ls clean; botany/brush.ls had uncommitted changes, ported as found.",
+   "modules": [
+    "plant2/tropical.ls",
+    "plant2/nature.ls",
+    "plant2/nature_surface.ls",
+    "plant2/materials.ls",
+    "plant2/surface_grid.ls",
+    "plant2/bark.ls",
+    "plant2/catalog.ls",
+    "home_flora/tropical.ls",
+    "botany/brush.ls",
+    "home_flora/compose.ls"
+   ],
+   "uncommitted": [
+    "botany/brush.ls"
+   ]
   }
  ]
 }

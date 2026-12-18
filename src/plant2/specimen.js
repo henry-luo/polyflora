@@ -41,6 +41,7 @@ function group(kind, mesh, sp, p, batches) {
   const maps = saved != null ? saved.maps
     : swatch && method === 'fern' ? fern_surface.maps(p, sp.profile.form)
     : swatch ? patch_surface.maps(p, sp)
+    : leaf && batches.leafMaps == null ? null
     : leaf ? { size: batches.leafMaps.size, albedo: batches.leafMaps.albedo, normal: batches.leafMaps.normal, orm: batches.leafMaps.orm }
     : batches.woodMaps != null ? batches.woodMaps : raise(error('Bark maps are not ported yet'));
   return {

@@ -51,6 +51,7 @@
   "home_flora/leaf.ls": "a0d7ac416f93f31719312a1bdc6d91c96f184aa2a754113c85d480ee8c837161",
   "home_flora/leaf_stages.ls": "919bdf40b566417f097f9044dab0be79316267c7fb69cedceaaf3ad5cda6fb87",
   "home_flora/levels.ls": "668f41d9cb17aa4c66b780728bd78ae9b7d1b666b3dba42e3ade69529eb91c25",
+  "home_flora/meadow.ls": "3620221e13a3c15a8db3fcdd5098221bfb9009fced9cbae531500bc789b2d532",
   "home_flora/mesh_batch.ls": "b32cba8c18243d0aa040f4a0521c72bfbe2e5a52acc1042d4d38423aab072d3a",
   "home_flora/motion.ls": "6d4554a3ce0c333cea02cc6d2c8d5e36901b20775b1a73db815131f6a5d22af7",
   "home_flora/outcrops.ls": "b6f96e3c48a0c2cedc542d18e3db684f4e6a1ae96de2d1f791f5aa66f28837cd",
@@ -75,6 +76,7 @@
   "home_flora/variation.ls": "a917212f75fa8537a4b63947440f8c181761dc9cba5e3283bd393efa3c5a3313",
   "home_flora/whole.ls": "6c930494cd692f9532203ed13b93b9c91c1b8ec0ecd5a02119890d8c8dd941d0",
   "plant2/bark.ls": "b312f8bd47ff05d9d5a95445bdc1ac17e3790ea79d357373f8831fd3dd9075f0",
+  "plant2/cards.ls": "3edbf56c11d6eed6522751b725a7a27399a855de2380a4393c12df0d42db8d02",
   "plant2/catalog.ls": "b646844a64a54d3f52ee0092d6d411e024dc6677989590a1204bfb2a104a8e77",
   "plant2/clonal_growth.ls": "51bcec9db9dbe9c4b62e93afc84982f23eba48d6f95f750a991ef12c9ae02aca",
   "plant2/column_growth.ls": "3cc03ec2097a246e83a72feeb2edc848cd6fca7425a3ddeeb370dd116b121a24",
@@ -83,6 +85,7 @@
   "plant2/detail.ls": "e811075129e7a93c7aa393ac0abccb3c118f89c1cdca16845daabfb770ac79c9",
   "plant2/fern.ls": "709be505b51ab8e9199f980dc3abd41c76c511d2b92480580ead5782932a53f7",
   "plant2/fern_surface.ls": "965ccab2709678f8d1835693bfc9714bfc27d64fed21f255ad6e7e20342b99e3",
+  "plant2/grass.ls": "a6444b3d685c651e7e9724726f2caeee47e2066e9790d816d2f8701db0aa8470",
   "plant2/grid_distance.ls": "71bdd297289364e67769e7070390e616224c908345c39b99d6559401beef6f0a",
   "plant2/materials.ls": "e28eab2a648ce019cac59942240ff849390eafecd347cbb58d30d1328df0a666",
   "plant2/patch_surface.ls": "66833eb3384fab7997ba8211c967084dcca2cc1e59a5b0c2079ba84e666dc72f",
@@ -140,6 +143,21 @@
     "plant2/fern_surface.ls",
     "plant2/specimen.ls",
     "plant2/catalog.ls",
+    "home_flora/compose.ls"
+   ],
+   "uncommitted": []
+  },
+  {
+   "date": "2026-12-18",
+   "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
+   "dirty": true,
+   "note": "Plant2 host port, cards and meadow route (pampas-grass, bunny-tail). The painted card atlas (projection.maps, card_grass) is not ported: Homer draws it only at reduced levels. Baseline: Homer working tree at 9c5cafa8; plant2/*.ls clean.",
+   "modules": [
+    "plant2/grass.ls",
+    "plant2/cards.ls",
+    "plant2/catalog.ls",
+    "plant2/specimen.ls",
+    "home_flora/meadow.ls",
     "home_flora/compose.ls"
    ],
    "uncommitted": []

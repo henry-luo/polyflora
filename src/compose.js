@@ -6,6 +6,7 @@ import * as catalog from './flora/catalog.js';
 import * as fitting from './flora/fitting.js';
 import * as surfaces from './flora/surfaces.js';
 import * as whole from './flora/whole.js';
+import * as meadow from './flora/meadow.js';
 import * as trees from './plant2/catalog.js';
 import * as specimen from './plant2/specimen.js';
 import { raise, error } from './lambda/core.js';
@@ -21,7 +22,7 @@ export function hosted(req, host) {
 }
 // Plant2 routes are ported one at a time. Until a preset's route is
 // ported it keeps growing as a standalone Flora specimen.
-const PORTED = ['sunflower', 'queen-annes-lace', 'leatherleaf-fern'];
+const PORTED = ['sunflower', 'queen-annes-lace', 'leatherleaf-fern', 'pampas-grass', 'bunny-tail'];
 export function prepare(input_recipe) {
   const grown = whole.request(input_recipe);
   const req = grown.host != null && grown !== input_recipe && !PORTED.includes(grown.plant.id) ? { ...input_recipe, standalone: true } : grown;
@@ -40,7 +41,7 @@ export function prepare(input_recipe) {
   const host = trees.generate(req.host);
   if (host.method === 'cards' && host.settings.detail === 'closeup' && req.binding == null &&
       ['pampas-grass', 'bunny-tail'].includes(req.plant.id) && host.id === catalog.entry(req.plant.id).plant2) {
-    raise(error('Plant2 meadows are not ported yet'));
+    return { host, model: meadow.grow(host, trees.entry(host.id), catalog.entry(req.plant.id), req) };
   }
   if (req.binding == null) return { host, model: { ...host, request: req, version: 2 } };
   return { host, model: hosted(req, host) };

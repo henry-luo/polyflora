@@ -4,6 +4,7 @@
 // rebuilds are not part of PolyFlora.
 import * as r from './recipe.js';
 import * as selection from './selection.js';
+import * as cards from './cards.js';
 import * as crops from './crops.js';
 import * as fern from './fern.js';
 import * as specimen from './specimen.js';
@@ -28,7 +29,13 @@ function full(sp, recipe, options) {
     if (sp.kind === 'fern') return finish(sp, options, recipe, fern.grow(recipe, sp.profile), retained);
     if (sp.kind === 'crop') return finish(sp, options, recipe, crops.grow(recipe, sp.profile), retained);
   }
-  raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
+  if (recipe.asset === 'nature') raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
+  if (recipe.detail === 'closeup' && sp.patch) raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
+  // The painted card atlas (projection.maps) is drawn only by Homer's
+  // reduced levels. At level 0 the two Flora meadow grasses replace the
+  // card host, so PolyFlora leaves the cards without leaf maps.
+  const card = cards.grow(recipe);
+  return finish(sp, options, recipe, { ...card, leafMaps: null }, retained);
 }
 function derived(sp, model, recipe, options) {
   if (options.levels != null || (options.rig != null && options.rig !== false)) raise(error('Plant2 levels and rigs are not supported in PolyFlora'));

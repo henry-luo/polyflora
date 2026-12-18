@@ -2,6 +2,8 @@
 
 Procedural flowers, cut stems, succulents, cacti and garden plants, grown in your browser with [three.js](https://threejs.org). Pick one of **306 presets**, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
+**[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry)
+
 PolyFlora is the public release of **Flora**, the plant generator in the Homer project. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
 
 | | | | | |
@@ -24,7 +26,7 @@ PolyFlora is the public release of **Flora**, the plant generator in the Homer p
 
 ## Start here
 
-1. [Run PolyFlora locally](#run-it-locally) and open it in a browser.
+1. Open the [live demo](https://henry-luo.github.io/polyflora/), or [run PolyFlora locally](#run-it-locally).
 2. Pick a plant on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
 3. Move a slider. The plant regrows when you release it. **Randomise** picks a new seed and variation seed, and **Reset** restores the preset.
 4. Export a GLB, or save the recipe JSON and load it again later.

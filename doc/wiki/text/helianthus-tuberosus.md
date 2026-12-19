@@ -6,6 +6,7 @@ flowering: Late summer to autumn
 hardiness: USDA zones 3–9
 light: Full sun
 also: Sunchoke, sunroot, topinambur
+photo: File:20130827Helianthus tuberosus2.jpg
 ---
 The **Jerusalem artichoke** (*Helianthus tuberosus*) is a tall sunflower grown for its knobbly, edible tubers. It has nothing to do with Jerusalem and is not an artichoke.
 

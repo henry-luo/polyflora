@@ -6,6 +6,7 @@ flowering: Almost all year
 hardiness: Annual
 light: Full sun to partial shade
 also: Capsella bursa-pastoris
+photo: File:20140928Capsella bursa-pastoris.jpg
 ---
 **Shepherd's purse** (*Capsella bursa-pastoris*) is a common weed of the cabbage family, named for its small, heart-shaped seed pods, which look like an old leather purse.
 

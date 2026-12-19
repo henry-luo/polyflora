@@ -6,6 +6,7 @@ flowering: Early to midsummer
 hardiness: USDA zones 5–9
 light: Full sun
 also: Great coneflower, cabbage-leaf coneflower
+photo: File:Rudbeckia maxima (9464828046).jpg
 ---
 The **giant coneflower** (*Rudbeckia maxima*) has large, blue-grey leaves like a cabbage and tall stems topped by drooping yellow rays around a long, dark cone.
 

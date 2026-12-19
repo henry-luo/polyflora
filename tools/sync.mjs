@@ -37,7 +37,7 @@ const publish = (text) => text
   .replace(/"plant\d+"(\s*:)/g, '"plant"$1');
 const DATA = {
   'data/botany/shared.json': 'botany/shared.json',
-  ...Object.fromEntries(['arid', 'chinese', 'defaults', 'epiphytes', 'families', 'floristry', 'fungi', 'species', 'succulents', 'urban', 'wildflowers']
+  ...Object.fromEntries(['arid', 'chinese', 'defaults', 'epiphytes', 'families', 'floristry', 'fungi', 'imports', 'seed_profiles', 'species', 'succulents', 'urban', 'wildflowers']
     .map((n) => [`data/flora/${n}.json`, `home_flora/${n}.json`])),
   'data/plant/rules.json': 'plant/rules.json',
   'data/plant/woody.json': 'plant/woody.json',

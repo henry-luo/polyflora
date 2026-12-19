@@ -10,13 +10,18 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const stage = new Stage($('#view'));
-const presets = [...catalog.LIBRARY].sort((a, b) => a.title.localeCompare(b.title));
+// Cones and nuts are detail specimens with a stage and, for some, a cutaway.
+const organs = catalog.ORGANS.map((q) => ({ ...q, controls: [['bloomStage', 'Stage', 0, 300, 10],
+  ...(q.section ? [['section', 'View', 0, 1, 1, [{ title: 'Whole' }, { title: 'Cutaway' }]]] : [])] }));
+const presets = [...catalog.LIBRARY, ...organs].sort((a, b) => a.title.localeCompare(b.title));
+const groups = [...new Set(presets.flatMap((p) => p.groups))].sort();
 const byId = new Map(presets.map((p) => [p.id, p]));
 const state = { id: 'rose', overrides: {}, tint: null, standalone: false, textures: true, resolution: 128, settings: null, model: null, head: -1 };
 
 // ---- Recipe and permalink ----
 function recipe() {
   const plant = { ...state.overrides, id: state.id };
+  if (plant.section != null) plant.section = plant.section === 1;
   if (state.tint) plant.tint = state.tint;
   // Plant presets grow on their whole-plant host unless the recipe is standalone.
   const out = { version: 2, generator: 'flora', ...(state.standalone && byId.get(state.id)?.owner === 'plant' ? { standalone: true } : {}), plant };
@@ -64,7 +69,7 @@ function readHash() {
 // ---- Preset picker ----
 const groupSelect = $('#group');
 groupSelect.append(el('option', { value: '', textContent: `All presets (${presets.length})` }));
-for (const g of catalog.GROUPS) {
+for (const g of groups) {
   const n = presets.filter((p) => p.groups.includes(g)).length;
   groupSelect.append(el('option', { value: g, textContent: `${g} (${n})` }));
 }
@@ -113,7 +118,7 @@ function renderControls() {
   $('#preset-title').textContent = p.title;
   $('#preset-zh').textContent = p.zh ?? '';
   $('#preset-latin').textContent = p.latin ?? '';
-  $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].join(' · ');
+  $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].filter(Boolean).join(' · ');
   $('#hosted-note').hidden = p.owner !== 'plant';
   $('#standalone').checked = state.standalone;
   const box = $('#controls');
@@ -122,7 +127,8 @@ function renderControls() {
   // standalone specimen (whole.request), as in PolyWorld.
   for (const row of state.hostOnly ? p.controls.filter((r) => r[0] === 'seed') : p.controls) {
     const [key, label, lo, hi, step, choices] = row;
-    const value = state.overrides[key] ?? s[key] ?? lo;
+    const known = state.overrides[key] ?? s[key] ?? lo;
+    const value = typeof known === 'boolean' ? +known : known;
     const id = `c-${key}`;
     let input;
     if (key === 'preparation' || Array.isArray(choices)) {

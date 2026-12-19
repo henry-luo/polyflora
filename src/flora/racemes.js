@@ -39,7 +39,7 @@ function bell(grape, v, u, a) {
   return g.vertex(add(g.radial(-a, radius, height), [0.0, 0.0, grape ? 0.0 : -0.24 * u * u + wilt * 0.39]),
     mul(p.mix(rgb, [0.57, 0.34, 0.14], wilt), 0.87 + 0.12 * u));
 }
-function bells(grape, v, mats) {
+export function bell_mesh(grape, v) {
   const bud = v.stage === 'bud';
   const points = [];
   let mesh;
@@ -56,6 +56,12 @@ function bells(grape, v, mats) {
     for (let i = 0; i <= 36; i++) for (let j = 0; j <= 35; j++) points.push(bell(grape, v, i / 36.0, (g.TAU * j) / 36.0));
     mesh = g.grid(36, 36, true, points);
   }
+  return mesh;
+}
+
+function bells(grape, v, mats) {
+  const bud = v.stage === 'bud';
+  const mesh = bell_mesh(grape, v);
   const sepals = grape ? [] : [p.ring('calyx', {
     base: [0.246, 0.31, 0.123], tip: [0.48, 0.63, 0.24],
     point: 0.81, flare: -0.31, fold: 0.21, curl: 0.13,

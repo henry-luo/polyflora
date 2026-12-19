@@ -79,6 +79,24 @@ function panel(v, b, outer, rank, u, d) {
   const shade = min(1.0, 0.78 + 0.106 * t + vein + 0.058 * d);
   return g.vertex(g.radial(theta, radius, y), mul(color, shade));
 }
+// One instanced bud in the shared frame. Use the species' seams, folds,
+// protective tissue and colour break at a bounded cost per repeated bud.
+export function closed(v) {
+  const b = bud_profile(v);
+  const unit = { ...b, h: 1.0, r: 1.0 };
+  const meshes = [];
+  for (const outer of [false, true]) for (let i = 0; i <= b.n - 1; i++) {
+    const a = ((i + (outer ? 0.52 : 0.0)) * g.TAU) / b.n;
+    const points = [];
+    for (let row = 0; row <= 12; row++) for (let j = 0; j <= 6; j++) {
+      const q = panel(v, unit, outer, 0, row / 12, j / 3 - 1);
+      const x = q.p[0], z = q.p[2];
+      points.push(g.vertex([x * Math.cos(a) + z * Math.sin(a), q.p[1], z * Math.cos(a) - x * Math.sin(a)], q.c));
+    }
+    meshes.push(g.grid(12, 6, false, points));
+  }
+  return g.merge(meshes);
+}
 function wrap(v, b, outer, rank) {
   const n = b.n;
   const key = v.key + 71 * rank;

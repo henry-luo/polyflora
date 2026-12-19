@@ -46,7 +46,7 @@ export function plan(model, amount) {
     .map((p) => p.matrices.length * idiv(p.mesh.positions.length, 3)));
   return { height: h, amplitude, phase: g.TAU * g.random(model.settings.seed ?? 0), flex: amount > 0 && h > 0 && cost <= 145000 };
 }
-export function clip(plan, ids) {
+export function clip(plan, ids, prefix = '') {
   if (plan.flex)
     return s.clip('breeze', ids.map((i) => s.track('flora-material-' + String(i) + '.wind-phase', [0.0, 6.0], [plan.phase, plan.phase + g.TAU])),
       { autoplay: true, duration: 6.0 });
@@ -58,5 +58,5 @@ export function clip(plan, ids) {
     const a = (t * g.TAU) / 6 + plan.phase;
     return tr.quaternion_axis_angle([0.0, 0.0, 1.0], plan.amplitude * (Math.sin(a) + 0.23 * Math.sin(2 * a)));
   });
-  return s.clip('breeze', [s.track('flora-root.quaternion', times, samples, 'quaternion')], { autoplay: true, duration: 6.0 });
+  return s.clip(prefix + 'breeze', [s.track(prefix + 'flora-root.quaternion', times, samples, 'quaternion')], { autoplay: true, duration: 6.0 });
 }

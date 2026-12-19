@@ -102,6 +102,7 @@ function standard(sp, s) {
     : axes.map((ax, i) => foliage.direct(ax, heads[i].matrix, foliage.neck_start(bloom.depth(s, phases[i]))));
   const body = foliage.build(sp, s, shaped, cluster == null ? [] : cluster.branches);
   return {
+    ...(sp.preserveLip === true ? { preserveLip: true } : {}),
     species: sp.latin, settings: s, heads: cluster == null ? heads : [{ pos: cluster.focus, sex: s.sex || 'bisexual', stage: life.bearing(s) && s.bloomStage >= 130 ? 'fruit' : null }], diameter: sp.diameter * s.size * 0.01,
     groups: [...body, ...flower],
   };

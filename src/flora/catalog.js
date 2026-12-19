@@ -1,6 +1,7 @@
 // Port of home_flora/catalog.ls. The Flora preset library: garden,
 // florist, succulent, arid, epiphyte, urban, fungus and wildflower presets,
 // with families and extra groups.
+import * as seeds from '../botany/seed_profiles.js';
 import * as owners from '../botany/ownership.js';
 import * as g from './geometry.js';
 import * as contact from './contact.js';
@@ -16,6 +17,7 @@ import * as fungi from './fungi.js';
 import * as canopy from './epiphytes.js';
 import FAMILIES_DATA from '../../data/flora/families.json' with { type: 'json' };
 import FLORISTRY_DATA from '../../data/flora/floristry.json' with { type: 'json' };
+import IMPORTS from '../../data/flora/imports.json' with { type: 'json' };
 import { raise, error, truthy } from '../lambda/core.js';
 
 export const FAMILIES = FAMILIES_DATA;
@@ -29,15 +31,16 @@ const PRESETS = [
   ...garden.URBAN.map((sp) => ({ ...sp, controls: garden.controls(sp) })),
   ...(bloom.ENABLED ? fungi.DATA.map((sp) => ({ ...sp, controls: fungi.controls(sp) })) : []),
   ...(bloom.ENABLED ? wildflowers.DATA.map((sp) => ({ ...sp, controls: garden.controls(sp) })) : []),
+  ...(bloom.ENABLED ? IMPORTS.map((sp) => ({ ...sp, controls: sp.collection === 'succulents' ? desert.controls(sp) : garden.controls(sp) })) : []),
 ];
 // Botanical family always comes first. Extra groups can cross families.
 export const LIBRARY = PRESETS.map((sp) => {
   const link = owners.preset(sp.id);
   return {
     ...sp, owner: link?.owner ?? 'flora',
-    ...(link == null ? {} : { plant: link.plant, alias: link.name }), family: FAMILIES[sp.id],
-    groups: [FAMILIES[sp.id], ...(sp.groups ?? []),
-      ...(sp.collection === 'succulents' ? ['Succulents', ...(FAMILIES[sp.id] === 'Cactaceae' ? ['Cacti'] : [])] : [])],
+    ...(link == null ? {} : { plant: link.plant, alias: link.name }), family: sp.family || FAMILIES[sp.id],
+    groups: [sp.family || FAMILIES[sp.id], ...(sp.groups ?? []),
+      ...(sp.collection === 'succulents' ? ['Succulents', ...((sp.family || FAMILIES[sp.id]) === 'Cactaceae' ? ['Cacti'] : [])] : [])],
   };
 });
 export const SPECIES = LIBRARY.filter((sp) => sp.owner === 'flora');
@@ -45,7 +48,18 @@ export const PLANT_ALIASES = LIBRARY.filter((sp) => sp.owner === 'plant');
 export const GROUPS = [...new Set(LIBRARY.flatMap((sp) => sp.groups))].sort();
 // Original IDs also select the corresponding Flora preset in a JSON file.
 const ALIASES = { 'vegetation-allium': 'allium', 'vegetation-daisy': 'daisy', 'vegetation-tulip': 'tulip' };
+// Detail specimens have picker keys of their own. They do not duplicate
+// existing species or take over Plant's numeric whole-plant IDs.
+export const ORGANS = seeds.ALL.map((q) => {
+  const cone = q.scales != null;
+  return {
+    id: seeds.key(q), title: q.name + (cone ? ' · Cone' : q.kind === 'acorn' ? ' · Acorn' : ' · Nut'),
+    latin: q.latin, zh: '', groups: [cone ? 'Cones' : 'Nuts'], plant: q.id, collection: 'seed-organs', owner: 'flora', section: seeds.section(q),
+  };
+});
+const HEADS = Object.fromEntries(ORGANS.map((q) => [q.id, q]));
 export function entry(id) {
+  if (typeof id === 'string' && HEADS[id] != null) return HEADS[id];
   const key = Number.isInteger(id) ? id : ALIASES[id] ?? id;
   return LIBRARY.find((item) => item.id === key || item.latin === key ||
     (item.collection === 'fungi' && (item.title === key || (item.treegen != null && item.treegen === key))) ||

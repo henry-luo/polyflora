@@ -35,7 +35,7 @@ function coords(sp, ax, i, t, a, k) {
   const compact = layout === 'cluster';
   const reach = compact ? d * Math.sqrt(sp.count) * 0.45 : d * Math.sqrt(sp.count) * 0.41;
   const limb = among(layout, ['arch', 'pendant']);
-  const low = layout === 'wood' ? 0.28 : layout === 'fork' ? 0.76 : sp.form === 'cone' ? 0.81
+  const low = sp.axisStart != null ? sp.axisStart : layout === 'wood' ? 0.28 : layout === 'fork' ? 0.76 : sp.form === 'cone' ? 0.81
     : sp.form === 'beak' || sp.id === 'lilac' ? 0.71 : 0.55;
   const u = layout === 'tiers' ? (idiv(i, 5) * 5.0) / sp.count : t;
   const node = limb || disk ? null : low + (1 - low) * u;
@@ -47,7 +47,7 @@ function coords(sp, ax, i, t, a, k) {
     : layout === 'panicle' ? d * (1.9 - 1.74 * t)
     : layout === 'fork' ? d * (0.61 + 0.51 * g.random(k))
     : sp.form === 'cone' ? d * (0.176 - 0.086 * t * t)
-    : among(sp.id, ['madonna-lily', 'tiger-lily']) ? d * (0.84 - 0.34 * t)
+    : sp.genus === 'Lilium' || among(sp.id, ['madonna-lily', 'tiger-lily']) ? d * (0.84 - 0.34 * t)
     : sp.form === 'pea' && sp.count > 24 ? d * ((limb ? 0.68 : 0.54) - 0.32 * t)
     : layout === 'spray' || limb ? d * (0.55 - 0.29 * t)
     : d * (0.36 - 0.29 * t);
@@ -59,7 +59,7 @@ function coords(sp, ax, i, t, a, k) {
 function site(sp, s, ax, j, i, assigned = null) {
   const k = ax.k + 31 * i;
   const t = i / (sp.count - 1.0);
-  const lily = among(sp.id, ['tiger-lily', 'madonna-lily']);
+  const lily = sp.genus === 'Lilium' || among(sp.id, ['tiger-lily', 'madonna-lily']);
   const a = lily ? ax.a + 2.4 * i : sp.id === 'lily-valley' ? ax.a + 0.46 * Math.sin(i * 2.64) : sp.form === 'beak' ? ax.a + 1.33 + Math.PI * i
     : sp.layout === 'tiers' ? i * 1.25664 + 0.53 * idiv(i, 5)
     : sp.layout === 'spray' ? 1.24 * Math.sin(2.4 * i) + 0.41 * ax.a

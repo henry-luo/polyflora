@@ -118,8 +118,11 @@ export function finish(model, req, atlas_cache = null) {
     raise(error('Expected a three-channel tint between 0 and 1'));
   }
   const style = petals.style(model);
+  // A coarse chord through a curved lip can force a whole spray back to L0
+  // during contact repair. Retain the fitted L1 corolla grid on those profiles.
   const layers = model.groups.map((part) => cultivar(part.material != null ? part
-    : layer(part, part.kind === 'stem' && ['winterberry', 'pussy-willow'].includes(model.settings.id) ? 0 : lod, req.textures !== false, model.succulent,
+    : layer(part, part.kind === 'stem' && ['winterberry', 'pussy-willow'].includes(model.settings.id) ? 0
+      : lod === 2 && model.preserveLip === true && startsWith(part.kind, 'flower') ? 1 : lod, req.textures !== false, model.succulent,
       model.settings.id, style), tint));
   const mapped = layers.some((part) => part.material.atlas === true);
   // Keep the striped Aechmea maps at full resolution. The other distance

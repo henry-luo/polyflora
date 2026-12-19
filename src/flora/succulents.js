@@ -51,7 +51,7 @@ function shoot(sp, s, i) {
   const hi = g.radial(a, lateral, h);
   const extent = trailing ? 0.38 : basal ? 0.47 : sp.habit === 'bush' ? 0.36 : ['pair', 'stone'].includes(sp.habit) ? 0.71 : 0.10;
   const lo = add(hi, g.radial(a, basal ? 0.0 : -lateral * extent * 0.36, -h * extent));
-  const r = tree ? s.height * (i === 0 ? 0.065 : 0.029)
+  const r = sp.stemRadius != null ? sp.stemRadius * f : tree ? s.height * (i === 0 ? 0.065 : 0.029)
     : sp.width * f * (basal ? 0.25 : sp.id === 'panda-plant' ? 0.27 : sp.habit === 'pair' ? 0.13 : trailing ? 0.24 : 0.19);
   // Retain a thick basal trunk but taper the leafy wood in proportion
   // to blade length. Even a short young pair must emerge from the bark.

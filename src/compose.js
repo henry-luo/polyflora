@@ -2,6 +2,8 @@
 // surfaced specimen. Flora's own presets grow standalone. The Plant
 // presets grow on a whole TreeGen host (whole.request picks it), with
 // Flora's organs mounted on woody hosts. PolyFlora builds level 0.
+import * as seeds from './botany/seed_profiles.js';
+import * as heads from './flora/seed_heads.js';
 import * as cycle from './flora/tree_cycle.js';
 import * as life from './botany/reproduction.js';
 import * as recipes from './plant/recipe.js';
@@ -28,7 +30,8 @@ export function recipe(id, settings = {}, standalone = null) {
 // keep their native stages. Keep the original recipe as the cache key.
 export function flowering(req) {
   const sp = catalog.entry(req.plant.id);
-  if (req.binding != null) return req.plant.id !== 'douglas-cone';
+  if (sp?.collection === 'seed-organs' || req.plant.id === 'douglas-cone') return true;
+  if (req.binding != null) return true;
   if (req.host != null) return recipes.flowering(trees.entry(or(req.host.plant.id, req.host.plant.species)));
   return sp.collection === 'fungi' ||
     ['turkish-sage', 'winterberry', 'hypericum', 'seeded-eucalyptus', 'monstera', 'italian-ruscus', 'israeli-ruscus'].includes(sp.id) ||
@@ -40,16 +43,22 @@ export function hosted(req, host) {
   // Both Prunus and Malus use the five-petal spray builder. Cones only
   // share the variation controls, their anatomy comes from the host profile.
   const sp = catalog.entry(['apple', 'douglas-cone'].includes(b.flora) ? 'cherry' : b.flora);
-  const settings = { ...garden.settings(sp, plant_options(req)), id: b.flora };
+  const settings = { ...garden.settings(sp, plant_options(req)), id: b.flora,
+    coneStage: b.role === 'cone' && req.phase == null ? req.plant.bloomStage : null };
   const mounted = mount.fit(host, b, req, sp, settings);
   return { ...mounted, version: 2, generator: 'flora', id: b.flora, request: req, hostSettings: host.settings,
     settings: { ...settings, id: b.flora }, binding: b.id, diameter: mounted.heads[0].diameter };
 }
 export function prepare(input_recipe) {
   const req = whole.request(input_recipe);
+  // Version 3 recipes run the botanical lifecycle (botany/flowering.ls and
+  // the botanical builders), which is not part of this release.
+  if (req.version === 3 && req.generator === 'flora') raise(error('Botanical (version 3) Flora recipes are not ported in this release'));
   if (req.version !== 2 || req.generator !== 'flora' || req.plant?.id == null) raise(error('Expected a Flora v2 recipe'));
   if (req.host == null) {
     if (req.binding != null) raise(error('Missing Plant host'));
+    const q = typeof req.plant.id === 'string' ? seeds.find(req.plant.id) : null;
+    if (q != null && seeds.key(q) === req.plant.id) return { model: heads.specimen(q, req, req.level ?? 0), seedProfile: q };
     const raw = catalog.generate(plant_options(req));
     const model = fitting.finish(raw);
     if (model.blocked > 0) raise(error('Unresolved Flora contacts'));
@@ -72,10 +81,12 @@ export function prepare(input_recipe) {
 // The renderer normally keeps native cards outside the fitted region.
 // Use the same clock on the surrounding canopy as on the fitted organs.
 function canopy(model, host, full) {
-  if (model.binding == null || model.request.phase != null || (model.settings.bloomStage === 100 && !['apple', 'almond'].includes(model.id)) ||
-      life.profile(model.settings.id) == null) return model;
+  const cone = model.id === 'douglas-cone';
+  if (model.binding == null || (!cone && (model.request.phase != null ||
+      (model.settings.bloomStage === 100 && !['apple', 'almond'].includes(model.id)) || life.profile(model.settings.id) == null))) return model;
   const sp = trees.entry(host.id);
-  const settings = { ...host.settings, bloomStage: model.settings.bloomStage };
+  const settings = { ...host.settings, bloomStage: cone ? (model.request.phase === 'young' ? 100
+    : model.settings.coneStage != null ? model.settings.coneStage : 200) : model.settings.bloomStage };
   const plan = cycle.plan(sp, full);
   const skip = model.mounted.clusters == null ? model.mounted.slots : model.mounted.clusters.flatMap((q) => q.members);
   const tree = cycle.grow(sp, { ...host, settings, structure: { ...host.structure, ...plan } }, skip, true);
@@ -89,6 +100,7 @@ function canopy(model, host, full) {
 // apply to reduced levels only.
 export function represent(source, n = 0, atlas_cache = null) {
   if (n !== 0) raise(error('PolyFlora builds the full-detail level only'));
+  if (source.seedProfile != null) return surfaces.finish(source.model, { ...source.model.request, level: n }, atlas_cache);
   const model = source.host == null ? source.model : canopy(source.model, source.host, source.host);
   return surfaces.finish(model, { ...source.model.request, level: n }, atlas_cache);
 }

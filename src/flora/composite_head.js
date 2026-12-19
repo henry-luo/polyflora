@@ -13,12 +13,15 @@ function ray(v, i) {
   const angle = g.TAU * (i + 0.12 * g.random(k)) / v.rays;
   const ring = v.rays > 32 ? i % 3 : i % 2;
   const delta = organic.petal(v.variation, k, angle, v.old);
-  const a = angle + Math.PI * 0.5;
-  const tangent = g.radial(a, 1.0, 0.0);
   const radius = v.disk * 0.89;
   const run = (50 - radius) * (1 + delta.reach - 0.05 * ring);
   const pitch = (v.rays > 32 ? 0.22 * Math.sin(3.61 * i + k) : 0.0) + v.dip * v.opening - 1.52 * (1 - v.opening) + 0.084 * ring + delta.curl * 2.2;
   const width = v.rayWidth * (0.92 + 0.14 * g.random(k + 1)) * (1 - 0.42 * v.wilt);
+  return ligule(v, k, delta, angle, ring, radius, run, pitch, width);
+}
+export function ligule(v, k, delta, angle, ring, radius, run, pitch, width) {
+  const a = angle + Math.PI * 0.5;
+  const tangent = g.radial(a, 1.0, 0.0);
   const fine = v.rays > 34;
   const n = fine ? 12 : 19;
   // Three-lobed tips need enough samples to round each lobe and a narrow
@@ -100,7 +103,7 @@ function scales(v, bud) {
 // A flared, five-toothed tube surrounds a projecting pollen column.
 const frame = (m, a, r, y) =>
   add(add(add(m.slice(12, 15), mul(m.slice(0, 3), r * Math.sin(a))), mul(m.slice(4, 7), y)), mul(m.slice(8, 11), r * Math.cos(a)));
-function floret(m, col, pollen, spiny, thorn) {
+export function floret(m, col, pollen, spiny, thorn) {
   const tubePoints = [];
   for (let i = 0; i <= 4; i++)
     for (let j = 0; j <= 9; j++) {

@@ -1,7 +1,9 @@
 // Port of home_flora/templates.ls. Local assemblies grow along +Y. The
 // insertion is at the parent axis, including in the bud and fruit stages.
-// No catalogue or viewer dependencies. Solid apple fruit and Douglas fir
-// cones (crown.ls) are not part of this port.
+// No catalogue or viewer dependencies. Solid apple fruit (crown.ls) is not
+// part of this port.
+import * as seeds from '../botany/seed_profiles.js';
+import * as heads from './seed_heads.js';
 import * as fruit from './fruit.js';
 import * as life from '../botany/reproduction.js';
 import * as owners from '../botany/ownership.js';
@@ -25,7 +27,7 @@ export const BINDINGS = [
   }),
   { id: 'apple-on-malus-v1', flora: 'apple', host: 97, role: 'fruit', origin: 'flower', diameter: 72,
     phases: [...stages.NAMES, 'fruit'] },
-  { id: 'cone-on-douglas-v1', flora: 'douglas-cone', host: 'Douglas Fir', role: 'cone', diameter: 42, phases: ['mature', 'young'] },
+  { id: 'cone-on-douglas-v1', flora: 'douglas-cone', host: 'Douglas Fir', role: 'cone', diameter: seeds.find(37).width, phases: ['mature', 'young'] },
 ];
 
 export function binding(req, host) {
@@ -39,16 +41,28 @@ export function binding(req, host) {
 export function phase(b, req, s, site) {
   const t = g.random(s.seed * 31 + site.slot * 17 + 9) * 0.74 + g.random(site.parent * 51 + s.seed) * 0.26;
   if (req.phase != null) return req.phase;
+  if (b.role === 'cone' && req.plant.bloomStage != null) return s.bloomStage < 160 ? 'young' : 'mature';
   if (b.role === 'cone') return t < 0.32 ? 'young' : 'mature';
   return t < 0.11 ? 'bud' : t < 0.25 ? 'half' : t > 0.87 ? 'fading' : t > 0.65 ? 'alternate' : 'open';
 }
 
-function solid() {
-  raise(error('Solid Flora fruit and cones on Plant hosts are not ported'));
+// Physical organs are already in millimetres. The fitter and all three
+// levels use the same pivot and the same site transform.
+export function physical(b, phase, s, l) {
+  const q = seeds.find(b.role === 'cone' ? 37 : 517);
+  const stage = b.role === 'cone' ? (s.coneStage != null ? s.coneStage : phase === 'young' ? 100 : 200)
+    : s.bloomStage <= 100 ? 200 : s.bloomStage;
+  const mesh = heads.build(q, { bloomStage: stage }, l);
+  const part = p.single(phase, mesh);
+  return {
+    role: b.role, origin: b.origin, stage: phase, nominal_span: q.width,
+    focus: [0.0, mesh.reach + 0.5 * mesh.extent, 0.0],
+    groups: [{ ...part, material: { encoding: 'linear', roughness: 0.72 } }],
+  };
 }
-
 export function build(b, sp, s, phase, params) {
-  if (b.role === 'cone' || (phase === 'fruit' && b.flora === 'apple' && s.bloomStage <= 100)) return solid(b, phase, params);
+  if (b.role === 'cone' || (phase === 'fruit' && b.flora === 'almond')) return physical(b, phase, s, 0);
+  if (phase === 'fruit' && b.flora === 'apple' && s.bloomStage <= 100) raise(error('Solid Flora apples on Plant hosts are not ported'));
   if (phase === 'fruit') {
     const q = life.profile(b.flora);
     const reach = b.flora === 'cherry' ? 76 : b.flora === 'apple' ? 21 : 16;

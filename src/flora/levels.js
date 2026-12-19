@@ -56,12 +56,17 @@ function strip(m, p, start, first, level, tile, small, blade, spine) {
   // Tiny repeated leaflets can retain their central fold with just two
   // transverse spans. Keep more samples for fleshy blades and thick tubes.
   const fine = small && level === 2 && !blade;
-  const lines = fine && sweep && rows === 2 && spine ? [0, rows] : fine && !closed && rows > 2 ? [0, idiv(rows, 2), rows]
+  // For a shared botanical template, instance count says nothing about
+  // projected size. Retain blade margins, rib crests and the crown rings.
+  const rule = level === 0 ? null : m.samples?.[level - 1] ?? null;
+  const lines = rule != null ? (rule.crown ? [...samples(rows - 3, level, rule.y), rows - 2, rows - 1, rows] : samples(rows, level, rule.y))
+    : fine && sweep && rows === 2 && spine ? [0, rows] : fine && !closed && rows > 2 ? [0, idiv(rows, 2), rows]
     : samples(rows, level, blade ? (level === 1 ? 9 : 6) : sweep ? 3 : level === 1 ? 6 : 3);
   const ys = level > 0 && blade && rows > 10 ? adapt(m, start, w, lines) : lines;
   // Sample every ridge and valley. Arbitrary steps can skip several
   // consecutive spine insertions along a twisted barrel.
-  const xs = m.ribs != null && level > 0 ? span(0, 2 * m.ribs).map((i) => 3 * i)
+  const xs = rule != null ? (rule.ribs != null ? span(0, 2 * rule.ribs).map((i) => 3 * i) : samples(cols, level, rule.x))
+    : m.ribs != null && level > 0 ? span(0, 2 * m.ribs).map((i) => 3 * i)
     : fine && !closed && cols > 3 ? (sweep ? [0, idiv(cols, 3), idiv(2 * cols, 3), cols] : [0, idiv(cols, 2), cols])
     : samples(cols, level, sweep || closed ? (level === 1 ? 6 : 4) : blade ? 4 : 2);
   const h = ys.length - 1, l = xs.length - 1;
@@ -110,7 +115,7 @@ export function mesh(m, level, tile, kind = '', instances = 1, native = false) {
   const blade = (tile === 0 || petal) && ps.length < 25 && !tuft && (tile === 0 || instances <= 45);
   // A support with only three sides loses as much as half its
   // apparent width edge-on. Its tube also carries insertion rings.
-  const detail = (kind === 'stem' || startsWith(kind, 'receptacle') || (blade && ((tile === 0 && ps[0][1] >= 18) || (petal && instances <= 24)))) && level === 2 ? 1 : level;
+  const detail = m.samples == null && (kind === 'stem' || startsWith(kind, 'receptacle') || (blade && ((tile === 0 && ps[0][1] >= 18) || (petal && instances <= 24)))) && level === 2 ? 1 : level;
   // A mounted fruit has a body followed by a separate stalk. Preserve
   // the insertion rings exactly, and recompute its triangle boundary.
   let boundary = null;

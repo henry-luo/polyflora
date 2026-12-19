@@ -1,6 +1,7 @@
 // Port of home_flora/mount.ls. Resolve the visible detail region in the
 // immutable balanced host. Preserve source IDs, including gaps from
 // reduction, through stage batching and fitting.
+import * as seeds from '../botany/seed_profiles.js';
 import * as shrub from './shrub_sites.js';
 import * as tr from '../lambda/scene/transform.js';
 import * as a from '../plant/attachments.js';
@@ -45,12 +46,12 @@ export function region(host, b, req, s) {
   const phases = b.role === 'cone' || req.phase != null ? flowers : bloom.sequence(s, flowers);
   return selected.map((q, i) => {
     const phase = original[i] === 'fruit' ? 'fruit' : phases[offset[i]];
-    const span = phase === 'young' ? 26 : b.flora === 'apple' && phase !== 'fruit' ? 38 : b.diameter;
+    const span = b.flora === 'almond' && phase === 'fruit' ? seeds.find(517).width : b.flora === 'apple' && phase !== 'fruit' ? 38 : b.diameter;
     const scale = 1 + 0.002 * s.shapeVariation * (g.random(q.slot + s.variationSeed * 19) - 0.5);
     const parent = remap == null ? q.parent : remap.get(String(q.parent));
     const r = parent == null || host.structure.axes == null ? 0.0 : host.structure.axes[parent].radius;
     const joint = parent == null ? [0, 0, 0] : [offsets[parent], offsets[parent + 1], Math.min(11.0, 3.0 + 1000 * r)];
-    const pose = phase === 'fruit' ? { ...q.frame, quaternion: tr.quaternion_axis_angle([1.0, 0.0, 0.0], 2.85) } : q.frame;
+    const pose = ['fruit', 'mature'].includes(phase) ? { ...q.frame, quaternion: tr.quaternion_axis_angle([1.0, 0.0, 0.0], 2.85) } : q.frame;
     return { ...q, frame: pose, joint, phase, diameter_m: span * s.size * scale * 0.00001 };
   });
 }
@@ -71,7 +72,7 @@ function assemble(part) {
     groups: groups.map((group, i) => ({ ...group, stage: template.stage, slots: part.sites.map((q) => q.slot), perSlot: template.groups[i].matrices.length })),
     heads: part.sites.map((q, i) => {
       const m = poses[i];
-      return { slot: q.slot, stage: template.stage, sex: 'bisexual', pos: tr.point(m, tip), matrix: m,
+      return { slot: q.slot, stage: template.stage, sex: template.role === 'cone' ? 'female' : 'bisexual', pos: tr.point(m, tip), matrix: m,
         diameter: template.nominal_span * Math.sqrt(m.slice(4, 7).reduce((s, x) => s + x ** 2, 0)),
         requestedDiameter: q.diameter_m, trial: part.picks[i], axis: m.slice(4, 7) };
     }),

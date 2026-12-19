@@ -14,16 +14,22 @@ const ring = (v, s, n, length, width, angle) =>
 const among = (x, list) => list.includes(x);
 
 // Pea flowers have an upright standard, two wings and a folded keel.
-function pea(v) {
-  const lift = 0.93 * (1.0 - v.opening);
+export function pea_blade(v, role) {
   const s = { ...palette(v), point: 0.39, flare: 0.65, fold: 0.22, frill: 0.025 };
   const butterfly = v.id === 'butterfly-pea';
   const mark = butterfly ? p.CREAM : p.mix(v.tip, p.CREAM, 0.91);
-  return [p.group('flower-banner', p.blade({ ...s, base: mark, mark: 'eye', notch: 0.045 }, v.key),
+  if (role === 'standard') return p.blade({ ...s, base: mark, mark: 'eye', notch: 0.045 }, v.key);
+  if (role === 'wing') return p.blade({ ...s, twist: 0.12, tip: p.mix(v.tip, v.base, 0.23) });
+  return p.blade({ ...s, fold: 0.09, curl: 0.29, twist: 0.0, tip: mark });
+}
+function pea(v) {
+  const lift = 0.93 * (1.0 - v.opening);
+  const butterfly = v.id === 'butterfly-pea';
+  return [p.group('flower-banner', pea_blade(v, 'standard'),
     [g.pose([0.0, 0.0, -1.8], Math.PI, 0.32 + lift, butterfly ? 87 : 74, 61, 61)]),
-  p.group('flower-wing', p.blade({ ...s, twist: 0.12, tip: p.mix(v.tip, v.base, 0.23) }),
+  p.group('flower-wing', pea_blade(v, 'wing'),
     [-1, 1].map((side) => g.pose([side * 2.0, 0.0, 0.25], side * 0.98, 0.72 + lift, 32, 47, 47))),
-  p.group('flower-keel', p.blade({ ...s, fold: 0.09, curl: 0.29, twist: 0.0, tip: mark }),
+  p.group('flower-keel', pea_blade(v, 'keel'),
     [-1, 1].map((side) => g.pose([side * 0.64, 0.0, 2.0], side * 0.32, 0.75 + 0.36 * lift, 13, 43, 43)))];
 }
 function lips(v) {
@@ -54,14 +60,15 @@ function wild(v) {
     : [...p.stamens(v.layout === 'solo' ? 58 : 18, 14, cup ? 25 : 13, 1, p.GOLD, v.key), p.bead('pistil', [0.57, 0.66, 0.21], 4, 7, 6)];
   const extra = spur ? [p.ring('flower-inner', { ...palette(v), tip: p.CREAM, phase: 0.59, fold: 0.3 }, [[5, 1, 2, 26, 17, 0.69]], v.key + 9),
     p.group('spur', g.tube([p.ZERO, [0.0, -21.0, 6.0], [0.0, -35.0, 16.0]], [6, 3, 0.7], 7, v.base),
-      Array.from({ length: v.id === 'columbine' ? 5 : 1 }, (_, k) => g.pose(p.ZERO, ((k + 1) * g.TAU) / 5)))] : [];
+      Array.from({ length: v.id === 'columbine' || v.genus === 'Aquilegia' ? 5 : 1 }, (_, k) => g.pose(p.ZERO, ((k + 1) * g.TAU) / 5)))] : [];
   return [ring(v, spec, n, 48, width, cup ? 0.54 : crinkle ? 0.29 : 0.13), ...center, ...extra];
 }
 function composite(v) {
-  const n = v.petals;
+  const n = v.origin != null && v.count >= 6 && v.diameter <= 36 ? Math.min(16, v.petals) : v.petals;
   const ray = v.form === 'ray', lotus = v.form === 'lotus', torch = v.form === 'torch';
   const frilly = among(v.form, ['frill', 'pom']);
-  const rows = ray ? (n > 20 ? 2 : 1) : frilly ? 7 : torch ? 6 : v.id === 'sacred-lotus' ? 2 : 4;
+  const small = v.origin != null && v.count >= 6 && v.diameter <= 36;
+  const rows = small && frilly ? 2 : small && ray ? 1 : ray ? (n > 20 ? 2 : 1) : frilly ? 7 : torch ? 6 : v.id === 'sacred-lotus' ? 2 : 4;
   const colors = v.id === 'cape-daisy' ? [0.18, 0.06, 0.34] : among(v.id, ['black-eyed-susan', 'gerbera', 'blanket-flower']) ? [0.24, 0.076, 0.032] : p.GOLD;
   const tiers = Array.from({ length: rows }, (_, j) => {
     const t = j / rows;
@@ -82,7 +89,7 @@ function composite(v) {
     return rows === 1 ? [p.ring('flower0', spec, [row], v.key)] : p.tier('flower' + String(j), spec, tiers, j, v.key + j, v.variation);
   });
   let core;
-  if (ray) core = p.disc(129, 15, v.id === 'black-eyed-susan' ? 14 : 7, colors, p.mix(colors, p.GOLD, 0.54));
+  if (ray) core = p.disc(small ? 26 : 129, 15, v.id === 'black-eyed-susan' ? 14 : 7, colors, p.mix(colors, p.GOLD, 0.54));
   else if (lotus) core = [...p.stamens(76, 16, 22, 3, p.GOLD, v.key),
     p.single('pod', g.tube([p.ZERO, [0.0, 22.0, 0.0], [0.0, 22.4, 0.0]], [4, 9, 0.1], 22, [0.99, 0.78, 0.14])),
     p.group('seed', p.ball([0.71, 0.5, 0.05], 6), Array.from({ length: 17 }, (_, k) => {
@@ -226,6 +233,7 @@ function snow(v) {
 function single(v) {
   const f = v.form;
   if (f === 'rose') return c.build(v);
+  if (f === 'spathe') return c.build({ ...v, id: 'calla' });
   if (f === 'iris') return special.simple({ ...v, id: 'iris' }, v.key, v.opening);
   if (among(f, ['lily', 'recurved'])) return c.lily(v);
   if (f === 'nod') return snow(v);
@@ -246,6 +254,6 @@ function single(v) {
 export function build(v) {
   if (v.form === 'crane') return crane.build(v);
   if (v.stage === 'bud') return buds.build(v);
-  if (among(v.form, ['lily', 'recurved', 'beak', 'cone', 'torch', 'rose', 'iris', 'nod', 'lotus', 'paper', 'show', 'puff'])) return single(v);
+  if (among(v.form, ['spathe', 'lily', 'recurved', 'beak', 'cone', 'torch', 'rose', 'iris', 'nod', 'lotus', 'paper', 'show', 'puff'])) return single(v);
   return [cup(v), ...single(v)];
 }

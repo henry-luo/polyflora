@@ -44,7 +44,9 @@ function corolla(sp, s, stage, poses) {
     frill: cactus ? 0.009 : 0.005,
   };
   const pitch = 1.66 - aperture * (bell ? 0.13 : sp.id === 'claret-cup' ? 0.85 : star ? 1.54 : lily ? 1.16 : 1.37);
-  const rows = bell ? [[sp.teeth == null ? 5 : 6, 9, 0, 79, 18, pitch]]
+  // Epiphytic segments end in a stepped tube with narrow, swept-back tepals.
+  const rows = sp.hanging ? [[7, 4, 0, 55, 15, 1.55 - aperture], [6, 4, 19, 56, 16, 1.57 - 0.71 * aperture], [5, 3, 39, 49, 14, 1.57 - 0.44 * aperture]]
+    : bell ? [[sp.teeth == null ? 5 : 6, 9, 0, 79, 18, pitch]]
     : lily ? [[12, 5, 0, 59, 14, pitch], [11, 4, 4, 54, 18, pitch + 0.23 * aperture], [10, 4, 6, 48, 16, pitch + 0.46 * aperture]]
     : star ? [[14, 5, 1, 51, 14, pitch], [12, 4, 3, 48, 14, pitch + 0.14 * aperture]]
     : cactus ? [[16, 5, 1, 49, 17, pitch], [13, 4, 3, 44, 17, pitch + 0.27 * aperture], [10, 3, 5, 36, 16, pitch + 0.48 * aperture]]

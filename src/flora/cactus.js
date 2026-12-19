@@ -32,7 +32,8 @@ function profile(sp, s, t) {
   const column = pad ? 0.0 : min(0.84, max(0.0, 1.0 - (sp.radius * 1.92) / s.height));
   const y = pad ? (u + 1.0) * 0.5 : (u + 0.783327) / 1.783327;
   // Close the growing point even on tall columns with nearly vertical flanks.
-  const radius = pad ? equator * (1.0 + 0.19 * u) : equator ** (1.0 - 0.79 * column) * min(1.0, 0.0002 + 52 * (1 - t));
+  // Serrated, flattened phylloclades attach tip to tip on epiphytic cacti.
+  const radius = sp.hanging ? equator ** 0.68 * (0.92 + 0.22 * u + 0.13 * Math.cos(8 * Math.PI * y)) : pad ? equator * (1.0 + 0.19 * u) : equator ** (1.0 - 0.79 * column) * min(1.0, 0.0002 + 52 * (1 - t));
   const h = pad ? y : p.mix(y, t, column * 0.78) - 0.034 * t ** 16.0;
   return [radius * sp.radius * s.leafSize * 0.01 * s.girth * (1.0 + s.organic * s.deformation * 0.0011 * Math.sin(5 * t + s.phase)), s.height * h];
 }
@@ -149,7 +150,7 @@ function tuft(sp, s, v) {
       basePoints.push(g.vertex(g.radial((-g.TAU * j) / 9, r * Math.cos(a), r * (0.38 + 0.85 * Math.sin(a))), mul(wool, 0.6 + 0.058 * i)));
     }
   const base = g.grid(6, 9, true, basePoints);
-  const amount = pad ? 23 : sp.needles;
+  const amount = sp.hanging ? 0 : pad ? 23 : sp.needles;
   const needles = sp.hook ? fan(sp, r) : amount === 0 ? []
     : range(0, amount - 1).map((i) => {
         const k = seed + i;
@@ -193,6 +194,14 @@ function spots(sp, s) {
   const nipple = sp.habit === 'nipple';
   const pad = sp.habit === 'pad';
   const out = [];
+  if (sp.hanging) {
+    for (let i = 1; i <= 3; i++) for (const side of [-1, 1]) {
+      const a = (Math.PI * side) / 2;
+      const q = point(sp, s, i / 5.0 + 0.13, a);
+      out.push({ m: p.scaled(q, a, -1.57, 0.62), base: p.scaled(q, a, -1.57, 0.62) });
+    }
+    return out;
+  }
   for (let i = 0; i <= sp.rows - 1; i++)
     for (let j = 0; j <= s.ribs - 1; j++)
       for (let side = 0; side <= (pad ? 1 : 0); side++) {
@@ -217,11 +226,11 @@ function cluster(sp, s) {
   const pad = sp.habit === 'pad';
   return range(0, s.stems - 1).map((i) => {
     const k = s.seed + i * 173;
-    const a = i === 0 ? 0.0 : pad ? i * 2.4 + 0.36 * g.random(k) : layout.offset(s, i);
+    const a = sp.hanging ? (g.TAU * (i + 0.14 * g.random(k))) / s.stems : i === 0 ? 0.0 : pad ? i * 2.4 + 0.36 * g.random(k) : layout.offset(s, i);
     const f = i === 0 ? 1.0 : (sp.habit === 'nipple' || pad ? 0.79 : 0.59) + s.leafVariation * 0.005 * (g.random(k + 3) - 0.49);
     const r = i === 0 ? 0.0 : s.spread * (0.88 + 0.23 * g.random(k + 7)) * (i > 6 ? 1.46 : 1.0);
-    const tilt = i === 0 ? -0.015 : -(0.035 + g.random(k + 11) * (pad ? 0.46 : 0.17));
-    return p.scaled(g.radial(a, pad ? r * 0.29 : layout.reach(r * 0.91, sp.radius * s.leafSize * 0.01 * (1 + f) * (i > 6 ? 1.57 : 1.0)), 0.0), a, tilt, f);
+    const tilt = sp.hanging ? -0.21 - 0.25 * g.random(k + 11) : i === 0 ? -0.015 : -(0.035 + g.random(k + 11) * (pad ? 0.46 : 0.17));
+    return p.scaled(g.radial(a, sp.hanging ? s.spread * 0.72 : pad ? r * 0.29 : layout.reach(r * 0.91, sp.radius * s.leafSize * 0.01 * (1 + f) * (i > 6 ? 1.57 : 1.0)), 0.0), a, tilt, f);
   });
 }
 function children(sp, s, parents, forms) {
@@ -277,7 +286,7 @@ function ovary(sp, q, pos, dir, r) {
 function flowers(sp, s, parents, forms, offset) {
   const pad = sp.habit === 'pad';
   const ring = sp.habit === 'nipple' || sp.wool != null;
-  const n = ring ? 8 : sp.tube != null || ['sand-dollar', 'bishops-cap', 'monks-hood'].includes(sp.id) ? 2 : 4;
+  const n = sp.hanging ? min(4, parents.length) : sp.genus === 'Ariocarpus' ? 1 : ring ? 8 : sp.tube != null || ['sand-dollar', 'bishops-cap', 'monks-hood'].includes(sp.id) ? 2 : 4;
   const items = range(0, n - 1).map((i) => {
     const k = s.seed + i * 89;
     const a = pad ? (i % 2 === 0 ? -1.57 : 1.57) : (sp.tube != null ? 1.32 : 0.36) + i * 2.4;
@@ -287,7 +296,7 @@ function flowers(sp, s, parents, forms, offset) {
     const stage = i === 0 || i === 4 || i === 6 ? 0 : i === 1 || i === 5 ? 2 : i === 2 || i === 7 ? 1 : 3;
     const lenScale = stage === 2 ? 0.44 : stage === 1 ? 0.77 : 1.0;
     const diameter = sp.bloom * s.size * 0.01 * lenScale;
-    const tilt = sp.tube != null ? 0.58 : pad ? 0.5 : 0.16 + 0.41 * g.random(k + 8);
+    const tilt = sp.hanging ? 0.19 : sp.tube != null ? 0.58 : pad ? 0.5 : 0.16 + 0.41 * g.random(k + 8);
     const dir = g.radial(a, Math.sin(tilt), Math.cos(tilt));
     const reach = sp.tube != null ? sp.tube * lenScale : diameter * (pad ? 0.3 : sp.wool != null ? 0.65 : ring ? 0.82 : 0.14);
     const pos = sp.tube != null ? add(q, g.radial(a, 0.85 * reach, 0.56 * reach)) : add(q, mul(dir, reach));
@@ -300,13 +309,39 @@ function flowers(sp, s, parents, forms, offset) {
   });
   return [...items.map((item) => item.tube), ...bloom.groups(sp, s, items)];
 }
+// Each new joint grows from the shoulder of a specific parent segment.
+// Reuse the parent skin profile to keep the insertion attached as girth changes.
+function forks(sp, s, parents, forms, offset, depth) {
+  const out = [];
+  parents.forEach((base, i) => {
+    const last = depth === 1 || g.random(s.seed + 83 * i + 541 * depth) < 0.58 ? 1 : 0;
+    for (let j = 0; j <= last; j++) {
+      const k = s.seed + 83 * i + 541 * depth, a = i * 2.4 + j * 3.14 + 0.49 * g.random(k + j + 7);
+      const q = point(sp, forms[(i + offset) % forms.length], 0.76 + 0.14 * g.random(k + j + 11), a);
+      const angle = j === 0 ? -0.21 : -0.87 + 0.26 * g.random(k + 5);
+      const scale = 0.78 + 0.23 * g.random(k + j + 28);
+      out.push(tr.multiply(base, p.scaled(mul(q, 0.98), a, angle, scale)));
+    }
+  });
+  return out;
+}
+const hanging_joints = (sp, s, parents, forms, offset) => parents.map((base, i) => {
+  const k = s.seed + offset * 71 + i * 97;
+  const q = point(sp, forms[(i + offset) % forms.length], 0.954, 0.0);
+  const joint = p.scaled(q, 0.54 * g.random(k) - 0.27, -0.54 - 0.15 * g.random(k + 2), 0.84 + 0.16 * g.random(k + 7));
+  return tr.multiply(base, joint);
+});
 export function build(sp, s) {
   const roots = cluster(sp, s);
   const pad = sp.habit === 'pad';
   const n = organic.active(s) ? min(4, roots.length + (pad ? 2 : 0)) : 1;
   const forms = range(0, n - 1).map((i) => body(sp, s, i));
-  const joints = pad ? children(sp, s, roots, forms) : [];
-  const bodies = [...roots, ...joints];
+  const first = sp.hanging ? hanging_joints(sp, s, roots, forms, 0) : sp.jointed ? forks(sp, s, roots, forms, 0, 1) : [];
+  const second = sp.jointed ? forks(sp, s, first, forms, roots.length, 2) : [];
+  const main = [...roots, ...first, ...second];
+  const joints = sp.hanging ? hanging_joints(sp, s, first, forms, roots.length) : pad ? children(sp, s, roots, forms)
+    : sp.jointed ? forks(sp, s, second, forms, roots.length + first.length, 3) : [];
+  const bodies = [...main, ...joints];
   const skins = forms.map((form, i) => ({
     ...skin(sp, form), kind: organic.variant('succulent-stem', i), organ: 'succulent-stem',
     matrices: bodies.filter((b, j) => j % n === i),
@@ -329,7 +364,7 @@ export function build(sp, s) {
   const summit = sp.wool == null && sp.habit !== 'nipple' && sp.id !== 'golden-tower' ? []
     : [p.group('crown-wool', g.velvet(p.ball(sp.wool != null ? [0.82, 0.68, 0.39] : mul(sp.rim, 0.84), 18), 1300, 0.44, 0.015),
         bodies.map((b, i) => tr.multiply(b, g.pose(point(sp, forms[i % n], 1.0, 0.0), 0.0, 0.0, sp.radius * 0.31, sp.radius * 0.063, sp.radius * 0.31))))];
-  const flower = s.opening > 0 ? flowers(sp, s, pad ? joints : roots, forms, pad ? roots.length : 0) : [];
+  const flower = s.opening > 0 ? flowers(sp, s, pad || sp.jointed ? joints : roots, forms, pad || sp.jointed ? main.length : 0) : [];
   const focus = pad ? tr.point(joints[0], [0.0, 0.77 * s.height, 0.0]) : [0.0, s.height * 0.85, sp.radius * 0.29];
   return { groups: [...skins, ...tubercles, ...summit, ...tufts, ...hooks, ...flower], diameter: sp.radius * 1.32 * s.leafSize * 0.01, focus };
 }

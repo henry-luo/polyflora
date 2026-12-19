@@ -4,7 +4,7 @@ Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, or
 
 **[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)**
 
-PolyFlora is the public release of **Flora**, the plant generator in the Homer project. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
+PolyFlora is the public release of **Flora**, the flower and garden-plant generator in [PolyWorld](https://github.com/henry-luo/polyworld). Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
 
 | | | | | |
 |:-:|:-:|:-:|:-:|:-:|
@@ -41,7 +41,7 @@ PolyFlora is the public release of **Flora**, the plant generator in the Homer p
 | Succulents and cacti | 99 | Queen Victoria agave, golden barrel, echeveria, houseleek, pachypodium, euphorbia |
 | Turkish sage | 1 | *Phlomis russeliana*, the first Flora model |
 
-In Homer, 26 of these plants grow on a whole-plant host from Plant2, Homer's TreeGen-based plant generator, and PolyFlora grows them the same way:
+In PolyWorld, 26 of these plants grow on a whole-plant host from Plant2, PolyWorld's TreeGen-based plant generator (released as [PolyPlant](https://github.com/henry-luo/polyplant)), and PolyFlora grows them the same way:
 
 | Plant2 host | Presets |
 |---|---|
@@ -124,20 +124,20 @@ npm test            # builds 12 presets end to end and checks the meshes
 npm run test:all    # all 468 presets (several minutes)
 ```
 
-## How PolyFlora follows Homer
+## How PolyFlora follows PolyWorld
 
-Flora is developed in Homer, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
+Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
 
 - **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
-- **The fitter.** In Homer, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
-- **Tracking.** `sync.json` records a hash of every Homer source and data file as last ported. `node tools/sync.mjs status --homer ../Homer` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync.
-- **Parity.** Before a release the ports are compared with Homer's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match Homer to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant2-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match Homer to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
+- **The fitter.** In PolyWorld, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
+- **Tracking.** `sync.json` records a hash of every PolyWorld source and data file as last ported. `node tools/sync.mjs status` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync.
+- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant2-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
 
 ### Known differences
 
-- JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in Homer.
+- JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in PolyWorld.
 - PolyFlora ports the Plant2 routes that the 26 hosted presets use, at their default settings. Other Plant2 paths (palms, conifers, bananas, orchard trees, the kitchen garden, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
-- This release builds the full-detail level only. Homer's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant2 bark and leaves with three.js's standard material rather than Plant2's own shaders.
+- This release builds the full-detail level only. PolyWorld's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant2 bark and leaves with three.js's standard material rather than Plant2's own shaders.
 
 ## Project structure
 
@@ -151,16 +151,16 @@ src/
   fit/                organ fitter (port of the native mesh_fit helper; lanes.js adds threads)
   lambda/             Lambda runtime helpers used by the ports
   viewer/             three.js scene, page logic and generator worker
-data/                 preset tables copied from Homer
-tests/                smoke test and Homer parity harnesses
-tools/                local server, Homer sync and wiki builder
+data/                 preset tables copied from PolyWorld
+tests/                smoke test and PolyWorld parity harnesses
+tools/                local server, PolyWorld sync and wiki builder
 doc/wiki/             species wiki: generated pages, texts/ sources and photos.json
 docs/images/          gallery renders
 ```
 
 ## Credits
 
-Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of Homer's Plant2. [NOTICE.md](NOTICE.md) has its MIT licence. The viewer uses [three.js](https://threejs.org).
+Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant2. [NOTICE.md](NOTICE.md) has its MIT licence. The viewer uses [three.js](https://threejs.org).
 
 ## Licence
 

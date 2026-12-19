@@ -1,6 +1,6 @@
 // JS mirror of Homer/home_flora/temp/h_hosted.ls: Plant2-hosted presets at
 // level 0. Texture maps become {size, rgba} with row zero first, as
-// tests/png.mjs decodes Homer's PNGs.
+// tests/png.mjs decodes Homer's PNGs. STAGE, if set, is the bloom stage.
 import * as compose from '../../src/compose.js';
 const image = (size, bytes) => ({ size, rgba: Array.from(bytes) });
 const maps = (m) => (m == null ? null : Object.fromEntries(['albedo', 'normal', 'orm'].map((k) => [k, image(m.size, m[k])])));
@@ -15,4 +15,9 @@ const slim = (m) => ({
   })),
 });
 const ids = process.argv[2].split(',');
-process.stdout.write(JSON.stringify(ids.map((id) => slim(compose.generate(compose.recipe(id))))));
+const stage = process.env.STAGE == null ? null : Number(process.env.STAGE);
+const recipe = (id) => {
+  const r = compose.recipe(id);
+  return stage == null ? r : { ...r, plant: { ...r.plant, bloomStage: stage } };
+};
+process.stdout.write(JSON.stringify(ids.map((id) => slim(compose.generate(recipe(id))))));

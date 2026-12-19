@@ -6,6 +6,8 @@ import * as m from '../botany/mesh.js';
 import * as life from '../botany/reproduction.js';
 import * as p from './petals.js';
 import * as g from './geometry.js';
+import * as bunch from './palm_bunch.js';
+import * as crop from './tree_crop.js';
 import * as fruit from './fruit.js';
 import * as floral from './florist_bloom.js';
 import * as orchard from './tree_fruit.js';
@@ -16,7 +18,7 @@ export const active = (sp, s) =>
   s.bloomStage != null && ['native', 'flower', 'fruit'].includes(s.organ) && life.profile(sp.id) != null &&
   !(['winter', 'dead', 'charred', 'sapling'].includes(s.habit) || ['winter', 'dead', 'young'].includes(s.variant));
 
-export function sites(sp, model) {
+function shoots(sp, model) {
   const q = life.profile(sp.id);
   const s = model.structure, n = model.leaves;
   const native = s.organs ?? [];
@@ -24,13 +26,24 @@ export function sites(sp, model) {
     native[i - 1].slot + 1 !== a.slot || s.leafLinks[2 * native[i - 1].slot] !== s.leafLinks[2 * a.slot] ||
     s.leafLinks[2 * native[i - 1].slot + 1] !== s.leafLinks[2 * a.slot + 1]) ? [a.slot] : []));
   const palm = ['date', 'palm', 'coconut'].includes(q.form);
-  const limit = palm ? 18 : q.diameter > 0.13 ? 31 : 104;
+  const limit = palm ? 18 : q.diameter > 0.13 ? 31 : crop.count(sp.id) > 5 ? 54 : 104;
   const pool = native.length > 0 ? fruiting : palm
     ? range(0, n - 1).filter((i) => s.leafFrames[i * 11 + 2] > model.settings.height * 0.46)
     : range(0, n - 1).filter((i) => i % 9 === 0);
   const stride = max(1, Math.trunc(Math.ceil(pool.length / limit)));
+  if (pool.length > 0 && crop.tree(sp)) return crop.exposed(model, pool, limit);
   return pool.flatMap((i, j) => (j % stride === 0 ? [Math.trunc(s.leafFrames[i * 11])] : []));
 }
+// Resolve stem insertions before LOD drops wood paths and thins leaflets.
+export function plan(sp, model) {
+  if (bunch.supported(sp.id) || crop.trunk(sp.id)) {
+    const anchors = crop.trunk(sp.id) ? crop.supports(model, shoots(sp, model))
+      : bunch.supports(model, life.profile(sp.id).form);
+    return { bloomSlots: anchors.map((a) => a.slot), bloomSupports: Object.fromEntries(anchors.map((a) => [String(a.slot), a])) };
+  }
+  return { bloomSlots: shoots(sp, model) };
+}
+export const sites = (sp, model) => plan(sp, model).bloomSlots;
 // Model a representative flowering unit. A spikelet or catkin stands
 // for many small staminate flowers, not a single female ovary.
 function system(sp, q, s) {
@@ -104,16 +117,24 @@ function template(sp, q, s, sex, biology) {
   const gain = linear ? 1.0 : bearing ? 0.5 / q.r : biology.male != null && sex === 'male' ? 0.012
     : q.diameter > 0.08 ? 0.006 : 0.012;
   const colors = linear ? raw.colors : raw.colors.map((c) => max(c, 0.0) ** 2.2);
-  const n = idiv(raw.positions.length, 3);
-  return { ...raw, positions: mul(raw.positions, gain), colors, uvs: range(0, n - 1).flatMap(() => [0.5, 0.9375]) };
+  const unit = { ...raw, positions: mul(raw.positions, gain), colors };
+  const head = crop.tree(sp) ? crop.suspended(unit, sp.id, q) : unit;
+  const n = idiv(head.positions.length, 3);
+  return { ...head, uvs: range(0, n - 1).flatMap(() => [0.5, 0.9375]) };
 }
 function instance(item, mesh, s, q) {
   const angle = item.slot * 2.399963;
   const hanging = item.sex === 'male' && item.cluster != null;
-  const pitch = hanging ? 2.92 : ['acorn', 'nut', 'samara', 'ash', 'date', 'palm', 'coconut'].includes(q.form) ? 2.78 : 2.13 + 0.79 * g.random(item.slot);
+  const pitch = item.angle != null ? (q.form === 'berry' ? -1.65 : -2.48)
+    : hanging ? 2.92 : mesh.reach != null ? 2.64 + 0.47 * g.random(item.slot)
+    : ['acorn', 'nut', 'samara', 'ash', 'date', 'palm', 'coconut'].includes(q.form) ? 2.78 : 2.13 + 0.79 * g.random(item.slot);
   const scale = q.diameter * (0.85 + 0.29 * g.random(item.slot + 51)) * or(s.organSize, 1.0);
-  const pose = g.pose(item.base, angle, pitch);
-  return { ...mesh, positions: tr.points(pose, mul(mesh.positions, scale)), normals: tr.points([...pose.slice(0, 12), 0, 0, 0, 1], mesh.normals) };
+  const yaw = item.angle == null ? angle : item.angle;
+  const draw = crop.moved(mesh, item.base, yaw, pitch, scale, 1.0);
+  if (mesh.reach == null) return draw;
+  const center = tr.point(g.pose(item.base, yaw, pitch), [0, scale * (mesh.reach * 0.76 + 0.51), 0]);
+  const direction = item.angle != null ? g.radial(yaw, 1.0, 0.08) : [0.47, -0.12, 0.88];
+  return { ...draw, focus: [...center, mesh.extent * scale, ...direction] };
 }
 // Run after card reduction. Old organ cards are hidden, other blades and
 // their wind weights are unchanged. The new ranges inherit the same bones.
@@ -122,24 +143,26 @@ export function grow(sp, model, skip = [], separate = false) {
   if (n === 0 || st.leafFrames == null || !active(sp, s)) return model;
   const q = life.profile(sp.id);
   const biology = system(sp, q, s);
-  const ids = st.bloomSlots ?? sites(sp, model);
+  const layout = st.bloomSlots != null ? st : plan(sp, model);
+  const ids = layout.bloomSlots;
+  const palm = bunch.supported(sp.id);
   const frames = st.leafFrames;
   const rows = new Map(range(0, n - 1).map((i) => [String(Math.trunc(frames[11 * i])), i]));
   const types = biology.male != null && s.bloomStage <= 100 ? [biology.sex, 'male']
     : biology.sex === 'male' && s.bloomStage > 100 ? [] : [biology.sex];
-  const bases = new Map(types.map((sex) => [sex, template(sp, q, s, sex, biology)]));
+  const bases = new Map(types.map((sex) => [sex, palm ? bunch.template(s, q.form, sex, or(model.lod, 1.0) < 0.5) : template(sp, q, s, sex, biology)]));
   const items = [];
   for (const slot of ids)
     for (const sex of types) {
       const i = rows.get(String(slot));
       if (i == null || skip.includes(slot)) continue;
-      const male = sex === 'male', j = i * 11;
-      items.push({ slot, site: String(slot) + (male ? '-male' : '-ovary'), row: i, base: frames.slice(j + 1, j + 4), sex,
-        cluster: male ? biology.male : null,
-        flowers: male && sp.id === 652 ? 3 : male && biology.male == null && ['date', 'palm'].includes(q.form) ? 18 : male ? or(biology.count, 1) : 1,
-        role: life.progress(s) > 0 ? 'fruit' : 'flower' });
+      const male = sex === 'male', j = i * 11, anchor = layout.bloomSupports?.[String(slot)] ?? null;
+      const count = male && sp.id === 652 ? 3 : male && biology.male == null && q.form === 'palm' ? 18 : male ? or(biology.count, 1) : 1;
+      items.push({ slot, site: String(slot) + (male ? '-male' : '-ovary'), row: i, base: or(anchor?.base, frames.slice(j + 1, j + 4)),
+        ...(anchor != null ? { angle: anchor.angle } : {}), sex, cluster: male ? biology.male : null,
+        flowers: palm ? bases.get(sex).flowers : count * crop.count(sp.id), role: life.progress(s) > 0 ? 'fruit' : 'flower' });
     }
-  const draws = items.map((a) => instance(a, bases.get(a.sex), s, q));
+  const draws = items.map((a) => (palm ? bunch.draw(a, bases.get(a.sex), s) : instance(a, bases.get(a.sex), s, q)));
   const layer = model.groups[1], src = layer.mesh;
   const count = or(st.hostIndices, src.indices.length);
   const stride = idiv(count, n);
@@ -168,8 +191,17 @@ export function grow(sp, model, skip = [], separate = false) {
   const appendix = st.hostVertices == null ? {} : { hostVertices: base + delta, hostIndices: b.indices.length,
     epiphytes: st.epiphytes.map((e) => ({ ...e, first: e.first + delta,
       produce: e.produce.map((x) => ({ ...x, firstIndex: x.firstIndex + b.indices.length - count })) })) };
-  const detail = { rigDetails: items.flatMap((a, i) => [v[i], a.row]), organCount: items.length,
-    ...(items.length === 0 ? {} : { organRange: [f[0], f[1] - f[0]], organFocus: [...items[0].base, q.diameter * 1.48, 0.24, 0.38, 1.0] }) };
+  // Pick an exposed cluster facing the initial camera. The index span
+  // must follow the same cluster when the viewer isolates that organ.
+  let front = 0;
+  if (!(draws.length === 0 || draws[0].focus == null)) {
+    const depth = draws.map((d, i) => { const c = d.focus; return 0.47 * c[0] + 0.88 * c[2] - (items[i].sex === 'male' ? 1.0 : 0.0); });
+    front = depth.indexOf(max(depth));
+  }
+  const detail = { ...(layout.bloomSupports == null ? {} : { rigAnchors: items.flatMap((a) => layout.bloomSupports[String(a.slot)].rig) }),
+    rigDetails: items.flatMap((a, i) => [v[i], a.row]), organCount: items.length,
+    ...(items.length === 0 ? {} : { organRange: [f[front], f[front + 1] - f[front]],
+      organFocus: or(draws[front].focus, [...items[front].base, q.diameter * 1.48, 0.24, 0.38, 1.0]) }) };
   if (separate && items.length > 0 && st.hostVertices == null) {
     // An existing Flora host still uses the full foliage atlas. Keep
     // opaque fruit out of its alpha-tested leaf material.

@@ -1,6 +1,6 @@
 // Port of the vines of plant2/tropical.ls: TreeGen nature/canopy.js.
-// PolyFlora hosts the climbing rose. The other canopy forms (banana,
-// split and heart leaves, rosettes) are not ported.
+// PolyFlora hosts the climbing rose. The other canopy forms (split and
+// heart leaves, rosettes) are not ported.
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';
 import * as flower from '../flora/tropical.js';
@@ -8,7 +8,7 @@ import { add, sub, mul, raise, error } from '../lambda/core.js';
 
 export const FORMS = ['banana', 'ear', 'bromeliad', 'vase', 'caladium', 'croton', 'taro',
   'split', 'prayer', 'ti', 'pandanus', 'peace', 'waterLettuce', 'ivy', 'grape', 'wisteria', 'climbingRose', 'pothos', 'liana'];
-const HEIGHT = { banana: 0.47, pandanus: 0.56, ti: 0.64, croton: 0.83 };
+const HEIGHT = { pandanus: 0.56, ti: 0.64, croton: 0.83 };
 
 function node(p, path, a, acc, i) {
   const t = i / 24, pt = path(t);
@@ -48,7 +48,7 @@ export function grow(settings) {
   const f = settings.m.form;
   const p = {
     ...settings, f, n: settings.m.count, w: settings.m.width, h: HEIGHT[f] ?? 0.0,
-    banana: f === 'banana', screw: f === 'pandanus', croton: f === 'croton', rosette: ['vase', 'bromeliad', 'waterLettuce'].includes(f),
+    screw: f === 'pandanus', croton: f === 'croton', rosette: ['vase', 'bromeliad', 'waterLettuce'].includes(f),
     heart: ['ear', 'taro', 'caladium'].includes(f),
   };
   if (!['ivy', 'grape', 'wisteria', 'climbingRose', 'pothos', 'liana'].includes(f)) raise(error(`Plant2 canopy form ${f} is not ported to PolyFlora`));

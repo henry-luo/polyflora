@@ -1,5 +1,5 @@
-// Port of plant2/cards.ls: TreeGen src/plants/cards.js. Balanced patches
-// share a four-tile atlas.
+// Port of plant2/cards.ls: TreeGen src/plants/cards.js. Explicit cards and
+// distant patch levels.
 import * as m from '../botany/mesh.js';
 import * as rng from '../botany/random.js';
 import { add, mul } from '../lambda/core.js';

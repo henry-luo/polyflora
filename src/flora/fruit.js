@@ -1,6 +1,8 @@
 // Port of home_flora/fruit.ls. One mesh per fruit type, with the stalk at
 // local zero. Keep calyx, ribs, seeds and style scar together through fitting
 // and distance sampling.
+import * as orchard from './orchard_fruit.js';
+import * as pineapple from './pineapple.js';
 import * as life from '../botany/reproduction.js';
 import * as tr from '../lambda/scene/transform.js';
 import * as g from './geometry.js';
@@ -163,6 +165,8 @@ function single(q, s, small) {
   return g.merge([skin(q, w, c, small), g.tube([p.ZERO, [0, h * 0.36, 0]], [0.018 * r, 0.071 * r], 5, p.GREEN), ...style, ...leaves]);
 }
 export function mesh(q, s, small = false) {
+  if (q.form === 'passion') return orchard.mesh({ form: 'blue-passion', r: 23, h: 32 }, s, [1.0, 0.53, 0.045]);
+  if (q.form === 'cone') return pineapple.mesh(s, true);
   const core = single(q, s, small);
   const n = among(q.form, ['paired', 'samara']) ? 2 : q.form === 'follicle' ? 5 : 1;
   const length = life.scale(s);

@@ -12,20 +12,22 @@ const RED = m.linear('#ae1934');
 function palmate(p, base, d, size, width, rise, arch, col, style, phase) {
   const side = m.unit(v.cross(d, m.UP));
   const melon = style === 'melon';
-  const lobes = melon ? 7 : 5, cols = lobes * 10;
-  const depth = melon ? 0.65 : style === 'squash' ? 0.35 : 0.19;
+  const cols = melon ? (p.detail === 'closeup' ? 120 : 80) : 50;
+  const rows = melon && p.detail === 'closeup' ? 13 : 9;
+  const depth = melon ? 0.54 : style === 'squash' ? 0.35 : 0.19;
   const points = [];
-  for (let j = 0; j <= 9; j++) for (let i = 0; i <= cols; i++) {
-    const t = (j + 0.01) / 9.01, x = (i / cols) * 2 - 1;
-    const a = x * (melon ? 2.32 : 2.65), wave = 0.5 + 0.5 * Math.cos(x * lobes * Math.PI);
-    const edge = (1 - depth * (1 - wave) ** 2.26) * (1 - 0.52 * x * x) * (0.977 + 0.023 * Math.cos(a * 41 + phase));
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+    const t = (j + 0.01) / (rows + 0.01), x = (i / cols) * 2 - 1;
+    const a = x * (melon ? 2.43 : 2.65), wave = 0.5 + 0.5 * Math.cos(x * 5 * Math.PI);
+    const cuts = melon ? 1 - 0.22 * Math.sin(x * 12.5 * Math.PI) ** 4 * (0.95 - 0.34 * wave) + 0.04 * Math.sin(9 * a + phase) : 1.0;
+    const edge = cuts * (1 - depth * (1 - wave) ** 2.26) * (1 - 0.52 * x * x) * (0.977 + 0.023 * Math.cos(a * 41 + phase));
     const reach = edge * t, roll = 0.113 * Math.sin(phase + t * 2) * Math.sin(a);
     const pos = add(add(add(base, mul(d, Math.cos(a) * size * reach)), mul(side, Math.sin(a) * width * reach * 1.26)), mul(m.UP,
       rise * reach + arch * 3.4 * reach * (1 - reach) + width * reach * (roll - 0.095 * wave + 0.041 * Math.sin(17 * a + phase))));
-    const c = s.mix(mul(col, 0.67 + 0.39 * t + 0.046 * wave), PALE, wave ** 14 * (0.21 - 0.114 * t));
+    const c = s.mix(mul(col, 0.67 + 0.39 * t + 0.046 * wave), PALE, wave ** 14 * (melon ? 0.064 : 0.21 - 0.114 * t));
     points.push(s.vertex(p, pos, c, 0, (x + 1) * 0.5, t));
   }
-  return m.surface(points, 9, cols);
+  return m.surface(points, rows, cols);
 }
 function lamina(p, base, d, size, width, rise, arch, col, style, phase) {
   const side = m.unit(v.cross(d, m.UP));

@@ -166,6 +166,18 @@
   "Gomphaceae": "钉菇科",
   "Ganodermataceae": "灵芝科",
   "Fungi": "真菌",
+  "Pinaceae": "松科",
+  "Trees": "乔木",
+  "Shrubs": "灌木",
+  "Grasses": "禾草",
+  "Climbers": "攀援植物",
+  "Aquatic": "水生植物",
+  "Crops": "农作物",
+  "Ornamentals": "观赏植物",
+  "Scrub": "灌丛",
+  "Temperate": "温带",
+  "Subtropical": "亚热带",
+  "Tropical": "热带",
   "Wildflowers": "野花",
   "Mushrooms": "蘑菇"
 }

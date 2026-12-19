@@ -33,7 +33,7 @@ function reduce_model(sp, model, options) {
 export function finish(sp, model, options, card_maps = null) {
   const raw = reduce_model(sp, model, options);
   if (raw.structure?.leafFrames == null || raw.leaves === 0 || !cycle.active(sp, raw.settings)) return raw;
-  const slots = cycle.sites(sp, model);
-  const staged = cycle.grow(sp, { ...raw, structure: { ...raw.structure, bloomSlots: slots } });
+  const plan = cycle.plan(sp, model);
+  const staged = cycle.grow(sp, { ...raw, structure: { ...raw.structure, ...plan } });
   return { ...staged, bounds: specimen.placed_bounds(staged.groups) };
 }

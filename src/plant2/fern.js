@@ -3,6 +3,7 @@
 // writes straddle the spread and lean transform, before the normal
 // accumulation.
 import * as m from '../botany/mesh.js';
+import * as grid from './grid_distance.js';
 import * as rng from '../botany/random.js';
 import * as v from '../lambda/scene/camera.js';
 import { add, sub, mul, cumsum } from '../lambda/core.js';
@@ -256,8 +257,9 @@ function frond(p, q, i, k, serial) {
   const t = p.maiden ? 0.86 : p.strap ? 0.51 : 0.62;
   const sight = m.unit(add(add(normal(a, t), mul(m.UP, 0.62)), mul(d, p.strap ? 0.35 : 1.18)));
   const radius = Math.max(0.13, p.s.width * scale * (p.fine ? 0.95 : p.strap ? 2.18 : 1.35));
+  const pieces = [stalk, ...(opening < 0.99 ? [rolled(p, a)] : []), ...blades];
   return {
-    mesh: m.merge([stalk, ...(opening < 0.99 ? [rolled(p, a)] : []), ...blades]), index: i,
+    mesh: m.merge(pieces), grids: grid.surfaces(pieces), index: i,
     score: q.fertile || q.juvenile ? -3.0 : d[2] - 0.48 * Math.abs(age - 0.55),
     focus: [...transform(p, at(a, t)), radius * p.height * Math.max(0.68, p.ratio), ...sight],
   };
@@ -285,6 +287,6 @@ export function grow(recipe, s) {
   const best = n > 0 ? parts.reduce((a, b) => (b.score > a.score ? b : a)) : null;
   return {
     wood: m.EMPTY, foliage: m.merge(parts.map((b) => b.mesh)), leaves: n, method: 'fern',
-    structure: n === 0 ? {} : { frondFocus: best.focus, frondRange: [starts[best.index], best.mesh.indices.length] },
+    structure: n === 0 ? { surfaceGrids: [] } : { surfaceGrids: parts.flatMap((b) => b.grids), frondFocus: best.focus, frondRange: [starts[best.index], best.mesh.indices.length] },
   };
 }

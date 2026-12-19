@@ -22,7 +22,8 @@ export function plain(p, panel, i, j, size) {
 function skin(p, field, u, t, grain, mottle, detail) {
   const spots = mat.clamp((detail + 0.13) * 1.85) ** 6;
   const stripes = bark.noise(field, u, t, 61, 4) - 0.5;
-  const speckle = p.stipple ? 0.17 * spots + 0.094 * stripes : 0.033 * detail;
+  const speckle = p.form === 'watermelon' ? 0.24 * spots + 0.17 * stripes + 0.18 * detail
+    : p.stipple ? 0.17 * spots + 0.094 * stripes : 0.033 * detail;
   const shade = 0.93 + 0.067 * mottle + 0.048 * grain + speckle;
   const warmth = 0.02 * grain + 0.022 * detail;
   return {
@@ -32,7 +33,10 @@ function skin(p, field, u, t, grain, mottle, detail) {
   };
 }
 function blade(p, u, t, grain, mottle, detail) {
-  const half = Math.abs(u - 0.5) * 2;
+  // The watermelon surface fans out over five lobes. Repeat the midrib
+  // and its branching veins in each lobe, accounting for the UV inset.
+  const angle = (u - 0.5) * 5 / 0.89;
+  const half = p.form === 'watermelon' ? Math.abs(angle - Math.floor(angle + 0.5)) * 2 : Math.abs(u - 0.5) * 2;
   const rib = Math.exp(-half * (31 + 22 * t)) * (1 - 0.78 * t);
   const branch = (p.straight ? u * 14 : 7 * (t - 0.234 * half - 0.073 * half * half)) + 0.12 * mottle;
   const vein = Math.abs(Math.cos(branch * Math.PI)) ** 17 * (1 - 0.41 * half);
@@ -56,7 +60,7 @@ export function panels(recipe, sp) {
   const size = Math.trunc(recipe.resolution / 4), n = size * 2;
   const f = sp.profile.form;
   const p = {
-    ...recipe, form: f, meadow: sp.meadow,
+    ...recipe, form: f, meadow: sp.meadow || (sp.kind === 'grass' && !sp.patch),
     straight: ['leek', 'onion', 'wheat', 'rice', 'maize', 'barley', 'millet', 'oats', 'rye', 'sorghum'].includes(f),
     waxy: ['cabbage', 'canola', 'leek'].includes(f), glossy: ['eggplant', 'pepper', 'strawberry', 'tomato'].includes(f),
     stipple: ['cucumber', 'courgette', 'watermelon'].includes(f),

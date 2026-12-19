@@ -73,7 +73,7 @@ const TYPES = [
 const LOOKUP = new Map();
 for (const q of TYPES) for (const id of q[5]) LOOKUP.set(String(id), { form: q[0], r: q[1], h: q[2], color: q[3], diameter: q[4] });
 export const profile = (id) => LOOKUP.get(String(id)) ?? null;
-const SEPARATE = ['campion', 'winterberry', 'israeli-ruscus', 2, 94, 132, 292, 812, 813, 814, 815, 824, 30, 42, 54, 63, 73, 82, 303, 511, 574, 582, 652, 659, 822, 826, 849, 900, 910, 945, 946, 954, 955, 987, 1109, 1125, 1203, 1251, 1252, 1254, 1331, 1393, 1400];
+const SEPARATE = ['campion', 'winterberry', 'israeli-ruscus', 1706, 1710, 1715, 1816, 1840, 1907, 1923, 1925, 1926, 1929, 2, 94, 132, 292, 812, 813, 814, 815, 824, 30, 42, 54, 63, 73, 82, 303, 511, 574, 582, 652, 659, 822, 826, 849, 900, 910, 945, 946, 954, 955, 987, 1109, 1125, 1203, 1251, 1252, 1254, 1331, 1393, 1400];
 export const separate = (id) => SEPARATE.includes(id);
 export function plant_sex(id, options) {
   if (!separate(id)) return null;

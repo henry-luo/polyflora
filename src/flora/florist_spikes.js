@@ -52,7 +52,7 @@ function pineapple(v) {
     return b.blade([0, 106 + t * 17, 0], a, 51 + 32 * t, 20 - 9 * t, 0.77 + 0.74 * t, -0.39 + 0.42 * t, [0.24, 0.28, 0.12], [0.37, 0.56, 0.26], 0.92, 0.24, 13);
   });
   const skirt = Array.from({ length: 11 }, (_, j) => b.blade(p.ZERO, j * 2.4, 77, 27, 0.71, -0.62, v.base, v.tip, 0.91, 0.21, 15));
-  return [p.single('flower-head', g.merge([b.oval([0, 56, 0], 40, 57, v.tip, 24), ...skirt, ...leaves])), p.group('fruit-scale', scale, eyes)];
+  return [p.single('flower-head', g.merge([b.oval([0, 56, 0], 40, 57, v.tip, 24), ...skirt, ...leaves])), p.group('flower-scale', scale, eyes)];
 }
 function style(v, bank, king, k) {
   const h = king ? 22 : bank ? 37 : 36;

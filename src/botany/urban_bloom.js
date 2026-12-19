@@ -1,6 +1,7 @@
 // Port of botany/urban_bloom.ls. Each flower grows at one persistent
 // attachment. Tubes keep their continuous throat while free petals roll or
 // shed independently.
+import * as life from './reproduction.js';
 import * as oval from '../flora/florist_bloom.js';
 import * as fruit from '../flora/fruit.js';
 import * as g from '../flora/geometry.js';
@@ -106,13 +107,18 @@ export function build(sp, s, raw) {
     const k = i * 53 + s.seed;
     const dry = bloom.depth(s, q.phase);
     const sag = sp.dry === 'seed' ? 0.21 : sp.dry === 'shed' ? 0.43 : sp.dry === 'pleat' ? 0.83 : 1.0;
-    const tilt = q.phase === 'bud' ? q.tilt * 0.54 : p.mix(q.tilt, 2.76, sag * dry);
-    const pos = sub(q.tip, [0, 0.32 * sag * dry * Math.sqrt(sum(pow(sub(q.tip, q.base), 2))), 0]);
+    const hanging = sp.id === 'passionflower' && q.phase === 'fruit';
+    const tilt = hanging ? 2.95 + 0.16 * g.random(k) : q.phase === 'bud' ? q.tilt * 0.54 : p.mix(q.tilt, 2.76, sag * dry);
+    const pos = hanging ? sub(q.tip, [0, sp.diameter * (0.83 + 0.71 * life.progress(s)), 0])
+      : sub(q.tip, [0, 0.32 * sag * dry * Math.sqrt(sum(pow(sub(q.tip, q.base), 2))), 0]);
     const size = sp.diameter * s.size * 0.0001 * (0.85 + 0.21 * g.random(k)) * (q.phase === 'bud' ? 0.77 : 1.0);
     return { stage: q.phase, sex: or(q.sex, 'bisexual'), pos, matrix: p.scaled(pos, q.a, -tilt, size) };
   });
   const pedicels = sites.map((q, i) => {
     const tip = heads[i].pos, w = min(sp.diameter * 0.031, sp.blade * 0.019);
+    if (sp.id === 'passionflower' && heads[i].stage === 'fruit')
+      return g.stalk(range(0, 8).map((k) => g.cubic(q.base, p.mix(q.base, q.tip, 0.59), q.tip, tip, k / 8)),
+        range(0, 8).map((k) => w * (0.45 + 0.34 * (k / 8) ** 6)), 8, mul(sp.green, 0.72), sp.green);
     return g.stalk([q.base, add(p.mix(q.base, tip, 0.53), [0, w * 1.5, 0]), tip], [w * 1.16, w, 0.81 * w], 4, mul(sp.green, 0.8), sp.green);
   });
   const sexes = sp.id === 'japanese-spurge' ? ['male', 'female'] : ['bisexual'];

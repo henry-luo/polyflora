@@ -4,13 +4,14 @@
 // (Queen Anne's lace); cereal, vine and branching crop forms are not ported.
 import * as life from '../botany/reproduction.js';
 import * as m from '../botany/mesh.js';
+import * as grid from './grid_distance.js';
 import * as rng from '../botany/random.js';
 import * as s from '../botany/patch.js';
 import * as organs from '../botany/organs.js';
 import * as flora from '../flora/crop_organs.js';
 import * as leaf from './crop_leaves.js';
 import * as rosette from './rosette.js';
-import { mul, cumsum, raise, error } from '../lambda/core.js';
+import { add, sub, mul, min, max, cumsum, raise, error } from '../lambda/core.js';
 
 function sunflower(p, i) {
   const k = 1 + i * (p.young ? 43 : 154);
@@ -29,6 +30,21 @@ function shoot(p, i) {
   if (rosette.FORMS.includes(p.form)) return rosette.grow(p, i);
   if (p.form === 'sunflower') return sunflower(p, i);
   raise(error(`Crop form ${p.form} is not ported to PolyFlora`));
+}
+// Frame a complete organ, including its calyx or scar. Measure it after
+// applying spread and lean so the camera and isolation draw agree.
+function melon_focus(mesh, sites) {
+  const site = sites.filter((q) => q.sex === 'female')[0];
+  if (site == null) return {};
+  const ids = mesh.indices.slice(site.firstIndex, site.firstIndex + site.indices);
+  const first = min(ids), count = max(ids) + 1 - first;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 3 * first; i < 3 * (first + count); i += 3)
+    for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], mesh.positions[i + c]); hi[c] = Math.max(hi[c], mesh.positions[i + c]); }
+  const center = mul(add(lo, hi), 0.5);
+  const out = m.unit([center[0], 0.0, center[2]]);
+  const direction = add(out, [-out[2] * 1.04, 0.58, out[0] * 1.04]);
+  return { detail: { organFocus: [...center, max(sub(hi, lo)) * 0.61, ...direction], organRange: [site.firstIndex, site.indices] } };
 }
 export function grow(recipe, profile) {
   const n = recipe.density === 0 ? 0 : Math.max(1, Math.trunc(Math.floor(profile.count * recipe.density *
@@ -54,5 +70,7 @@ export function grow(recipe, profile) {
       ...(staged && b.organ.origin !== 'storage' ? { sex: b.organ.sex || 'bisexual', maturity: life.progress(p) } : {}),
       owner: organs.owner(b.organ), firstIndex: offsets[i] });
   });
-  return { wood: m.EMPTY, foliage: m.merge(parts), leaves: n, method: 'crop', structure: { produce: sites } };
+  const mesh = m.merge(parts);
+  const focus = p.form === 'watermelon' && !p.projection ? melon_focus(mesh, sites) : {};
+  return { wood: m.EMPTY, foliage: mesh, leaves: n, method: 'crop', structure: { surfaceGrids: grid.surfaces(parts), produce: sites, ...focus } };
 }

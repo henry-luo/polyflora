@@ -146,6 +146,7 @@ function flowering(sp, s) {
     return poses.length > 0 ? place(stages.profile(sp, s, stage), poses) : [];
   });
   const focus = sp.id === 'hanging-amaranthus' ? [0, -1.32, 1.39] : sp.id === 'pampas-grass' ? [0, 1.91, 0.45]
+    : sp.id === 'ornamental-pineapple' && sites[0].stage === 'fruit' ? [0, 0.88, 0.06]
     : ['banksia', 'plumed-celosia', 'bunny-tail', 'ornamental-pineapple'].includes(sp.id) ? [0, 0.73, 0.11]
     : sp.id === 'anthurium' ? [0, -0.27, 0.16] : sp.id === 'kangaroo-paw' ? [0.73, 0.18, 0.26]
     : ['king-protea', 'cockscomb', 'billy-buttons', 'globe-amaranth', 'queen-annes-lace'].includes(sp.id) ? [0, 0.28, 0.1] : [0, 0, 0];
@@ -161,7 +162,8 @@ function flowering(sp, s) {
   const scale = sp.id === 'pampas-grass' ? 2.0 : ['hanging-amaranthus', 'plumed-celosia', 'banksia', 'kangaroo-paw'].includes(sp.id) ? 1.53
     : sp.diameter < 14 ? 2.6 : sp.id === 'anthurium' ? 1.32 : ['globe-amaranth', 'billy-buttons', 'bunny-tail', 'stock', 'tuberose'].includes(sp.id) ? 1.25 : 1.0;
   return {
-    species: sp.latin, settings: s, heads: [{ pos: add(choice.pos, mul(focus, sp.diameter * s.size * 0.01)) }],
+    species: sp.latin, settings: s, heads: [{ pos: add(choice.pos, mul(focus, sp.diameter * s.size * 0.01)),
+      ...(sp.id === 'ornamental-pineapple' && choice.stage === 'fruit' ? { axis: [0.32, 0.13, 1.0], diameter: sp.diameter * s.size * 0.016 } : {}) }],
     diameter: sp.diameter * s.size * 0.01 * scale,
     groups: [...body, ...groups, ...fruit.groups(s, sites.filter((q) => q.stage === 'fruit').map((q) => q.matrix),
       sp.layout === 'orchid' || sp.id === 'alstroemeria' ? pedicel_length(sp.id) : 4.0)],

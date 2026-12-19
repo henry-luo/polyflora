@@ -36,7 +36,12 @@ prints one line per preset.
 ```bash
 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh hosted fuchsia,cherry,sunflower
 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh host camellia,almond
+STAGE=160 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh hosted cherry,almond
 ```
+
+With `STAGE` set, `hosted` grows the presets at that bloom stage, so the
+host's canopy carries Plant2's own buds, flowers or fruit around the mounted
+Flora organs.
 
 **Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant2
 presets through `compose.generate`, which fits the mounted organs) and sends

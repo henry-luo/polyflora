@@ -47,7 +47,7 @@ In Homer, 26 of these plants grow on a whole-plant host from Plant2, Homer's Tre
 |---|---|
 | Crop | sunflower, Queen Anne's lace |
 | Fern | leatherleaf fern |
-| Meadow cards with Flora grasses | pampas grass, hare's-tail grass |
+| Wild grass, with Plant2's own blades and plumes | pampas grass, hare's-tail grass |
 | Climbing rose | Banks' rose |
 | Woody shrub, with Flora's flowers mounted on it | bigleaf hydrangea, king protea, fuchsia, ixora, dog rose, Japanese quince, banksia, mock orange, gardenia, lilac, camellia, firebush, rugosa rose, forsythia, pincushion protea |
 | Woody tree, with Flora's flowers or fruit mounted on it | cherry, golden chain, southern magnolia, silk tree, almond |
@@ -136,7 +136,7 @@ Flora is developed in Homer, in Lambda Script, with Radiant as its viewer. PolyF
 ### Known differences
 
 - JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in Homer.
-- PolyFlora ports the Plant2 routes that the 26 hosted presets use, at their default settings. Other Plant2 paths (palms, conifers, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
+- PolyFlora ports the Plant2 routes that the 26 hosted presets use, at their default settings. Other Plant2 paths (palms, conifers, bananas, orchard trees, the kitchen garden, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
 - This release builds the full-detail level only. Homer's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant2 bark and leaves with three.js's standard material rather than Plant2's own shaders.
 
 ## Project structure

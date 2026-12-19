@@ -76,9 +76,9 @@ function canopy(model, host, full) {
       life.profile(model.settings.id) == null) return model;
   const sp = trees.entry(host.id);
   const settings = { ...host.settings, bloomStage: model.settings.bloomStage };
-  const slots = cycle.sites(sp, full);
+  const plan = cycle.plan(sp, full);
   const skip = model.mounted.clusters == null ? model.mounted.slots : model.mounted.clusters.flatMap((q) => q.members);
-  const tree = cycle.grow(sp, { ...host, settings, structure: { ...host.structure, bloomSlots: slots } }, skip, true);
+  const tree = cycle.grow(sp, { ...host, settings, structure: { ...host.structure, ...plan } }, skip, true);
   const groups = [tree.groups[0], tree.groups[1], ...model.groups.slice(2), ...tree.groups.slice(2)];
   return { ...model, groups, structure: { ...tree.structure, organs: tree.structure.organs.map((a) =>
     (a.group === 2 ? { ...a, group: groups.length - 1 } : a)) }, bounds: specimen.placed_bounds(groups), stagedCanopy: true };

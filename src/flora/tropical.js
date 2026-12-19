@@ -1,6 +1,5 @@
 // Port of home_flora/tropical.ls: attached tropical flowers and hanging
-// racemes from nature/canopy.js, and the staged banana bunch.
-import * as life from '../botany/reproduction.js';
+// racemes from nature/canopy.js.
 import * as b from '../botany/brush.js';
 import * as m from '../botany/mesh.js';
 import * as flower from './brush_bloom.js';
@@ -37,32 +36,4 @@ export function raceme(p, k, tip) {
     return { k: k + 31, parts: [stem, ...parts] };
   }
   return { k, parts: [] };
-}
-
-// A bunch has proximal hands of pistillate flowers, then the terminal
-// staminate bud. Only the ovaries in the hands swell and curve upwards.
-export function banana(p) {
-  const path = (t) => [0.046 + 0.166 * (1 - (1 - t) ** 4), p.h + 0.29 * t * (0.36 - t), 0];
-  const stalk = b.sweep(p, path, (t) => 0.014 - 0.008 * t, p.base, { rows: 18 });
-  const fruit = life.progress(p) > 0;
-  const col = life.color(p, [0.18, 0.38, 0.018], [0.95, 0.68, 0.043], [0.17, 0.062, 0.016]);
-  const length = fruit ? life.scale(p) : 0.17 + p.bloomStage * 0.001;
-  const hands = [];
-  for (let j = 0; j <= 4; j++)
-    for (let i = 0; i <= 11; i++) {
-      const a = i * b.TAU / 12 + j * 0.26;
-      const at = path(0.58 + 0.067 * j), d = m.radial(a);
-      const line = (t) => add(add(at, mul(d, (0.103 - 0.01 * t) * t * length)), mul(m.UP, length * t * (0.047 * t - 0.014)));
-      const finger = b.sweep(p, line, (t) => 0.011 * length * (0.25 + 0.78 * Math.sin(t * Math.PI) ** 0.38), col, { rows: 10, cols: 7, tile: 3 });
-      const tip = b.bead(p, line(1.0), fruit ? 0.0021 : 0.004, fruit ? 0.002 : 0.007,
-        fruit ? [0.13, 0.042, 0.009] : [0.97, 0.82, 0.39], { rows: 4, cols: 6 });
-      hands.push(...b.tagged([finger, tip], fruit ? 'fruit' : 'flower', fruit ? 'flower' : null, 'banana',
-        { site: 12 * j + i, sex: 'female', maturity: life.progress(p) }));
-    }
-  const end = path(1.0);
-  const male = fruit ? [] : b.tagged([b.bead(p, sub(end, mul(m.UP, 0.049)), 0.03, 0.051, [0.35, 0.029, 0.095],
-    { shape: (z, a) => (1 + 0.42 * z) * (1 + 0.06 * Math.sin(17 * z + a)), cols: 16, rows: 16 }),
-  ...range(0, 11).map((i) => b.bead(p, add(end, m.radial(i * b.TAU / 12, 0.017, -0.008)), 0.0036, 0.012, [0.96, 0.71, 0.29], { rows: 4, cols: 6 }))],
-  'flower', null, 'male-bud', { site: 60, sex: 'male', maturity: 0.0, flowers: 12 });
-  return [stalk, ...hands, ...male];
 }

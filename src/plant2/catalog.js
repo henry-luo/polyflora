@@ -8,6 +8,8 @@ import * as cycle from '../flora/tree_cycle.js';
 import * as selection from './selection.js';
 import * as cards from './cards.js';
 import * as crops from './crops.js';
+import * as grass from './grass.js';
+import * as wild from './wild_grass.js';
 import * as fern from './fern.js';
 import * as nature from './nature.js';
 import * as specimen from './specimen.js';
@@ -99,19 +101,22 @@ function full(sp, recipe, options) {
     const settings = recipe.asset === 'nature' ? recipe : { ...recipe, asset: 'nature' };
     return finish(sp, options, settings, nature.grow(settings, sp), retained);
   }
-  if ((recipe.detail === 'closeup' || (sp.kind === 'crop' && recipe.bloomStage != null)) && sp.patch) {
+  // The patch flag selects the distance atlas painter. All specimens have
+  // geometry, including grasses whose distant silhouettes are painted.
+  if (recipe.detail !== 'cards') {
     if (sp.kind === 'fern') return finish(sp, options, recipe, fern.grow(recipe, sp.profile), retained);
     if (sp.kind === 'crop') return finish(sp, options, recipe, crops.grow(recipe, sp.profile), retained);
-    raise(error(`The Plant2 route for ${sp.name} is not ported yet`));
+    if (sp.name === 'Páramo Grass') raise(error('The Plant2 tussock is not ported to PolyFlora'));
+    const blades = sp.meadow ? grass.grow(recipe, sp.profile) : wild.grow(recipe, sp.profile);
+    return finish(sp, options, recipe, blades, retained);
   }
-  // The painted card atlas (projection.maps) is drawn only by Homer's
-  // reduced levels. At level 0 the two Flora meadow grasses replace the
-  // card host, so PolyFlora leaves the cards without leaf maps.
+  // The painted card atlas (projection.maps) is not ported, so PolyFlora
+  // leaves explicit cards without leaf maps.
   const card = cards.grow(recipe);
   return finish(sp, options, recipe, { ...card, leafMaps: null }, retained);
 }
 function derived(sp, model, recipe, options) {
-  if (options.levels != null || (options.rig != null && options.rig !== false)) raise(error('Plant2 levels and rigs are not supported in PolyFlora'));
+  if (options.levels != null || options.l3 != null || (options.rig != null && options.rig !== false)) raise(error('Plant2 levels and rigs are not supported in PolyFlora'));
   return detail.finish(sp, model, options);
 }
 function plant(options) {

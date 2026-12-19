@@ -23,7 +23,7 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
-| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 468 presets, with a facts table and the live 3D model. The first 306 also have a photo and notes on the plant. |
+| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 468 presets, with a photo, notes on the species, a facts table and the live 3D model. |
 
 ## Start here
 
@@ -56,9 +56,9 @@ The woody hosts paint their own bark and leaf textures. Flora fits its flowers t
 
 ## The species wiki
 
-`doc/wiki/` holds one static page per preset, plus an index with a search box. Each page shows a facts table and the PolyFlora model in a frame (`?embed#id`, the viewer without its panels). The 306 pages written so far also show a photo of the real plant and about 150–200 words on its description, origin, cultivation and uses; the others say "No description yet."
+`doc/wiki/` holds one static page per preset, plus an index with a search box. Each page shows a photo of the real plant, about 150–200 words on it, a facts table and the PolyFlora model in a frame (`?embed#id`, the viewer without its panels). Plant pages cover description, origin, cultivation and uses; fungus pages cover description, habitat and range, edibility, and uses and culture. A preset without a text says "No description yet."
 
-- **Text.** `doc/wiki/text/<id>.md` holds each page's facts as `key: value` lines (`order`, `native`, `type`, `size`, `flowering`, `hardiness`, `light`, `also`, `photo`), then a `---` line, then the article in light Markdown. `[[id]]` or `[[id|words]]` links to another page.
+- **Text.** `doc/wiki/text/<id>.md` holds each page's facts as `key: value` lines (`order`, `native`, `type`, `size`, `flowering`, `hardiness`, `light`, `also`, `photo`; fungi use `habitat`, `season` and `edibility` in place of `flowering`, `hardiness` and `light`), then a `---` line, then the article in light Markdown. `[[id]]` or `[[id|words]]` links to another page.
 - **Photos.** `node tools/wiki-photos.mjs` finds a photo on Wikimedia Commons for each species that lacks one and records it, with its author and licence, in `doc/wiki/photos.json`. The pages link to the photos on Commons, and each caption credits its author. To choose a different photo, add `photo: File:Name.jpg` to the species' facts and run the tool again. It pauses between requests to stay within Wikimedia's rate limit, so a full `--refresh` takes several minutes.
 - **Pages.** `node tools/wiki.mjs` writes the pages, the index and `wiki.css` from the texts, the photos and the preset catalogue. `--check` lists presets without a text or photo.
 
@@ -154,7 +154,7 @@ src/
 data/                 preset tables copied from PolyWorld
 tests/                smoke test and PolyWorld parity harnesses
 tools/                local server, PolyWorld sync and wiki builder
-doc/wiki/             species wiki: generated pages, texts/ sources and photos.json
+doc/wiki/             species wiki: generated pages, text/ sources and photos.json
 docs/images/          gallery renders
 ```
 

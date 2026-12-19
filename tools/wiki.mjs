@@ -27,8 +27,12 @@ const photos = existsSync(join(WIKI, 'photos.json')) ? JSON.parse(readFileSync(j
 // Facts shown in the table, in order, with their labels.
 const FACTS = [
   ['order', 'Order'], ['native', 'Native range'], ['type', 'Plant type'], ['size', 'Size'],
-  ['flowering', 'Flowering'], ['hardiness', 'Hardiness'], ['light', 'Light'], ['also', 'Also called'],
+  ['flowering', 'Flowering'], ['hardiness', 'Hardiness'], ['light', 'Light'],
+  ['habitat', 'Habitat'], ['season', 'Fruiting'], ['edibility', 'Edibility'], ['also', 'Also called'],
 ];
+// Fungi belong to their own kingdom, and two labels read differently.
+const fungus = (p) => p.collection === 'fungi';
+const FUNGUS_LABELS = { native: 'Distribution', type: 'Type' };
 const COLLECTIONS = { garden: 'Garden', singapore: 'Singapore flowers', succulents: 'Succulents and cacti' };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -124,17 +128,17 @@ function photoFigure(p, photo) {
 
 function infobox(p, facts) {
   const row = (label, value) => `<tr><th>${label}</th><td>${value}</td></tr>`;
-  const plantFacts = FACTS.filter(([k]) => k !== 'order' && facts[k]).map(([k, label]) => row(label, inline(facts[k])));
+  const plantFacts = FACTS.filter(([k]) => k !== 'order' && facts[k]).map(([k, label]) => row((fungus(p) && FUNGUS_LABELS[k]) || label, inline(facts[k])));
   const rows = [
     `<tr><th colspan="2" class="title">${esc(p.title)}<span class="zh">${esc(p.zh)}</span></th></tr>`,
     `<tr><th colspan="2" class="section">Scientific classification</th></tr>`,
-    row('Kingdom', 'Plantae'),
+    row('Kingdom', fungus(p) ? 'Fungi' : 'Plantae'),
     facts.order ? row('Order', esc(facts.order)) : '',
     row('Family', esc(p.family)),
     row('Genus', `<i>${esc(genus(p.latin))}</i>`),
     row('Botanical name', latin(p.latin)),
     row('Chinese name', `<span lang="zh">${esc(p.zh)}</span>`),
-    ...(plantFacts.length ? [`<tr><th colspan="2" class="section">Plant</th></tr>`, ...plantFacts] : []),
+    ...(plantFacts.length ? [`<tr><th colspan="2" class="section">${fungus(p) ? 'Fungus' : 'Plant'}</th></tr>`, ...plantFacts] : []),
     `<tr><th colspan="2" class="section">PolyFlora model</th></tr>`,
     row('Preset', `<code>${esc(p.id)}</code>`),
     row('Groups', p.groups.map(esc).join(', ') + (COLLECTIONS[p.collection] ? `; ${COLLECTIONS[p.collection]}` : '')),

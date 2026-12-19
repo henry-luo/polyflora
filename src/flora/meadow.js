@@ -1,9 +1,9 @@
 // Port of home_flora/meadow.ls. The source recipes for these grasses only
-// have distant painted cards. Grow the near blades with Plant2's meadow
+// have distant painted cards. Grow the near blades with Plant's meadow
 // profile and instance Flora plumes on the seeded culms. All placements
 // stay in metres.
-import * as grass from '../plant2/grass.js';
-import * as specimen from '../plant2/specimen.js';
+import * as grass from '../plant/grass.js';
+import * as specimen from '../plant/specimen.js';
 import * as stages from './stages.js';
 import * as spikes from './florist_spikes.js';
 import * as garden from './garden.js';

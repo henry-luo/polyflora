@@ -28,25 +28,28 @@ const NOTE = option('--note', null);
 const COMMIT = option('--commit', null);
 const [command = 'status', ...only] = args;
 const STATE = join(ROOT, 'sync.json');
-// JSON data is copied from PolyWorld. PolyWorld prefixes the owner tags of
-// shared plants with its project name; the copies name the owner alone
-// ("flora" or "plant2"). Other text is copied verbatim.
-const publish = (text) => text.replace(/("owner":\s*")[a-z]+_(flora|plant2)"/g, '$1$2"');
+// JSON data is copied from PolyWorld, which names shared plants and their
+// owners with its own prefixes and version numbers. The copies use the plain
+// names: the key "plant" for the Plant catalogue index, and the owners
+// "flora" and "plant". Other text is copied verbatim.
+const publish = (text) => text
+  .replace(/("owner":\s*")[a-z]+_(flora|plant)\d*"/g, '$1$2"')
+  .replace(/"plant\d+"(\s*:)/g, '"plant"$1');
 const DATA = {
   'data/botany/shared.json': 'botany/shared.json',
   ...Object.fromEntries(['arid', 'chinese', 'defaults', 'epiphytes', 'families', 'floristry', 'fungi', 'species', 'succulents', 'urban', 'wildflowers']
     .map((n) => [`data/flora/${n}.json`, `home_flora/${n}.json`])),
-  'data/plant2/rules.json': 'plant2/rules.json',
-  'data/plant2/woody.json': 'plant2/woody.json',
+  'data/plant/rules.json': 'plant/rules.json',
+  'data/plant/woody.json': 'plant/woody.json',
 };
-// Derived data: Plant2's catalogue and profile tables hold all 1273
-// species. PolyFlora keeps the merged entries of the Plant2 hosts only.
+// Derived data: Plant's catalogue and profile tables hold all 1273
+// species. PolyFlora keeps the merged entries of the Plant hosts only.
 function derived() {
-  const read = (path) => JSON.parse(publish(readFileSync(join(SOURCE, path), 'utf8')));
-  const shared = read('botany/shared.json'), species = read('plant2/catalog.json'), profiles = read('plant2/profiles.json');
-  const hosts = new Set(shared.filter((q) => q.owner === 'plant2').map((q) => q.plant2));
+  const read = (path) => JSON.parse(publish(readFileSync(join(SOURCE, upstream(path)), 'utf8')));
+  const shared = read('botany/shared.json'), species = read('plant/catalog.json'), profiles = read('plant/profiles.json');
+  const hosts = new Set(shared.filter((q) => q.owner === 'plant').map((q) => q.plant));
   const rows = species.flatMap((sp, k) => (hosts.has(sp.id) ? [{ ...sp, ...profiles[k] }] : []));
-  return { 'data/plant2/species.json': JSON.stringify(rows) + '\n' };
+  return { 'data/plant/species.json': JSON.stringify(rows) + '\n' };
 }
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 
@@ -61,7 +64,7 @@ function modules() {
   const map = {};
   for (const path of walk(join(ROOT, 'src'))) {
     const head = readFileSync(path, 'utf8').split('\n').slice(0, 3).join(' ');
-    const m = /port of (?:the [^.]*?)?((?:home_flora|botany|plant2)\/[\w/]+\.(?:ls|cpp|hpp))/i.exec(head);
+    const m = /port of (?:the [^.]*?)?((?:home_flora|botany|plant)\/[\w/]+\.(?:ls|cpp|hpp))/i.exec(head);
     if (m) map[relative(ROOT, path)] = m[1];
   }
   return map;
@@ -72,7 +75,7 @@ function sourceCommit() {
   if (COMMIT != null) return { commit: COMMIT, dirty: false };
   try {
     const head = execFileSync('git', ['-C', SOURCE, 'rev-parse', 'HEAD']).toString().trim();
-    const dirty = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'home_flora', 'botany', 'plant2']).toString().trim() !== '';
+    const dirty = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'home_flora', 'botany', PLANT]).toString().trim() !== '';
     return { commit: head, dirty };
   } catch { return { commit: null, dirty: null }; }
 }
@@ -83,6 +86,11 @@ if (given == null || !existsSync(join(resolve(ROOT, given), 'home_flora'))) {
   process.exit(1);
 }
 const SOURCE = resolve(ROOT, given);
+// Paths here name PolyWorld's Plant folder plant/. In the checkout the
+// folder may carry a version number; the newest one with a catalogue wins.
+const PLANT = readdirSync(SOURCE).filter((d) => /^plant\d*$/.test(d) && existsSync(join(SOURCE, d, 'catalog.ls')))
+  .sort((x, y) => Number(x.slice(5) || 1) - Number(y.slice(5) || 1)).at(-1) ?? 'plant';
+const upstream = (path) => path.replace(/^plant\//, `${PLANT}/`);
 const state = load();
 const map = modules();
 if (command === 'status') {
@@ -90,23 +98,23 @@ if (command === 'status') {
   for (const [js, src] of Object.entries(map)) (bySource[src] ??= []).push(js);
   let changed = 0;
   for (const [src, js] of Object.entries(bySource).sort()) {
-    const now = digest(join(SOURCE, src)), then = state.sources[src];
+    const now = digest(join(SOURCE, upstream(src))), then = state.sources[src];
     if (now === then) continue;
     changed++;
     console.log(`${then == null ? 'new    ' : now == null ? 'removed' : 'changed'} ${src} -> ${js.join(', ')}`);
   }
   for (const [dst, src] of Object.entries(DATA)) {
-    if (hash(publish(readFileSync(join(SOURCE, src), 'utf8'))) !== digest(join(ROOT, dst))) { changed++; console.log(`data    ${src} -> ${dst} (run: node tools/sync.mjs data)`); }
+    if (hash(publish(readFileSync(join(SOURCE, upstream(src)), 'utf8'))) !== digest(join(ROOT, dst))) { changed++; console.log(`data    ${src} -> ${dst} (run: node tools/sync.mjs data)`); }
   }
   for (const [dst, text] of Object.entries(derived())) {
-    if (hash(text) !== digest(join(ROOT, dst))) { changed++; console.log(`data    plant2/catalog.json + profiles.json -> ${dst} (run: node tools/sync.mjs data)`); }
+    if (hash(text) !== digest(join(ROOT, dst))) { changed++; console.log(`data    plant/catalog.json + profiles.json -> ${dst} (run: node tools/sync.mjs data)`); }
   }
   const { commit, dirty } = sourceCommit();
   console.log(`${changed} to sync. Last synced ${state.source.commit?.slice(0, 8) ?? '-'}${state.source.dirty ? ' (with local changes)' : ''}` +
     ` on ${state.source.date ?? '-'}; the source is now at ${commit?.slice(0, 8) ?? '-'}${dirty ? ' (with local changes)' : ''}.`);
 } else if (command === 'data') {
   for (const [dst, src] of Object.entries(DATA)) {
-    writeFileSync(join(ROOT, dst), publish(readFileSync(join(SOURCE, src), 'utf8')));
+    writeFileSync(join(ROOT, dst), publish(readFileSync(join(SOURCE, upstream(src)), 'utf8')));
     state.data[dst] = digest(join(ROOT, dst));
   }
   const made = derived();
@@ -121,7 +129,7 @@ if (command === 'status') {
   const targets = only.length ? only.map((p) => relative(ROOT, resolve(p))) : Object.keys(map);
   for (const js of targets) {
     if (!map[js]) { console.error(`${js} has no "Port of" header`); process.exit(1); }
-    state.sources[map[js]] = digest(join(SOURCE, map[js]));
+    state.sources[map[js]] = digest(join(SOURCE, upstream(map[js])));
   }
   if (!only.length) {
     for (const dst of [...Object.keys(DATA), ...Object.keys(derived())]) state.data[dst] = digest(join(ROOT, dst));
@@ -133,8 +141,8 @@ if (command === 'status') {
     const { commit, dirty } = sourceCommit();
     let changed = [];
     if (COMMIT == null) try {
-      changed = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'home_flora', 'botany', 'plant2']).toString()
-        .split('\n').filter((line) => /\.(ls|json)$/.test(line)).map((line) => line.slice(3));
+      changed = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'home_flora', 'botany', PLANT]).toString()
+        .split('\n').filter((line) => /\.(ls|json)$/.test(line)).map((line) => line.slice(3).replace(/^plant\d*\//, 'plant/'));
     } catch { /* no git */ }
     const ported = targets.map((js) => map[js]);
     (state.notes ??= []).push({ date: new Date().toISOString().slice(0, 10), commit, dirty, note: NOTE,

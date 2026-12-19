@@ -1,6 +1,6 @@
 // Port of home_flora/foliage.ls. Garden leaves, shoots and stems.
 import * as bloom from './bloom_stage.js';
-import * as growth from '../plant2/clonal_growth.js';
+import * as growth from '../plant/clonal_growth.js';
 import * as owners from '../botany/ownership.js';
 import * as contact from './contact.js';
 import * as layout from './placement.js';

@@ -35,13 +35,13 @@ export const LIBRARY = PRESETS.map((sp) => {
   const link = owners.preset(sp.id);
   return {
     ...sp, owner: link?.owner ?? 'flora',
-    ...(link == null ? {} : { plant2: link.plant2, alias: link.name }), family: FAMILIES[sp.id],
+    ...(link == null ? {} : { plant: link.plant, alias: link.name }), family: FAMILIES[sp.id],
     groups: [FAMILIES[sp.id], ...(sp.groups ?? []),
       ...(sp.collection === 'succulents' ? ['Succulents', ...(FAMILIES[sp.id] === 'Cactaceae' ? ['Cacti'] : [])] : [])],
   };
 });
 export const SPECIES = LIBRARY.filter((sp) => sp.owner === 'flora');
-export const PLANT2_ALIASES = LIBRARY.filter((sp) => sp.owner === 'plant2');
+export const PLANT_ALIASES = LIBRARY.filter((sp) => sp.owner === 'plant');
 export const GROUPS = [...new Set(LIBRARY.flatMap((sp) => sp.groups))].sort();
 // Original IDs also select the corresponding Flora preset in a JSON file.
 const ALIASES = { 'vegetation-allium': 'allium', 'vegetation-daisy': 'daisy', 'vegetation-tulip': 'tulip' };
@@ -49,7 +49,7 @@ export function entry(id) {
   const key = Number.isInteger(id) ? id : ALIASES[id] ?? id;
   return LIBRARY.find((item) => item.id === key || item.latin === key ||
     (item.collection === 'fungi' && (item.title === key || (item.treegen != null && item.treegen === key))) ||
-    (item.plant2 != null && (item.plant2 === key || item.alias === key || item.title === key)) || (item.source != null && item.source === key));
+    (item.plant != null && (item.plant === key || item.alias === key || item.title === key)) || (item.source != null && item.source === key));
 }
 function draft(sp, options) {
   if (sp?.id === 'turkish-sage') return sage.generate(options);

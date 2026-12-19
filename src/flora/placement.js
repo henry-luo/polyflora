@@ -1,6 +1,6 @@
 // Port of home_flora/placement.ls. Stage A. Reserve space before supports
 // and their children are generated.
-import * as architecture from '../plant2/clonal_growth.js';
+import * as architecture from '../plant/clonal_growth.js';
 
 // A second ring of offsets grows into the gaps between the first six.
 export const offset = (s, i) => architecture.offset(s.seed, i, s.stems, 6, s.seed * 0.61, s.asymmetry * 0.01);

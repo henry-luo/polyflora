@@ -1,7 +1,7 @@
-// The woody Plant2 host of each preset, before compose.hosted mounts
+// The woody Plant host of each preset, before compose.hosted mounts
 // Flora's organs on it. Level 0 only.
 import whole: ~~.whole
-import trees: ~~.~~.plant2.catalog
+import trees: ~~.~~.plant.catalog
 let IDS=split(sys.proc.self.env.IDS,",")
 fn mesh(b) => {positions:b.positions,normals:b.normals,colors:b.colors,uvs:b.uvs,indices:b.indices}
 fn mat(m) => if (m==null) null else {*:m,maps:{albedo:m.maps.albedo,normal:m.maps.normal,orm:m.maps.orm},mipmaps:null}

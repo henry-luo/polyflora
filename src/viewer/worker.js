@@ -1,7 +1,7 @@
 // Generates Flora models off the main thread. Meshes travel back as typed
 // arrays: positions and normals in model units (millimetres for Flora,
-// metres for Plant2 hosts), linear vertex colours, column-major instance
-// matrices, and each Plant2 group's raw RGBA maps (row zero first).
+// metres for Plant hosts), linear vertex colours, column-major instance
+// matrices, and each Plant group's raw RGBA maps (row zero first).
 import * as compose from '../compose.js';
 import * as lanes from '../fit/lanes.js';
 
@@ -31,7 +31,7 @@ self.onmessage = async (event) => {
       const colors = new Float32Array(m.colors.length);
       const srgb = g.material.encoding !== 'linear';
       for (let i = 0; i < colors.length; i++) colors[i] = srgb ? linear(m.colors[i]) : m.colors[i];
-      // Plant2 swatches draw from the centre of their maps (plant2/scene.ls).
+      // Plant swatches draw from the centre of their maps (plant/scene.ls).
       const mat = g.material ?? {};
       const uvs = !m.uvs ? null : mat.uvScale != null ? Float32Array.from(m.uvs, (u) => u * mat.uvScale + mat.uvOffset) : Float32Array.from(m.uvs);
       const indices = Uint32Array.from(m.indices);

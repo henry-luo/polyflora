@@ -20,7 +20,7 @@ import { add, mul, raise, error } from '../lambda/core.js';
 export const BINDINGS = [
   ...owners.SHARED.filter((q) => q.binding != null).map((q) => {
     const sp = library.entry(q.flora);
-    return { ...q, id: q.binding, host: q.plant2, diameter: sp.diameter, phases: life.profile(q.flora) == null ? stages.NAMES : [...stages.NAMES, 'fruit'],
+    return { ...q, id: q.binding, host: q.plant, diameter: sp.diameter, phases: life.profile(q.flora) == null ? stages.NAMES : [...stages.NAMES, 'fruit'],
       role: q.flora === 'almond' ? 'fruit' : 'flower', origin: q.flora === 'almond' ? 'flower' : null };
   }),
   { id: 'apple-on-malus-v1', flora: 'apple', host: 97, role: 'fruit', origin: 'flower', diameter: 72,
@@ -44,7 +44,7 @@ export function phase(b, req, s, site) {
 }
 
 function solid() {
-  raise(error('Solid Flora fruit and cones on Plant2 hosts are not ported'));
+  raise(error('Solid Flora fruit and cones on Plant hosts are not ported'));
 }
 
 export function build(b, sp, s, phase, params) {

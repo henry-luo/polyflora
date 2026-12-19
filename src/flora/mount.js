@@ -3,7 +3,7 @@
 // reduction, through stage batching and fitting.
 import * as shrub from './shrub_sites.js';
 import * as tr from '../lambda/scene/transform.js';
-import * as a from '../plant2/attachments.js';
+import * as a from '../plant/attachments.js';
 import * as organs from '../botany/organs.js';
 import * as t from './templates.js';
 import * as g from './geometry.js';
@@ -27,7 +27,7 @@ function distance(site, center) {
 const sortBy = (list, key) => list.map((q, i) => ({ q, i, k: key(q) })).sort((x, y) => (x.k < y.k ? -1 : x.k > y.k ? 1 : x.i - y.i)).map((e) => e.q);
 export function region(host, b, req, s) {
   const sites = b.cards != null ? shrub.sites(host, b, req.slots ?? null) : a.sites(host, { role: b.role, slots: req.slots ?? null });
-  if (sites.length === 0 || (req.slots != null && req.slots.length !== sites.length)) raise(error('No compatible Plant2 sites or invalid explicit slot IDs'));
+  if (sites.length === 0 || (req.slots != null && req.slots.length !== sites.length)) raise(error('No compatible Plant sites or invalid explicit slot IDs'));
   const n = req.slots != null ? sites.length : req.detailCount != null ? req.detailCount : 24;
   if (n < 1 || n > 128 || n !== Math.trunc(n)) raise(error('Choose 1 to 128 detailed organs per region'));
   const grids = host.structure.lodGrids;

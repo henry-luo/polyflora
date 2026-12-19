@@ -1,5 +1,5 @@
 // Port of home_flora/epiphytes.ls: one growth path for standalone Flora
-// specimens and Plant2 branch mounts. Grids stay in local coordinates
+// specimens and Plant branch mounts. Grids stay in local coordinates
 // until the entire plant has been shaped.
 import * as b from '../botany/brush.js';
 import * as m from '../botany/mesh.js';
@@ -18,7 +18,7 @@ import EPIPHYTES from '../../data/flora/epiphytes.json' with { type: 'json' };
 import { add, sub, mul, min, max, or, idiv } from '../lambda/core.js';
 
 export const DATA = EPIPHYTES;
-export const legacy = (id) => DATA.find((sp) => sp.plant2 === id);
+export const legacy = (id) => DATA.find((sp) => sp.plant === id);
 const fern = (sp) => (sp.groups ?? []).includes('Ferns');
 export const controls = (sp) => [
   ['seed', 'Seed', 1, 999999, 1],

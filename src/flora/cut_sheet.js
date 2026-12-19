@@ -1,7 +1,7 @@
 // Port of home_flora/cut_sheet.ls. A pierced blade can omit entire quads
 // from its generating grid. Preserve every cut at every level, sampling the
 // same boundaries on adjoining panels.
-import * as grid from '../plant2/grid_distance.js';
+import * as grid from '../plant/grid_distance.js';
 import { idiv, raise, error } from '../lambda/core.js';
 
 function triples(src, ids) {
@@ -54,7 +54,7 @@ export function mesh(m, level, tile) {
   rows.forEach((y, r) => cols.forEach((x, c) => {
     if (mask[ys[r]][xs[c]]) parts.push({ ys: y, xs: x.slice().reverse() });
   }));
-  // Reverse the transverse axis to match Plant2's grid winding.
+  // Reverse the transverse axis to match Plant's grid winding.
   const ids = [];
   for (const p of parts) for (const i of p.ys) for (const j of p.xs) ids.push(i * stride + j);
   return {

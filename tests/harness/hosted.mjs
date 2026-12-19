@@ -1,4 +1,4 @@
-// JS mirror of home_flora/temp/h_hosted.ls: Plant2-hosted presets at
+// JS mirror of home_flora/temp/h_hosted.ls: Plant-hosted presets at
 // level 0. Texture maps become {size, rgba} with row zero first, as
 // tests/png.mjs decodes PolyWorld's PNGs. STAGE, if set, is the bloom stage.
 import * as compose from '../../src/compose.js';

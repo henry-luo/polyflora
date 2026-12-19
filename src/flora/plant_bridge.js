@@ -1,6 +1,6 @@
-// Port of home_flora/plant_bridge.ls. Shared grid conversion for Plant2 urban
+// Port of home_flora/plant_bridge.ls. Shared grid conversion for Plant urban
 // shoots and legacy Flora recipes. Expand Flora instances only at this
-// boundary. Plant2 stores one linear mesh with a grid plan, while the Flora
+// boundary. Plant stores one linear mesh with a grid plan, while the Flora
 // viewer keeps repeated organs instanced.
 import * as levels from './levels.js';
 import * as cuts from './cut_sheet.js';

@@ -26,9 +26,9 @@ Fungi stop at 200.
 STAGE=160 POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh stage impatiens,amanita-muscaria
 ```
 
-Two harnesses cover the 26 Plant2-hosted presets. `hosted` compares the
+Two harnesses cover the 26 Plant-hosted presets. `hosted` compares the
 finished model, Flora organs and painted textures included (texture PNGs are
-decoded to RGBA, row zero first). `host` compares only the woody Plant2 host
+decoded to RGBA, row zero first). `host` compares only the woody Plant host
 before `compose.hosted` mounts Flora's organs, with its rig links, leaf frames
 and organ slots. When the documents list several presets, `compare.mjs` also
 prints one line per preset.
@@ -40,10 +40,10 @@ STAGE=160 POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh hosted
 ```
 
 With `STAGE` set, `hosted` grows the presets at that bloom stage, so the
-host's canopy carries Plant2's own buds, flowers or fruit around the mounted
+host's canopy carries Plant's own buds, flowers or fruit around the mounted
 Flora organs.
 
-**Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant2
+**Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant
 presets through `compose.generate`, which fits the mounted organs) and sends
 every query to PolyWorld's native helper (`home_flora/temp/mesh-fit`, built by
 `home_flora/tools/mesh_fit.sh build`). The two must answer identically.

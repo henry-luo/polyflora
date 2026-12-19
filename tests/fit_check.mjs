@@ -1,5 +1,5 @@
 // Check the JavaScript fitter against PolyWorld's native helper. Generates and
-// fits presets with catalog.generate + fitting.finish (Plant2 presets with
+// fits presets with catalog.generate + fitting.finish (Plant presets with
 // compose.generate, which mounts Flora organs on woody hosts), sends every
 // fitter query to the native binary and compares the outputs exactly.
 //   node tests/fit_check.mjs <mesh-fit binary> id1,id2,...
@@ -55,7 +55,7 @@ for (const id of list.split(',')) {
   const before = queries, failed = failures, t0 = performance.now();
   let status = 'ok';
   try {
-    if (catalog.entry(id)?.owner === 'plant2') compose.generate(compose.recipe(id));
+    if (catalog.entry(id)?.owner === 'plant') compose.generate(compose.recipe(id));
     else fitting.finish(catalog.generate({ id }));
   } catch (e) { status = `ERROR ${e.message}`; }
   const ms = performance.now() - t0;

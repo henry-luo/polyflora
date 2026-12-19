@@ -9,7 +9,7 @@ import * as stages from './bloom_stage.js';
 import * as p from './petals.js';
 import * as leaf from './succulent_leaf.js';
 import * as ages from './leaf_stages.js';
-import * as architecture from '../plant2/clonal_growth.js';
+import * as architecture from '../plant/clonal_growth.js';
 import * as arid from './arid.js';
 import * as bridge from './plant_bridge.js';
 import SUCCULENTS from '../../data/flora/succulents.json' with { type: 'json' };
@@ -139,7 +139,7 @@ export function generate(sp, options) {
 const model = (sp, s, body) =>
   ({ succulent: true, species: sp.latin, settings: s, heads: [{ pos: body.focus }], diameter: body.diameter, groups: body.groups });
 
-export const legacy = (id) => DATA.find((item) => item.plant2 === id) ?? null;
+export const legacy = (id) => DATA.find((item) => item.plant === id) ?? null;
 export function tree(sp, recipe) {
   const item = legacy(sp.id);
   if (item.units != null) return arid.geometry(item, recipe);

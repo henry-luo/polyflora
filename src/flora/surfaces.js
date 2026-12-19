@@ -1,7 +1,7 @@
 // Port of home_flora/surfaces.ls (level 0). One four-panel atlas per
 // specimen; vertex colours carry the pigment, the atlas the tissue relief.
-// Reduced levels and spine relief panels come with the Plant2 detail port.
-import * as nature from '../plant2/nature_surface.js';
+// Reduced levels and spine relief panels come with the Plant detail port.
+import * as nature from '../plant/nature_surface.js';
 import * as petals from './petal_surface.js';
 import * as levels from './levels.js';
 import * as g from './geometry.js';

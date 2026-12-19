@@ -1,7 +1,7 @@
 // Port of home_flora/levels.ls. Decimate along the generating grid. Never
 // decimate across a component boundary. Carry the end rings and the organ
 // midline at every mesh level.
-import * as grid from '../plant2/grid_distance.js';
+import * as grid from '../plant/grid_distance.js';
 import { sum, max, cumsum, fill, idiv, startsWith } from '../lambda/core.js';
 
 const samples = (n, level, minimum) => grid.samples(n, grid.budget(level, true), minimum);
@@ -123,7 +123,7 @@ export function mesh(m, level, tile, kind = '', instances = 1, native = false) {
     if (i === 0 || (i - 1) % step === 0)
       sampled.push(strip(m, p, vertices[i], faces[i], boundary != null && i >= boundary ? 0 : detail, tile, small, blade, spine));
   });
-  // Plant2 expects one winding and a duplicated seam on all grids.
+  // Plant expects one winding and a duplicated seam on all grids.
   const strips = !native ? sampled : sampled.filter((s) => s.rows > 0);
   const ids = [];
   for (const s of strips) {

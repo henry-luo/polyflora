@@ -2,7 +2,7 @@
 // the existing four-tile atlas. The longitudinal coordinate follows the
 // blade rows from claw to tip.
 import * as g from './geometry.js';
-import * as mat from '../plant2/materials.js';
+import * as mat from '../plant/materials.js';
 
 function pattern(model) {
   const id = model.settings.id;

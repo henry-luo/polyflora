@@ -1,7 +1,7 @@
 // three.js presentation of a Flora specimen, following PolyWorld's
 // presentation.ls: one instanced mesh per organ group, vertex colours for
 // pigment and a shared four-panel tissue atlas for relief and roughness.
-// A Plant2 host's wood and foliage carry their own painted maps.
+// A Plant host's wood and foliage carry their own painted maps.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -88,7 +88,7 @@ export class Stage {
         roughness: mapped || own?.normal ? 1.0 : mat.roughness ?? 0.82, wireframe: this.wireframe,
       });
       if (own) {
-        // As plant2/scene.ls: sRGB albedo, linear normal and ORM maps, and
+        // As plant/scene.ls: sRGB albedo, linear normal and ORM maps, and
         // an alpha cutout on the leaf cards.
         if (own.albedo) material.map = own.albedo;
         if (own.normal) material.normalMap = own.normal;
@@ -227,5 +227,5 @@ function atlasTextures(atlas, renderer, repeat = false) {
   return Object.fromEntries([['albedo', true], ['normal', false], ['orm', false]]
     .filter(([k]) => atlas[k] != null).map(([k, color]) => [k, make(atlas[k], color)]));
 }
-// A Plant2 group's own maps: bark repeats around and along the limbs.
+// A Plant group's own maps: bark repeats around and along the limbs.
 const mapTextures = (maps, renderer, repeat) => atlasTextures(maps, renderer, repeat);

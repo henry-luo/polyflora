@@ -41,13 +41,13 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | Succulents and cacti | 99 | Queen Victoria agave, golden barrel, echeveria, houseleek, pachypodium, euphorbia |
 | Turkish sage | 1 | *Phlomis russeliana*, the first Flora model |
 
-In PolyWorld, 26 of these plants grow on a whole-plant host from Plant2, PolyWorld's TreeGen-based plant generator (released as [PolyPlant](https://github.com/henry-luo/polyplant)), and PolyFlora grows them the same way:
+In PolyWorld, 26 of these plants grow on a whole-plant host from Plant, PolyWorld's TreeGen-based plant generator (released as [PolyPlant](https://github.com/henry-luo/polyplant)), and PolyFlora grows them the same way:
 
-| Plant2 host | Presets |
+| Plant host | Presets |
 |---|---|
 | Crop | sunflower, Queen Anne's lace |
 | Fern | leatherleaf fern |
-| Wild grass, with Plant2's own blades and plumes | pampas grass, hare's-tail grass |
+| Wild grass, with Plant's own blades and plumes | pampas grass, hare's-tail grass |
 | Climbing rose | Banks' rose |
 | Woody shrub, with Flora's flowers mounted on it | bigleaf hydrangea, king protea, fuchsia, ixora, dog rose, Japanese quince, banksia, mock orange, gardenia, lilac, camellia, firebush, rugosa rose, forsythia, pincushion protea |
 | Woody tree, with Flora's flowers or fruit mounted on it | cherry, golden chain, southern magnolia, silk tree, almond |
@@ -77,11 +77,11 @@ A recipe names a preset and any settings you changed. Omitted settings use the p
 }
 ```
 
-`"standalone": true` grows one of the 26 Plant2-hosted plants as Flora's own specimen; other presets ignore it. Each preset lists its settings as `[key, label, min, max, step]` in `catalog.LIBRARY[i].controls`. Two optional top-level fields set the surface: `"textures": false` turns off the tissue atlas, and `"resolution"` sets the atlas size to 64, 128 (the default), 256 or 512.
+`"standalone": true` grows one of the 26 Plant-hosted plants as Flora's own specimen; other presets ignore it. Each preset lists its settings as `[key, label, min, max, step]` in `catalog.LIBRARY[i].controls`. Two optional top-level fields set the surface: `"textures": false` turns off the tissue atlas, and `"resolution"` sets the atlas size to 64, 128 (the default), 256 or 512.
 
 ## Use the models
 
-**GLB.** Each organ group (stem, leaf stages, flower stages, buds, fruit) becomes one mesh with vertex colours (`COLOR_0`) and a shared 128-pixel tissue atlas for base colour, normal, occlusion and roughness. A Plant2 host adds its wood and foliage meshes with their own painted textures; the leaf cards use an alpha cutout. The instanced export keeps one copy of each organ and its placements. If your tool does not read `EXT_mesh_gpu_instancing`, use **GLB (baked)**.
+**GLB.** Each organ group (stem, leaf stages, flower stages, buds, fruit) becomes one mesh with vertex colours (`COLOR_0`) and a shared 128-pixel tissue atlas for base colour, normal, occlusion and roughness. A Plant host adds its wood and foliage meshes with their own painted textures; the leaf cards use an alpha cutout. The instanced export keeps one copy of each organ and its placements. If your tool does not read `EXT_mesh_gpu_instancing`, use **GLB (baked)**.
 
 ```js
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -98,7 +98,7 @@ const model = compose.generate(compose.recipe('lavender', { stems: 9 }));
 for (const group of model.groups) {
   // group.mesh: positions, normals, colours, uvs, indices
   // group.matrices: column-major 4×4 instance poses
-  // Units: model.metres_per_unit (0.001 for Flora, 1 for Plant2 hosts)
+  // Units: model.metres_per_unit (0.001 for Flora, 1 for Plant hosts)
   console.log(group.kind, group.matrices.length);
 }
 ```
@@ -131,13 +131,13 @@ Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. P
 - **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
 - **The fitter.** In PolyWorld, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
 - **Tracking.** `sync.json` records a hash of every PolyWorld source and data file as last ported. `node tools/sync.mjs status --source <checkout>` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync. PolyWorld's sources are not public yet, so these tools are for maintainers with a PolyWorld checkout.
-- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant2-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
+- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`).
 
 ### Known differences
 
 - JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in PolyWorld.
-- PolyFlora ports the Plant2 routes that the 26 hosted presets use, at their default settings. Other Plant2 paths (palms, conifers, bananas, orchard trees, the kitchen garden, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
-- This release builds the full-detail level only. PolyWorld's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant2 bark and leaves with three.js's standard material rather than Plant2's own shaders.
+- PolyFlora ports the Plant routes that the 26 hosted presets use, at their default settings. Other Plant paths (palms, conifers, bananas, orchard trees, the kitchen garden, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
+- This release builds the full-detail level only. PolyWorld's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant bark and leaves with three.js's standard material rather than Plant's own shaders.
 
 ## Project structure
 
@@ -147,7 +147,7 @@ src/
   compose.js          recipe → fitted, surfaced specimen
   flora/              Flora generators, one module per home_flora/*.ls
   botany/             shared organ, patch and brush geometry (botany/*.ls)
-  plant2/             Plant2 hosts (plant2/*.ls): the routes of the 26 hosted presets
+  plant/             Plant hosts (plant/*.ls): the routes of the 26 hosted presets
   fit/                organ fitter (port of the native mesh_fit helper; lanes.js adds threads)
   lambda/             Lambda runtime helpers used by the ports
   viewer/             three.js scene, page logic and generator worker
@@ -160,7 +160,7 @@ docs/images/          gallery renders
 
 ## Credits
 
-Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant2. [NOTICE.md](NOTICE.md) has its MIT licence. The viewer uses [three.js](https://threejs.org).
+Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant. [NOTICE.md](NOTICE.md) has its MIT licence. The viewer uses [three.js](https://threejs.org).
 
 ## Licence
 

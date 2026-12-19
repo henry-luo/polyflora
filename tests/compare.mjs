@@ -5,9 +5,11 @@
 import { readFileSync } from 'node:fs';
 import { expand } from './png.mjs';
 
-// PolyWorld prefixes the Flora and Plant2 owner tags with its project
-// name; the ports name the owner alone ("flora" or "plant2").
-const tag = (x) => (typeof x === 'string' ? x.replace(/^[a-z]+_(flora|plant2)$/, '$1') : x);
+// PolyWorld names the Flora and Plant owners, and the Plant catalogue key,
+// with its own prefixes and version numbers; the ports use the plain names
+// ("flora", "plant").
+const tag = (x) => (typeof x === 'string' ? x.replace(/^(?:[a-z]+_)?(flora|plant)\d*$/, '$1') : x);
+const keyed = (o) => new Map(Object.entries(o).map(([k, v]) => [k.replace(/^plant\d+$/, 'plant'), v]));
 
 export function compare(a, b, tol = 1e-6) {
   const issues = [];
@@ -34,8 +36,8 @@ export function compare(a, b, tol = 1e-6) {
     }
     if (typeof x === 'object') {
       if (typeof y !== 'object') return issues.push(`${path}: object vs ${typeof y}`);
-      const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
-      for (const k of keys) walk(x[k], y[k], `${path}.${k}`);
+      const kx = keyed(x), ky = keyed(y);
+      for (const k of new Set([...kx.keys(), ...ky.keys()])) walk(kx.get(k), ky.get(k), `${path}.${k}`);
       return;
     }
     if (tag(x) !== tag(y)) issues.push(`${path}: ${JSON.stringify(x)} != ${JSON.stringify(y)}`);

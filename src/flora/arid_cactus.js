@@ -1,7 +1,7 @@
 // Port of home_flora/arid_cactus.ls: TreeGen nature/arid.js. Radial and
 // cylindrical areoles keep their own draws, including the extra ribs and
 // spines on Close-up stems.
-import * as growth from '../plant2/column_growth.js';
+import * as growth from '../plant/column_growth.js';
 import * as b from '../botany/brush.js';
 import * as m from '../botany/mesh.js';
 import * as flora from './cactus_organs.js';

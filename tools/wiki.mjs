@@ -139,7 +139,7 @@ function infobox(p, facts) {
     row('Preset', `<code>${esc(p.id)}</code>`),
     row('Groups', p.groups.map(esc).join(', ') + (COLLECTIONS[p.collection] ? `; ${COLLECTIONS[p.collection]}` : '')),
     p.height ? row('Model size', `${metres(p.height)} tall, ${metres(p.spread)} across`) : '',
-    row('Built by', p.owner === 'plant2' ? 'Flora organs on a Plant2 whole-plant host' : 'Flora'),
+    row('Built by', p.owner === 'plant' ? 'Flora organs on a Plant whole-plant host' : 'Flora'),
   ];
   return `<table class="infobox">\n${rows.filter(Boolean).join('\n')}\n</table>`;
 }

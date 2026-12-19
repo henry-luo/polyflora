@@ -1,7 +1,7 @@
-// JS mirror of home_flora/temp/h_host.ls: the woody Plant2 host of
+// JS mirror of home_flora/temp/h_host.ls: the woody Plant host of
 // each preset, before compose.hosted mounts Flora's organs on it.
 import * as whole from '../../src/flora/whole.js';
-import * as trees from '../../src/plant2/catalog.js';
+import * as trees from '../../src/plant/catalog.js';
 import * as compose from '../../src/compose.js';
 const image = (size, bytes) => ({ size, rgba: Array.from(bytes) });
 const maps = (m) => (m == null ? null : Object.fromEntries(['albedo', 'normal', 'orm'].map((k) => [k, image(m.size, m[k])])));

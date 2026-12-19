@@ -1,8 +1,8 @@
-// Port of home_flora/shrub_sites.ls. Plant2's single-flower and protea
+// Port of home_flora/shrub_sites.ls. Plant's single-flower and protea
 // heads emit adjacent petals on the same terminal shoot. The first source
 // slot names the complete head. Never infer these groups on arbitrary
 // hosts or from a thinned buffer.
-import * as a from '../plant2/attachments.js';
+import * as a from '../plant/attachments.js';
 import * as tr from '../lambda/scene/transform.js';
 import * as bot from '../botany/mesh.js';
 import * as g from './geometry.js';
@@ -34,7 +34,7 @@ export function sites(host, b, ids) {
     return (ids == null || ids.includes(q.slot)) && (b.cards === 0 || end - i === b.cards) ? [head(host, cards.slice(i, end), b)] : [];
   });
 }
-// Plant2 thins individual cards. A surviving petal still represents the
+// Plant thins individual cards. A surviving petal still represents the
 // same flower, even when its first card was dropped. Retain the original
 // head ID and replace every surviving member together, otherwise partial
 // native heads can reappear inside their neighbours.

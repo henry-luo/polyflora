@@ -1,4 +1,4 @@
-// Port of home_flora/branch_flowers.ls. One Plant2 inflorescence supplies
+// Port of home_flora/branch_flowers.ls. One Plant inflorescence supplies
 // one insertion. Reuse Flora's floret meshes along a local raceme, panicle
 // or terminal spray in millimetres.
 import * as g from './geometry.js';

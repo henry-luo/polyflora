@@ -1,10 +1,10 @@
 // Port of home_flora/compose.ls: a Flora v2 recipe becomes a fitted,
-// surfaced specimen. Flora's own presets grow standalone. The Plant2
+// surfaced specimen. Flora's own presets grow standalone. The Plant
 // presets grow on a whole TreeGen host (whole.request picks it), with
 // Flora's organs mounted on woody hosts. PolyFlora builds level 0.
 import * as cycle from './flora/tree_cycle.js';
 import * as life from './botany/reproduction.js';
-import * as recipes from './plant2/recipe.js';
+import * as recipes from './plant/recipe.js';
 import * as bloom from './flora/bloom_stage.js';
 import * as catalog from './flora/catalog.js';
 import * as fitting from './flora/fitting.js';
@@ -14,13 +14,13 @@ import * as meadow from './flora/meadow.js';
 import * as garden from './flora/garden.js';
 import * as templates from './flora/templates.js';
 import * as mount from './flora/mount.js';
-import * as trees from './plant2/catalog.js';
-import * as specimen from './plant2/specimen.js';
+import * as trees from './plant/catalog.js';
+import * as specimen from './plant/specimen.js';
 import { or, raise, error } from './lambda/core.js';
 
 export { catalog };
 // A recipe is {version:2, generator:"flora", plant:{id, ...settings}}.
-// Plant2 presets grow on their host unless the recipe is standalone.
+// Plant presets grow on their host unless the recipe is standalone.
 export function recipe(id, settings = {}, standalone = null) {
   return { version: 2, generator: 'flora', ...(standalone == null ? {} : { standalone }), plant: { ...settings, id } };
 }
@@ -49,7 +49,7 @@ export function prepare(input_recipe) {
   const req = whole.request(input_recipe);
   if (req.version !== 2 || req.generator !== 'flora' || req.plant?.id == null) raise(error('Expected a Flora v2 recipe'));
   if (req.host == null) {
-    if (req.binding != null) raise(error('Missing Plant2 host'));
+    if (req.binding != null) raise(error('Missing Plant host'));
     const raw = catalog.generate(plant_options(req));
     const model = fitting.finish(raw);
     if (model.blocked > 0) raise(error('Unresolved Flora contacts'));
@@ -57,13 +57,13 @@ export function prepare(input_recipe) {
   }
   if (req.host.generator !== 'treegen' || req.host.version !== 1 ||
       (req.binding != null && (req.host.plant.detail === 'closeup' || req.host.lod != null))) {
-    raise(error('Expected a balanced Plant2 v1 host with replaceable source slots'));
+    raise(error('Expected a balanced Plant v1 host with replaceable source slots'));
   }
   const tree = req.binding == null && flowering(req)
     ? { ...req.host, plant: { ...req.host.plant, bloomStage: or(or(req.plant.bloomStage, req.host.plant.bloomStage), 100) } } : req.host;
   const host = trees.generate(tree);
   if (host.method === 'cards' && host.settings.detail === 'closeup' && req.binding == null &&
-      ['pampas-grass', 'bunny-tail'].includes(req.plant.id) && host.id === catalog.entry(req.plant.id).plant2) {
+      ['pampas-grass', 'bunny-tail'].includes(req.plant.id) && host.id === catalog.entry(req.plant.id).plant) {
     return { host, model: meadow.grow(host, trees.entry(host.id), catalog.entry(req.plant.id), req) };
   }
   if (req.binding == null) return { host, model: { ...host, request: req, version: 2 } };

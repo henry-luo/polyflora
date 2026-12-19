@@ -18,8 +18,8 @@ const state = { id: 'rose', overrides: {}, tint: null, standalone: false, textur
 function recipe() {
   const plant = { ...state.overrides, id: state.id };
   if (state.tint) plant.tint = state.tint;
-  // Plant2 presets grow on their whole-plant host unless the recipe is standalone.
-  const out = { version: 2, generator: 'flora', ...(state.standalone && byId.get(state.id)?.owner === 'plant2' ? { standalone: true } : {}), plant };
+  // Plant presets grow on their whole-plant host unless the recipe is standalone.
+  const out = { version: 2, generator: 'flora', ...(state.standalone && byId.get(state.id)?.owner === 'plant' ? { standalone: true } : {}), plant };
   if (!state.textures) out.textures = false;
   if (state.resolution !== 128) out.resolution = state.resolution;
   return out;
@@ -114,11 +114,11 @@ function renderControls() {
   $('#preset-zh').textContent = p.zh ?? '';
   $('#preset-latin').textContent = p.latin ?? '';
   $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].join(' · ');
-  $('#hosted-note').hidden = p.owner !== 'plant2';
+  $('#hosted-note').hidden = p.owner !== 'plant';
   $('#standalone').checked = state.standalone;
   const box = $('#controls');
   box.replaceChildren();
-  // Stems, leaves, height and spread switch a Plant2 preset to its
+  // Stems, leaves, height and spread switch a Plant preset to its
   // standalone specimen (whole.request), as in PolyWorld.
   for (const row of state.hostOnly ? p.controls.filter((r) => r[0] === 'seed') : p.controls) {
     const [key, label, lo, hi, step, choices] = row;
@@ -207,7 +207,7 @@ $('#import-recipe').addEventListener('change', async (e) => {
     $('#resolution').value = state.resolution;
     renderList();
     generate({ frame: true });
-    if (req.host || req.binding) status('Explicit Plant2 host settings were replaced by the preset\'s own host.', true);
+    if (req.host || req.binding) status('Explicit Plant host settings were replaced by the preset\'s own host.', true);
   } catch (err) { status(`Could not load recipe: ${err.message}`, true); }
 });
 
@@ -242,7 +242,7 @@ function receive(data) {
   if (!data.ok) { status(`Generation failed: ${data.error}`, true); return; }
   status('');
   state.model = data;
-  // A crop, fern, grass or climbing-rose host carries Plant2's own
+  // A crop, fern, grass or climbing-rose host carries Plant's own
   // settings. Only its seed comes from the Flora recipe.
   state.hostOnly = data.generator === 'treegen';
   state.settings = state.hostOnly ? { seed: data.settings?.seed } : data.settings;

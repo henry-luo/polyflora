@@ -51,7 +51,7 @@ export function grow(recipe, profile) {
     (recipe.variant === 'sparse' ? 0.53 : 1.0) + 0.5)));
   const staged = recipe.bloomStage != null;
   const young = !staged && recipe.variant === 'young', ripe = staged ? recipe.bloomStage >= 200 : recipe.variant === 'ripe', dry = recipe.variant === 'dry';
-  // Homer names this `leaf`; renamed so the crop_leaves import stays visible.
+  // PolyWorld names this `leaf`; renamed so the crop_leaves import stays visible.
   const foliage = s.mix(m.linear(recipe.leaf), m.linear('#cba052'), dry ? 0.83 : young ? 0.13 : ripe ? 0.26 : 0.0);
   const green = staged ? s.mix(m.linear(recipe.leaf), m.linear('#b08944'), life.dry(recipe)) : foliage;
   const produce = staged ? life.color(recipe, mul(green, 1.57), m.linear(recipe.tips), m.linear('#82532c'))

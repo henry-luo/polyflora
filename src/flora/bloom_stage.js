@@ -5,7 +5,7 @@ import * as life from '../botany/reproduction.js';
 import * as g from './geometry.js';
 import { add, sub, mul, sum, max, min, idiv, truthy, startsWith } from '../lambda/core.js';
 
-// Polyflora always runs the Flora v2 pipeline (FLORA_V2=1 in Homer).
+// PolyFlora always runs the Flora v2 pipeline (FLORA_V2=1 in PolyWorld).
 export const ENABLED = true;
 export const PROFILES = [['Budding', 20], ['Full bloom', 100], ['Fruit', 150], ['Ripe', 200], ['Withering', 250]];
 export const value = (plant) => (plant.bloomStage == null

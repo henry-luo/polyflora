@@ -134,7 +134,7 @@ export function finish(model, live = false) {
     : sp.habit === 'basal' ? max(4.4, sp.gauge * 2.0)
     : sp.outline === 'round' ? 2.35 * sp.gauge
     : max(2.2, min(sp.blade * 0.061, sp.gauge * 2.4));
-  // Leaf and flower fitting depend only on the shared stem. Homer runs
+  // Leaf and flower fitting depend only on the shared stem. PolyWorld runs
   // them in parallel helpers; here they run one after the other.
   const foliage = leaves.map((part) => ({ ...part, joint: base }));
   const trials = florist ? FAN : TRIALS;

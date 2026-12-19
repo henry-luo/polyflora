@@ -1,4 +1,4 @@
-// Check the JavaScript fitter against Homer's native helper. Generates and
+// Check the JavaScript fitter against PolyWorld's native helper. Generates and
 // fits presets with catalog.generate + fitting.finish (Plant2 presets with
 // compose.generate, which mounts Flora organs on woody hosts), sends every
 // fitter query to the native binary and compares the outputs exactly.
@@ -55,7 +55,7 @@ for (const id of list.split(',')) {
   const before = queries, failed = failures, t0 = performance.now();
   let status = 'ok';
   try {
-    if (catalog.entry(id)?.owner === 'homer_plant2') compose.generate(compose.recipe(id));
+    if (catalog.entry(id)?.owner === 'plant2') compose.generate(compose.recipe(id));
     else fitting.finish(catalog.generate({ id }));
   } catch (e) { status = `ERROR ${e.message}`; }
   const ms = performance.now() - t0;

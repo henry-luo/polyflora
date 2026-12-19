@@ -1,4 +1,4 @@
-// three.js presentation of a Flora specimen, following Homer's
+// three.js presentation of a Flora specimen, following PolyWorld's
 // presentation.ls: one instanced mesh per organ group, vertex colours for
 // pigment and a shared four-panel tissue atlas for relief and roughness.
 // A Plant2 host's wood and foliage carry their own painted maps.

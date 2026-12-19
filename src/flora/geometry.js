@@ -18,7 +18,7 @@ export function pose(p, a, tilt = 0.0, sx = 1.0, sy = 1.0, sz = 1.0) {
 export const vertex = (p, rgb) => ({ p, c: rgb });
 // Retain strip boundaries for distance sampling through nested merges.
 // Each patch stores its own vertex and index counts in source order.
-// Polyflora always runs as Flora v2, so the patch table is kept.
+// PolyFlora always runs as Flora v2, so the patch table is kept.
 const KEEP = true;
 export function merge(parts) {
   const buffer = prim.merge(parts);

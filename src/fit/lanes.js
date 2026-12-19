@@ -1,4 +1,4 @@
-// Fitter lanes (JavaScript only; Homer's native helper uses C++ threads).
+// Fitter lanes (JavaScript only; PolyWorld's native helper uses C++ threads).
 //
 // Several threads run the same fit query in lockstep, each on its own copy
 // of the scene. Only the trial poses of each placement are shared out: every

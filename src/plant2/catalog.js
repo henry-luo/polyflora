@@ -37,7 +37,7 @@ export const supported = (sp) => ['grass', 'crop', 'fern'].includes(sp.kind) || 
 const truthy = (x) => x != null && x !== false && x !== '';
 const or = (a, b) => (truthy(a) ? a : b);
 
-// Homer runs the foliage worker on a thread while the wood grows. Here
+// PolyWorld runs the foliage worker on a thread while the wood grows. Here
 // the two run in turn, which yields the same meshes.
 function host(p, field, cards = false) {
   const axes = p.bush ? bush.grow(p) : tree.grow(p);

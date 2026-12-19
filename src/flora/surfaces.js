@@ -71,7 +71,7 @@ export function atlas(n, seed, canopy = null, style = null) {
   }
   return { size: n, albedo, normal, orm };
 }
-// Homer's leaf_budget thins the long epiphyte leaf strips at reduced
+// PolyWorld's leaf_budget thins the long epiphyte leaf strips at reduced
 // levels only. PolyFlora builds level 0, so it is not ported.
 function layer(part, lod, textures, succulent, id, style) {
   const kind = part.kind;

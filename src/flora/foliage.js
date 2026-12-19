@@ -112,7 +112,7 @@ export function axis(sp, s, i, phase = null) {
     : sp.id === 'orchid' ? (i % 2 === 0 ? -1.35 : 1.36) + 0.8 * (g.random(k) - 0.5) + i * 0.31
     : sp.id === 'lily-raceme' ? (i === 0 ? -1.43 : 1.54 + (i - 1) * 2.4)
     : i === 0 ? 0.0
-    : owners.preset(sp.id)?.owner === 'homer_flora' ? growth.offset(s.seed, i, s.stems, s.stems - 1, 0.6, s.shapeVariation * 0.01)
+    : owners.preset(sp.id)?.owner === 'flora' ? growth.offset(s.seed, i, s.stems, s.stems - 1, 0.6, s.shapeVariation * 0.01)
     : ((i - 1) * g.TAU) / max(1, s.stems - 1) + 0.6 + 0.38 * g.random(k);
   const h = s.height * (i === 0 ? 1.0 : 0.68 + 0.28 * g.random(k + 1));
   const radial = s.spread * (sp.id === 'lily-raceme' && i === 0 && s.stems > 1 ? 0.67 : i === 0 && sp.id !== 'orchid' ? 0.075 : 0.77 + 0.34 * g.random(k + 2));

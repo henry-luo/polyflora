@@ -19,7 +19,7 @@ function recipe() {
   const plant = { ...state.overrides, id: state.id };
   if (state.tint) plant.tint = state.tint;
   // Plant2 presets grow on their whole-plant host unless the recipe is standalone.
-  const out = { version: 2, generator: 'flora', ...(state.standalone && byId.get(state.id)?.owner === 'homer_plant2' ? { standalone: true } : {}), plant };
+  const out = { version: 2, generator: 'flora', ...(state.standalone && byId.get(state.id)?.owner === 'plant2' ? { standalone: true } : {}), plant };
   if (!state.textures) out.textures = false;
   if (state.resolution !== 128) out.resolution = state.resolution;
   return out;
@@ -114,12 +114,12 @@ function renderControls() {
   $('#preset-zh').textContent = p.zh ?? '';
   $('#preset-latin').textContent = p.latin ?? '';
   $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].join(' · ');
-  $('#hosted-note').hidden = p.owner !== 'homer_plant2';
+  $('#hosted-note').hidden = p.owner !== 'plant2';
   $('#standalone').checked = state.standalone;
   const box = $('#controls');
   box.replaceChildren();
   // Stems, leaves, height and spread switch a Plant2 preset to its
-  // standalone specimen (whole.request), as in Homer.
+  // standalone specimen (whole.request), as in PolyWorld.
   for (const row of state.hostOnly ? p.controls.filter((r) => r[0] === 'seed') : p.controls) {
     const [key, label, lo, hi, step, choices] = row;
     const value = state.overrides[key] ?? s[key] ?? lo;

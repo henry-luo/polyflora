@@ -95,7 +95,7 @@ export function geometry(model, recipe, palette = null) {
       produce.push({
         role: p.bulbil ? 'bulbil' : p.fruit ? 'fruit' : 'flower', ...(p.bulbil ? { origin: 'inflorescence' } : p.fruit ? { origin: 'flower' } : {}),
         ...(recipe.bloomStage != null ? { sex: p.sex || 'bisexual', maturity: life.progress(recipe) } : {}),
-        owner: 'homer_flora', style: model.settings.id, firstGrid: first[i], grids: first[i + 1] - first[i],
+        owner: 'flora', style: model.settings.id, firstGrid: first[i], grids: first[i + 1] - first[i],
         firstIndex: faces[i], indices: faces[i + 1] - faces[i],
       });
   });

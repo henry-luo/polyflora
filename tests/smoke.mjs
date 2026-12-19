@@ -1,4 +1,4 @@
-// Standalone check (no Homer needed): build presets end to end and verify
+// Standalone check (no PolyWorld needed): build presets end to end and verify
 // the meshes, instance matrices and fitting. Default is one preset from
 // each collection; pass ids, or --all for every preset (several minutes).
 //   node tests/smoke.mjs [--all | id1,id2,...]

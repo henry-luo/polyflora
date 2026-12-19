@@ -1,4 +1,4 @@
-// Port of plant2/material_worker.ls. Homer paints the rows in threads and
+// Port of plant2/material_worker.ls. PolyWorld paints the rows in threads and
 // encodes PNGs; PolyFlora paints all rows at once and keeps raw RGBA bytes,
 // {size, albedo, normal, orm}, source row zero first. The filtered mip
 // chain of the leaf atlas (foliage_mips) is left to the renderer.
@@ -6,7 +6,7 @@ import * as grid from './surface_grid.js';
 
 const rows = (job, field, n, first, stop) =>
   job.wood ? grid.bark_rows(job.p, field, n, first, stop) : grid.leaf_rows(job.p, job.profile, n, field.data, first, stop);
-// Homer receives the bark field from the catalogue after starting the job.
+// PolyWorld receives the bark field from the catalogue after starting the job.
 export function paint(job, field) {
   const n = job.size;
   return encode(rows(job, field, n, 0, n), n, job.wood);

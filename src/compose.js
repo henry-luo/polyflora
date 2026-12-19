@@ -83,7 +83,7 @@ function canopy(model, host, full) {
   return { ...model, groups, structure: { ...tree.structure, organs: tree.structure.organs.map((a) =>
     (a.group === 2 ? { ...a, group: groups.length - 1 } : a)) }, bounds: specimen.placed_bounds(groups), stagedCanopy: true };
 }
-// Homer's reduced levels resample the host (detail.finish) and reuse the
+// PolyWorld's reduced levels resample the host (detail.finish) and reuse the
 // fitted organs of every surviving slot. PolyFlora builds level 0, where
 // review.protect keeps the model as it is. The fern cards (ferns.reduce)
 // apply to reduced levels only.

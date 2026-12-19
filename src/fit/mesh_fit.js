@@ -1,4 +1,4 @@
-// Port of Homer/home_flora/tools/mesh_fit.cpp. Batch query for indexed
+// Port of home_flora/tools/mesh_fit.cpp. Batch query for indexed
 // triangle meshes. Each instance has an ordered list of admissible local
 // rotations/scales, supplied by the caller. Keep the first clear pose and
 // insert its transformed triangles into the fixed set.
@@ -11,7 +11,7 @@
 // Search speedups. Each keeps every answer identical to the C++;
 // tools/bench.mjs (model hashes) and tests/fit_check.mjs (native answers)
 // check that after any change here. When porting a mesh_fit.cpp change,
-// keep them in step with it. Since Homer 9ee620d4 mesh_fit.cpp has the
+// keep them in step with it. Since PolyWorld 9ee620d4 mesh_fit.cpp has the
 // last-hit search, the plane skips and the per-pair plane terms as well;
 // the others are JavaScript-only:
 // - crosses() takes triangles as offsets into Float64Arrays and runs the two

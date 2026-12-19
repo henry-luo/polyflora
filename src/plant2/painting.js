@@ -1,6 +1,6 @@
 // Port of plant2/painting.ls. Each worker gets the resolved inputs for this
 // request. Textures and branches are independent of blade placement, so
-// Homer runs them concurrently; PolyFlora paints them in turn.
+// PolyWorld runs them concurrently; PolyFlora paints them in turn.
 import * as m from '../botany/mesh.js';
 import * as autumn from './autumn.js';
 import * as mat from './materials.js';

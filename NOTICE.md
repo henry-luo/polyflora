@@ -5,7 +5,7 @@
 PolyFlora's botany brushes, patches, strokes and crowns, its seeded random
 generator, several arid forms (outcrops, thicket, spurge, cactus organs and
 brush blooms) and the tissue atlas byte rounding are JavaScript ports of
-Homer's Lambda Script ports of [TreeGen 2.15.0](https://github.com/SamG-Coder/ProcThreeTree/tree/591002a62b6807d3876162e8477370ed8c5f1d5d).
+PolyWorld's Lambda Script ports of [TreeGen 2.15.0](https://github.com/SamG-Coder/ProcThreeTree/tree/591002a62b6807d3876162e8477370ed8c5f1d5d).
 The header comment of each such module names the TreeGen file it follows.
 
 ```

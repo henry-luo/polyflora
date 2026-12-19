@@ -1,5 +1,5 @@
 // Port of plant2/surface_grid.ls: the lattice, value noise, bark finishes
-// and the bark and leaf painters. Homer packs each painted map top row
+// and the bark and leaf painters. PolyWorld packs each painted map top row
 // first for its PNG encoder. PolyFlora keeps source row zero first.
 // Stroke relief, conifer skins and the paper, ringed and layered barks
 // are not part of this port.

@@ -5,6 +5,10 @@
 import { readFileSync } from 'node:fs';
 import { expand } from './png.mjs';
 
+// PolyWorld prefixes the Flora and Plant2 owner tags with its project
+// name; the ports name the owner alone ("flora" or "plant2").
+const tag = (x) => (typeof x === 'string' ? x.replace(/^[a-z]+_(flora|plant2)$/, '$1') : x);
+
 export function compare(a, b, tol = 1e-6) {
   const issues = [];
   let worst = 0, where = '';
@@ -34,7 +38,7 @@ export function compare(a, b, tol = 1e-6) {
       for (const k of keys) walk(x[k], y[k], `${path}.${k}`);
       return;
     }
-    if (x !== y) issues.push(`${path}: ${JSON.stringify(x)} != ${JSON.stringify(y)}`);
+    if (tag(x) !== tag(y)) issues.push(`${path}: ${JSON.stringify(x)} != ${JSON.stringify(y)}`);
   };
   walk(a, b, '$');
   return { issues, worst, where, count };

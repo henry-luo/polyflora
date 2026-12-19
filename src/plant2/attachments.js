@@ -40,7 +40,7 @@ export function leaf_instances(rows, mesh, material) {
 // A fruit can replace a flower on the same slot after its role changes.
 function organ_pose(site, template) {
   const f = site.frame;
-  if (organs.owner(site) !== 'homer_flora' || site.role !== template.role || f.kind !== 'organ' ||
+  if (organs.owner(site) !== 'flora' || site.role !== template.role || f.kind !== 'organ' ||
     !tr.numeric(site.diameter_m) || site.diameter_m <= 0) raise(error('Expected a matching Flora site with a positive diameter in metres'));
   const size = site.diameter_m / template.nominal_span;
   return tr.compose(f.position, f.quaternion, [size, size, size]);
@@ -49,7 +49,7 @@ function organ_pose(site, template) {
 // All sites in a batch share a template and stage. The diameter already
 // converts template coordinates to metres, including local translations.
 export function attach_flora(template, sites) {
-  if (organs.owner(template) !== 'homer_flora' || !tr.numeric(template.nominal_span) || template.nominal_span <= 0)
+  if (organs.owner(template) !== 'flora' || !tr.numeric(template.nominal_span) || template.nominal_span <= 0)
     raise(error('Expected a Flora template with a positive nominal span'));
   const poses = sites.map((site) => organ_pose(site, template));
   return { slots: sites.map((site) => site.frame.id), role: template.role, origin: template.origin,
@@ -74,7 +74,7 @@ export function sites(host, binding) {
   for (const q of s.organs) {
     const key = String(q.slot), row = rows.get(key);
     if (!(q.slot === q.primary && row != null && (selected == null || selected.has(key)) &&
-      (binding.role == null || binding.role === q.role) && organs.owner(q) === 'homer_flora')) continue;
+      (binding.role == null || binding.role === q.role) && organs.owner(q) === 'flora')) continue;
     const f = frame(a, row * 11);
     const other = q.role === 'fruit' ? rows.get(String(q.slot + 1)) ?? null : null;
     const diameter = binding.diameter_m != null ? binding.diameter_m : f.size[0];
@@ -89,7 +89,7 @@ export function sites(host, binding) {
 // original host, so restoring or changing a stage cannot leave stale faces.
 export function replace(host, fitted) {
   const chosen = sites(host, { slots: fitted.slots, role: fitted.role });
-  if (chosen.length !== fitted.slots.length || fitted.groups.length === 0 || organs.owner(fitted) !== 'homer_flora')
+  if (chosen.length !== fitted.slots.length || fitted.groups.length === 0 || organs.owner(fitted) !== 'flora')
     raise(error('Expected a placed Flora batch for visible source sites'));
   const old = host.groups[1], src = old.mesh;
   const count = host.structure.hostIndices ?? src.indices.length;

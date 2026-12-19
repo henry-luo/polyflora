@@ -4,7 +4,7 @@ import * as p from './petals.js';
 import * as g from './geometry.js';
 import { add } from '../lambda/core.js';
 
-// Polyflora always runs the Flora v2 pipeline (FLORA_V2=1 in Homer).
+// PolyFlora always runs the Flora v2 pipeline (FLORA_V2=1 in PolyWorld).
 const V2 = true;
 // The spiny central cone has a dark shoulder and narrow amber tips.
 // Keep floret placement and petal controls independent.

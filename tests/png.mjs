@@ -1,5 +1,5 @@
-// Decode the PNG data URIs that Homer writes for generated materials.
-// Returns {size, rgba} with source row zero first: Homer stores row zero
+// Decode the PNG data URIs that PolyWorld writes for generated materials.
+// Returns {size, rgba} with source row zero first: PolyWorld stores row zero
 // at the bottom of the image, so the decoded rows are reversed.
 import { inflateSync } from 'node:zlib';
 

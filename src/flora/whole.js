@@ -13,7 +13,7 @@ export function request(req) {
   // interchangeable with a Plant2 host's height and spread in metres.
   const custom = plant.stems != null || plant.leaves != null || plant.height != null ||
     plant.spread != null || plant.leafSize != null || or(plant.preparation, 0) !== 0;
-  if (req.host != null || req.binding != null || req.standalone === true || link?.owner !== 'homer_plant2') return req;
+  if (req.host != null || req.binding != null || req.standalone === true || link?.owner !== 'plant2') return req;
   if (custom && req.standalone == null) return { ...req, standalone: true };
   const woody = link.binding != null;
   const seed = or(plant.seed, 27);

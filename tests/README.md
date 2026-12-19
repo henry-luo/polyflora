@@ -1,6 +1,6 @@
 # Tests
 
-**Smoke test** (no Homer needed). Builds presets end to end and checks every
+**Smoke test** (no PolyWorld checkout needed). Builds presets end to end and checks every
 mesh, index and instance matrix.
 
 ```bash
@@ -9,13 +9,13 @@ node tests/smoke.mjs rose,iris       # chosen presets
 node tests/smoke.mjs --all           # all 468
 ```
 
-**Homer parity.** Each `tests/harness/*.mjs` mirrors a Lambda harness in
-`tests/homer/`. `parity.sh` runs both on the same preset ids and compares the
+**PolyWorld parity.** Each `tests/harness/*.mjs` mirrors a Lambda harness in
+`tests/lambda/`. `parity.sh` runs both on the same preset ids and compares the
 JSON numerically (relative tolerance, default 1e-6).
 
 ```bash
-HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh catalog rose,anthurium
-HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh compose sunflower 1e-9
+POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh catalog rose,anthurium
+POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh compose sunflower 1e-9
 ```
 
 `stage` compares the catalog models at another bloom stage, given in `STAGE`:
@@ -23,7 +23,7 @@ HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh compose sunflower 1e-9
 Fungi stop at 200.
 
 ```bash
-STAGE=160 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh stage impatiens,amanita-muscaria
+STAGE=160 POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh stage impatiens,amanita-muscaria
 ```
 
 Two harnesses cover the 26 Plant2-hosted presets. `hosted` compares the
@@ -34,9 +34,9 @@ and organ slots. When the documents list several presets, `compare.mjs` also
 prints one line per preset.
 
 ```bash
-HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh hosted fuchsia,cherry,sunflower
-HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh host camellia,almond
-STAGE=160 HOMER_ROOT=../Homer LAMBDA_ROOT=../Lambda tests/parity.sh hosted cherry,almond
+POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh hosted fuchsia,cherry,sunflower
+POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh host camellia,almond
+STAGE=160 POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh hosted cherry,almond
 ```
 
 With `STAGE` set, `hosted` grows the presets at that bloom stage, so the
@@ -45,11 +45,11 @@ Flora organs.
 
 **Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant2
 presets through `compose.generate`, which fits the mounted organs) and sends
-every query to Homer's native helper (`home_flora/temp/mesh-fit`, built by
+every query to PolyWorld's native helper (`home_flora/temp/mesh-fit`, built by
 `home_flora/tools/mesh_fit.sh build`). The two must answer identically.
 
 ```bash
-node tests/fit_check.mjs ../Homer/home_flora/temp/mesh-fit rose,babys-breath
+node tests/fit_check.mjs <checkout>/home_flora/temp/mesh-fit rose,babys-breath
 ```
 
 **Speed and identity.** `tools/bench.mjs` builds presets in worker threads,

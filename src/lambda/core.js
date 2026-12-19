@@ -1,4 +1,4 @@
-// Lambda Script semantics used by the ported Homer modules.
+// Lambda Script semantics used by the ported PolyWorld modules.
 //
 // Keep these helpers small and exact. Ported code calls them wherever the
 // Lambda source relied on a rule that plain JavaScript does not share:

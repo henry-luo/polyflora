@@ -1,4 +1,4 @@
-// JS mirror of Homer/home_flora/temp/h_compose.ls: composed level-0 models.
+// JS mirror of home_flora/temp/h_compose.ls: composed level-0 models.
 import * as compose from '../../src/compose.js';
 const slim = (m) => ({
   id: m.id, bounds: m.bounds, triangles: m.triangles,

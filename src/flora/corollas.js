@@ -16,7 +16,7 @@ function guard(v, f, n, u, d) {
   const wave = Math.sin(8 * d + v.key + f * 11) + 0.38 * Math.cos(17 * d - 3 * u);
   const ranks = v.id === 'cabbage-rose' ? 7.0 : 5.0;
   const t = f - (0.335 * d + 0.024 * wave * u) / ranks;
-  // Homer names this local bloom too. Lambda still resolves bloom.ENABLED
+  // PolyWorld names this local bloom too. Lambda still resolves bloom.ENABLED
   // to the module, so the local gets another name here.
   const blooming = v.opening * (v.id === 'cabbage-rose' ? 0.57 : 1.0);
   const unroll = blooming * (1.08 - t) ** 1.35 * (1 - 0.83 * v.wilt);

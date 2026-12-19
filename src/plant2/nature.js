@@ -27,7 +27,7 @@ export function geometry(recipe, sp) {
   if (recipe.bloomStage == null) return brush.finish(p, grids);
   return brush.finish(p, stages.apply_stage(p, grids, recipe), brush.frame(p, grids));
 }
-// Homer paints large atlases on a thread while the geometry grows.
+// PolyWorld paints large atlases on a thread while the geometry grows.
 export function grow(recipe, sp) {
   const batches = geometry(recipe, sp);
   return { ...batches, leafMaps: surface.maps(recipe, sp) };

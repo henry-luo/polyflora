@@ -1,5 +1,5 @@
 {
- "homer": {
+ "source": {
   "commit": "b13607c8bf93bfde7d33be7082c50616548ae12b",
   "dirty": false,
   "date": "2026-12-19"
@@ -167,7 +167,7 @@
   "plant2/wood.ls": "302cdb72ba61eb2d158c505ce2d4fe569ee15edc3f99e733f7d826a40d3e94ce"
  },
  "data": {
-  "data/botany/shared.json": "d5c9081ffcd128ad5129a022c8437782c77f36f651e316d00f63cf34a9d311d3",
+  "data/botany/shared.json": "563773539fa21a3f77981bd9def0c4d46204f5a2d57cd8375b543c140553b8ba",
   "data/flora/arid.json": "754e38a79474245b8e8a985fd27d87d02a90fdaa466353cdb6882fdce55e5265",
   "data/flora/chinese.json": "97184a240db6e570cc5623b7636a670e5db78f7edfb282a49a6a5c215413e278",
   "data/flora/defaults.json": "df1651fa805f4b7d56adc77bd57a5a0d43c05c1ff2687b545bc8026cd0486bdd",
@@ -188,7 +188,7 @@
    "date": "2026-12-18",
    "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
    "dirty": true,
-   "note": "Plant2 host port, crop route (sunflower, queen-annes-lace). Parity baseline taken against Homer's working tree at 9c5cafa8. plant2/*.ls had no uncommitted changes by then (the earlier edits were committed in 7c12e800); home_flora/*.ls and botany/*.ls did, none of them in the modules listed here.",
+   "note": "Plant2 host port, crop route (sunflower, queen-annes-lace). Parity baseline taken against PolyWorld's working tree at 9c5cafa8. plant2/*.ls had no uncommitted changes by then (the earlier edits were committed in 7c12e800); home_flora/*.ls and botany/*.ls did, none of them in the modules listed here.",
    "modules": [
     "home_flora/compose.ls",
     "home_flora/whole.ls",
@@ -212,7 +212,7 @@
    "date": "2026-12-18",
    "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
    "dirty": true,
-   "note": "Plant2 host port, fern route (leatherleaf-fern). Baseline: Homer working tree at 9c5cafa8; plant2/*.ls clean, home_flora/*.ls and botany/*.ls with uncommitted changes outside these modules.",
+   "note": "Plant2 host port, fern route (leatherleaf-fern). Baseline: PolyWorld working tree at 9c5cafa8; plant2/*.ls clean, home_flora/*.ls and botany/*.ls with uncommitted changes outside these modules.",
    "modules": [
     "plant2/fern.ls",
     "plant2/fern_surface.ls",
@@ -226,7 +226,7 @@
    "date": "2026-12-18",
    "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
    "dirty": true,
-   "note": "Plant2 host port, cards and meadow route (pampas-grass, bunny-tail). The painted card atlas (projection.maps, card_grass) is not ported: Homer draws it only at reduced levels. Baseline: Homer working tree at 9c5cafa8; plant2/*.ls clean.",
+   "note": "Plant2 host port, cards and meadow route (pampas-grass, bunny-tail). The painted card atlas (projection.maps, card_grass) is not ported: PolyWorld draws it only at reduced levels. Baseline: PolyWorld working tree at 9c5cafa8; plant2/*.ls clean.",
    "modules": [
     "plant2/grass.ls",
     "plant2/cards.ls",
@@ -241,7 +241,7 @@
    "date": "2026-12-18",
    "commit": "9c5cafa8115230396ff2621eb393d1b1397b3eeb",
    "dirty": true,
-   "note": "Plant2 host port, nature route (banks-rose). botany/brush.ls synced (grids carry blade and support). Foliage mip chains (foliage_mips) not ported. Baseline: Homer working tree at 9c5cafa8; plant2/*.ls clean; botany/brush.ls had uncommitted changes, ported as found.",
+   "note": "Plant2 host port, nature route (banks-rose). botany/brush.ls synced (grids carry blade and support). Foliage mip chains (foliage_mips) not ported. Baseline: PolyWorld working tree at 9c5cafa8; plant2/*.ls clean; botany/brush.ls had uncommitted changes, ported as found.",
    "modules": [
     "plant2/tropical.ls",
     "plant2/nature.ls",
@@ -262,7 +262,7 @@
    "date": "2026-12-18",
    "commit": "2100a0e01c1192da8b7998137ad04c8a2bf3d09f",
    "dirty": false,
-   "note": "Woody shrub route (15 shrub hosts) checked against Homer 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh host, 11,059,193 numbers, worst relative error 7.69e-15. Hosts only; their Flora organs wait for compose.hosted.",
+   "note": "Woody shrub route (15 shrub hosts) checked against PolyWorld 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh host, 11,059,193 numbers, worst relative error 7.69e-15. Hosts only; their Flora organs wait for compose.hosted.",
    "modules": [
     "home_flora/organ_surface.ls",
     "home_flora/shrub_organs.ls",
@@ -294,7 +294,7 @@
    "date": "2026-12-18",
    "commit": "2100a0e01c1192da8b7998137ad04c8a2bf3d09f",
    "dirty": false,
-   "note": "Woody tree route (cherry, golden-chain, southern-magnolia, silk-tree, almond) checked against Homer 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh host, 5,116,786 numbers with fuchsia, worst relative error 1.35e-14. Hosts only; their Flora organs wait for compose.hosted.",
+   "note": "Woody tree route (cherry, golden-chain, southern-magnolia, silk-tree, almond) checked against PolyWorld 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh host, 5,116,786 numbers with fuchsia, worst relative error 1.35e-14. Hosts only; their Flora organs wait for compose.hosted.",
    "modules": [
     "plant2/structure.ls",
     "plant2/leaders.ls",
@@ -311,7 +311,7 @@
    "date": "2026-12-18",
    "commit": "2100a0e01c1192da8b7998137ad04c8a2bf3d09f",
    "dirty": false,
-   "note": "Mounting route: compose.hosted (templates.binding, garden.settings, mount.fit with shrub_sites and plant2/attachments). All 26 Plant2-hosted presets checked end to end against Homer 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh hosted, 19,741,732 numbers, worst relative error 2.20e-10; tests/fit_check.mjs ATTACHED queries identical for fuchsia, cherry, king-protea, golden-chain and almond. src/flora/fitting.js got a null-mesh fix but stays unmarked: Homer's fitting.ls has since added patch_fit's merged() path.",
+   "note": "Mounting route: compose.hosted (templates.binding, garden.settings, mount.fit with shrub_sites and plant2/attachments). All 26 Plant2-hosted presets checked end to end against PolyWorld 2100a0e0 with plant2/, botany/ and home_flora/ clean: tests/parity.sh hosted, 19,741,732 numbers, worst relative error 2.20e-10; tests/fit_check.mjs ATTACHED queries identical for fuchsia, cherry, king-protea, golden-chain and almond. src/flora/fitting.js got a null-mesh fix but stays unmarked: PolyWorld's fitting.ls has since added patch_fit's merged() path.",
    "modules": [
     "home_flora/templates.ls",
     "home_flora/mount.ls",
@@ -326,7 +326,7 @@
    "date": "2026-12-18",
    "commit": "9ee620d431336204ea04e0d4b83c96fb9d1624a2",
    "dirty": false,
-   "note": "Flora v2 bloom, fruit and withering stages (Homer 3234b83f..9ee620d4), ported from a clean export of 9ee620d4 while Homer's tree had other edits. New: reproduction, bloom_stage, brush_stages, fruit, flower_stalk, patch_fit, spine_relief (shoot metadata only), petal_surface, tree_cycle; tree_fruit gains its mesh. Parity against 9ee620d4 with Lambda-opus: catalog and compose 266/280 Flora presets within 2e-9, the other 14 differ only in leaf poses from the documented sin/cos last-bit near-ties (rose, damask rose, wisteria, butterfly pea, Mexican snowball, 9 leafy succulents; same diffs as before this sync); host 24/26 (the two meadow card hosts lack the unported card atlas, as before); hosted 26/26 within 3e-10; fit_check 495 queries, 0 mismatched. Not ported here: plant2/leaf_surface.maps (only flowering woody hosts without a binding need it; none of the 26 hosts do) and the non-vine tropical route (banana). Left unmarked for the next sync: home_flora/garden.ls (URBAN) and home_flora/catalog.ls (epiphytes, fungi, wildflowers, urban collections).",
+   "note": "Flora v2 bloom, fruit and withering stages (PolyWorld 3234b83f..9ee620d4), ported from a clean export of 9ee620d4 while PolyWorld's tree had other edits. New: reproduction, bloom_stage, brush_stages, fruit, flower_stalk, patch_fit, spine_relief (shoot metadata only), petal_surface, tree_cycle; tree_fruit gains its mesh. Parity against 9ee620d4 with Lambda-opus: catalog and compose 266/280 Flora presets within 2e-9, the other 14 differ only in leaf poses from the documented sin/cos last-bit near-ties (rose, damask rose, wisteria, butterfly pea, Mexican snowball, 9 leafy succulents; same diffs as before this sync); host 24/26 (the two meadow card hosts lack the unported card atlas, as before); hosted 26/26 within 3e-10; fit_check 495 queries, 0 mismatched. Not ported here: plant2/leaf_surface.maps (only flowering woody hosts without a binding need it; none of the 26 hosts do) and the non-vine tropical route (banana). Left unmarked for the next sync: home_flora/garden.ls (URBAN) and home_flora/catalog.ls (epiphytes, fungi, wildflowers, urban collections).",
    "modules": [
     "botany/brush.ls",
     "botany/ownership.ls",

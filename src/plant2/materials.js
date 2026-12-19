@@ -1,4 +1,4 @@
-// Port of plant2/materials.ls: TreeGen maps.js. Homer exports each
+// Port of plant2/materials.ls: TreeGen maps.js. PolyWorld exports each
 // generated swatch as a PNG. PolyFlora keeps the raw RGBA bytes instead,
 // {size, albedo, normal, orm}, with source row zero first: it is v = 0,
 // the bottom of the displayed image. The viewer uploads them as
@@ -78,7 +78,7 @@ export function wrapped(rows, n, wood) {
   const maps = grid.relief_maps(n, heights, image(rows, n, 'orm'), wood);
   return { size: n, albedo: image(rows, n, 'albedo'), ...maps };
 }
-// Homer also builds a filtered mip chain for alpha-tested foliage
+// PolyWorld also builds a filtered mip chain for alpha-tested foliage
 // (foliage_mips). PolyFlora lets the renderer build standard mipmaps.
 export function foliage(rows, n, shader, packed = null) {
   if (shader != null || packed != null) raise(error('Packed and shaded foliage maps are not ported to PolyFlora'));

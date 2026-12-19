@@ -124,6 +124,7 @@ function photoFigure(p, photo) {
 
 function infobox(p, facts) {
   const row = (label, value) => `<tr><th>${label}</th><td>${value}</td></tr>`;
+  const plantFacts = FACTS.filter(([k]) => k !== 'order' && facts[k]).map(([k, label]) => row(label, inline(facts[k])));
   const rows = [
     `<tr><th colspan="2" class="title">${esc(p.title)}<span class="zh">${esc(p.zh)}</span></th></tr>`,
     `<tr><th colspan="2" class="section">Scientific classification</th></tr>`,
@@ -133,12 +134,12 @@ function infobox(p, facts) {
     row('Genus', `<i>${esc(genus(p.latin))}</i>`),
     row('Botanical name', latin(p.latin)),
     row('Chinese name', `<span lang="zh">${esc(p.zh)}</span>`),
-    `<tr><th colspan="2" class="section">Plant</th></tr>`,
-    ...FACTS.filter(([k]) => k !== 'order' && facts[k]).map(([k, label]) => row(label, inline(facts[k]))),
+    ...(plantFacts.length ? [`<tr><th colspan="2" class="section">Plant</th></tr>`, ...plantFacts] : []),
     `<tr><th colspan="2" class="section">PolyFlora model</th></tr>`,
     row('Preset', `<code>${esc(p.id)}</code>`),
     row('Groups', p.groups.map(esc).join(', ') + (COLLECTIONS[p.collection] ? `; ${COLLECTIONS[p.collection]}` : '')),
-    p.height ? row('Model size', `${metres(p.height)} tall, ${metres(p.spread)} across`) : '',
+    // Epiphytes and fungi record a height only.
+    p.height ? row('Model size', `${metres(p.height)} tall` + (p.spread ? `, ${metres(p.spread)} across` : '')) : '',
     row('Built by', p.owner === 'plant' ? 'Flora organs on a Plant whole-plant host' : 'Flora'),
   ];
   return `<table class="infobox">\n${rows.filter(Boolean).join('\n')}\n</table>`;
@@ -183,10 +184,13 @@ function index() {
     const keys = [p.title, p.zh, p.latin, p.family, ...p.groups].join(' ').toLowerCase();
     return `<li data-k="${esc(keys)}"><a href="${p.id}.html">${img}<b>${esc(p.title)}</b> <span lang="zh">${esc(p.zh)}</span><i>${esc(p.latin)}</i></a></li>`;
   });
-  return `${head('PolyFlora wiki · 306 procedural plants', 'Species pages for every PolyFlora preset: a photo, notes on the plant and its 3D model.')}
+  const written = presets.filter((p) => photos[p.id] && existsSync(join(WIKI, 'text', `${p.id}.md`))).length;
+  const notes = written === presets.length ? 'a photo, notes on the species and the procedural 3D model, generated in your browser.'
+    : `the procedural 3D model, generated in your browser, and a facts table. ${written} pages also have a photo and notes on the species.`;
+  return `${head(`PolyFlora wiki · ${presets.length} procedural plants`, 'Species pages for every PolyFlora preset: a photo, notes on the plant and its 3D model.')}
 <main class="index">
 <h1>PolyFlora species</h1>
-<p>One page for each of the ${presets.length} plants in <a href="../../">PolyFlora</a>: a photo, notes on the species and the procedural 3D model, generated in your browser.</p>
+<p>One page for each of the ${presets.length} plants in <a href="../../">PolyFlora</a>: ${notes}</p>
 <input id="filter" type="search" placeholder="Filter by name, 中文, Latin or family…" aria-label="Filter species">
 <ul class="cards">
 ${cards.join('\n')}

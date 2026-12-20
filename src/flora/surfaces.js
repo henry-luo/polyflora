@@ -130,6 +130,15 @@ function cultivar(part, tint) {
   return { ...part, mesh: { ...b, colors } };
 }
 export const recolor = (model, tint) => ({ ...model, groups: model.groups.map((part) => cultivar(part, tint)) });
+export function surfacePart(part, model, req, style = petals.style(model)) {
+  // A coarse chord through a curved lip can force a whole spray back to L0
+  // during contact repair. Retain the fitted L1 corolla grid on those profiles.
+  const lod = req.level ?? 0;
+  return cultivar(part.material != null ? part
+    : layer(part, part.kind === 'stem' && ['winterberry', 'pussy-willow'].includes(model.settings.id) ? 0
+      : lod === 2 && model.preserveLip === true && part.kind.startsWith('flower') ? 1 : lod, req.textures !== false, model.succulent,
+      model.settings.id, style, model.petalStyle != null), req.plant?.tint);
+}
 export function finish(model, req, atlas_cache = null) {
   const lod = req.level ?? 0;
   if (![0, 1, 2].includes(lod)) raise(error('Invalid Flora mesh level'));
@@ -138,12 +147,7 @@ export function finish(model, req, atlas_cache = null) {
     raise(error('Expected a three-channel tint between 0 and 1'));
   }
   const style = petals.style(model);
-  // A coarse chord through a curved lip can force a whole spray back to L0
-  // during contact repair. Retain the fitted L1 corolla grid on those profiles.
-  const layers = model.groups.map((part) => cultivar(part.material != null ? part
-    : layer(part, part.kind === 'stem' && ['winterberry', 'pussy-willow'].includes(model.settings.id) ? 0
-      : lod === 2 && model.preserveLip === true && startsWith(part.kind, 'flower') ? 1 : lod, req.textures !== false, model.succulent,
-      model.settings.id, style, model.petalStyle != null), tint));
+  const layers = model.groups.map((part) => surfacePart(part, model, req, style));
   const mapped = layers.some((part) => part.material.atlas === true);
   // Keep the striped Aechmea maps at full resolution. The other distance
   // meshes can use smaller tissue maps unless a recipe specifies the size.

@@ -2,6 +2,7 @@
 // arrays: positions and normals in model units (millimetres for Flora,
 // metres for Plant hosts), linear vertex colours, column-major instance
 // matrices, and each Plant group's raw RGBA maps (row zero first).
+import { geometry, meshLevel } from './levels.js';
 import * as compose from '../compose.js';
 import * as lanes from '../fit/lanes.js';
 
@@ -13,50 +14,50 @@ const asked = new URL(self.location.href).searchParams.get('lanes');
 const helpers = asked !== null ? +asked : Math.min(lanes.MAX_HELPERS, (navigator.hardwareConcurrency || 1) - 2);
 const ready = Promise.race([lanes.startBrowser(helpers), new Promise((resolve) => setTimeout(resolve, 3000))]);
 
-const linear = (c) => {
-  const x = c < 0 ? 0 : c > 1 ? 1 : c;
-  return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-};
 self.onmessage = async (event) => {
   await ready;
   const { id, recipe } = event.data;
   try {
     const t0 = performance.now();
-    const model = compose.generate(recipe);
-    const ms = performance.now() - t0;
-    const transfer = [];
-    const groups = model.groups.filter((g) => g.mesh.indices.length > 0 && g.matrices.length > 0).map((g) => {
-      const m = g.mesh;
-      const positions = Float32Array.from(m.positions), normals = Float32Array.from(m.normals);
-      const colors = new Float32Array(m.colors.length);
-      const srgb = g.material.encoding !== 'linear';
-      for (let i = 0; i < colors.length; i++) colors[i] = srgb ? linear(m.colors[i]) : m.colors[i];
-      // Plant swatches draw from the centre of their maps (plant/scene.ls).
+    const source = compose.prepare(recipe);
+    const model = compose.represent(source);
+    const transfer = new Set();
+    const parts = model.groups.filter(g => g.mesh.indices.length > 0 && g.matrices.length > 0);
+    const groups = parts.map((g) => {
       const mat = g.material ?? {};
-      const uvs = !m.uvs ? null : mat.uvScale != null ? Float32Array.from(m.uvs, (u) => u * mat.uvScale + mat.uvOffset) : Float32Array.from(m.uvs);
-      const indices = Uint32Array.from(m.indices);
       const matrices = new Float32Array(16 * g.matrices.length);
       g.matrices.forEach((mat, i) => matrices.set(mat, 16 * i));
-      transfer.push(positions.buffer, normals.buffer, colors.buffer, indices.buffer, matrices.buffer);
-      if (uvs) transfer.push(uvs.buffer);
+      transfer.add(matrices.buffer);
       let material = g.material;
       if (mat.maps != null) {
         const maps = { size: mat.maps.size };
         for (const k of ['albedo', 'normal', 'orm']) if (mat.maps[k] != null) {
           maps[k] = Uint8Array.from(mat.maps[k]);
-          transfer.push(maps[k].buffer);
+          // ORM alpha stores relief height. A canvas premultiplies RGB by
+          // alpha, erasing occlusion and roughness wherever height is zero.
+          // glTF and MeshStandardMaterial only use the three colour channels.
+          if (k === 'orm') for (let i = 3; i < maps[k].length; i += 4) maps[k][i] = 255;
+          transfer.add(maps[k].buffer);
         }
         material = { ...mat, maps, mipmaps: null };
       }
-      return { kind: g.kind, positions, normals, colors, uvs, indices, matrices, material };
+      return { kind: g.kind, ...geometry(g), matrices, material };
     });
+    const levels = [groups];
+    if (groups.length && !event.data.preview) {
+      for (const level of [1, 2]) levels.push(meshLevel(source, model, parts, groups, level));
+    }
+    for (const meshes of levels) for (const g of meshes) {
+      for (const key of ['positions', 'normals', 'colors', 'uvs', 'indices']) if (g[key]) transfer.add(g[key].buffer);
+    }
     const atlas = model.atlas;
-    if (atlas) transfer.push(atlas.albedo.buffer, atlas.normal.buffer, atlas.orm.buffer);
+    if (atlas) for (const map of [atlas.albedo, atlas.normal, atlas.orm]) transfer.add(map.buffer);
+    const ms = performance.now() - t0;
     self.postMessage({
-      id, ok: true, ms, threads: lanes.size() + 1, groups, atlas, bounds: model.bounds, triangles: model.triangles,
+      id, ok: true, ms, threads: lanes.size() + 1, groups, levels, atlas, bounds: model.bounds, triangles: model.triangles,
       heads: model.heads ?? [], diameter: model.diameter ?? null, species: model.species ?? null,
       settings: model.settings, metres: model.metres_per_unit, generator: model.generator,
-    }, transfer);
+    }, [...transfer]);
   } catch (error) {
     self.postMessage({ id, ok: false, error: String(error?.message ?? error) });
   }

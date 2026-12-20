@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
 <title>PolyFlora · procedural flowers, succulents and garden plants</title>
-<meta name="description" content="Browse, edit and export 1,083 procedural plant models in the browser with three.js.">
+<meta name="description" content="Browse, edit and export 1,194 procedural botanical models in the browser with three.js.">
 <script>
 // ?embed shows only the 3D view, for frames such as the wiki pages.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
@@ -37,14 +38,27 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
     color: var(--ink); background: var(--bg);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 270px 1fr 300px; grid-template-rows: 44px 1fr; overflow: hidden; }
-  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  header h1 { font-size: 16px; margin: 0; letter-spacing: 0.02em; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 300px minmax(0, 1fr) 306px; grid-template-rows: 60px 1fr; overflow: hidden; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--line); position: relative; z-index: 1; }
+  header h1 { display: flex; align-items: center; font-size: 21px; margin: 0; letter-spacing: -.035em; }
+  header h1 img { margin-right: 7px; }
   header h1 span { color: var(--accent); }
   header .tag { color: var(--muted); }
-  header a { margin-left: auto; color: var(--muted); text-decoration: none; white-space: nowrap; }
-  header a + a { margin-left: 0; }
-  header a:hover { color: var(--accent); }
+  header a, header button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; padding: 0 6px; height: 36px; border: none; background: none; text-decoration: none; white-space: nowrap; color: #526457; }
+  #wiki-link { margin-left: auto; }
+  header a:hover, header button:hover { color: var(--accent); }
+  header svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .download { display: flex; position: relative; }
+  .download > button { background: #286344; color: white; }
+  .download > button:hover:not(:disabled), .download > button[aria-expanded=true] { background: #1b5034; }
+  #export-glb { padding: 0 14px; border-radius: 7px 0 0 7px; }
+  #more { border-radius: 0 7px 7px 0; border-left: 1px solid #ffffff45; width: 34px; }
+  #more[aria-expanded=true] svg { transform: rotate(180deg); }
+  #downloads, #notice { position: absolute; top: calc(100% + 7px); right: 0; border-radius: 9px; box-shadow: 0 6px 24px #122e2426; }
+  #downloads { padding: 5px; background: var(--panel); border: 1px solid var(--line); min-width: 184px; }
+  #downloads button { width: 100%; justify-content: flex-start; padding: 0 10px; font-weight: 500; color: var(--ink); }
+  #downloads button:hover { background: var(--accent-soft); }
+  #notice { right: 18px; background: #183d2c; color: white; padding: 8px 13px; }
   aside { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
   #picker { border-right: 1px solid var(--line); }
   #editor { border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 14px 20px; }
@@ -52,12 +66,17 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   input[type=search], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcfa; font: inherit; color: inherit; }
   #count { color: var(--muted); font-size: 11px; }
   #presets { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; }
-  #presets li { padding: 6px 12px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; column-gap: 6px; border-left: 3px solid transparent; }
-  #presets li:hover, #presets li:focus { background: #f3f6f1; outline: none; }
+  #presets li { padding: 6px 12px; cursor: pointer; display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 11px; border-left: 3px solid transparent; }
+  #presets li[hidden] { display: none; }
+  #presets li:hover, #presets li:focus-visible { background: #f3f6f1; }
   #presets li.active { background: var(--accent-soft); border-left-color: var(--accent); }
-  #presets .title { font-weight: 550; }
-  #presets .zh { color: var(--muted); font-size: 12px; }
-  #presets .latin { grid-column: 1 / -1; font-style: italic; color: var(--muted); font-size: 11.5px; }
+  #presets img { grid-row: 1 / 4; width: 54px; height: 54px; border-radius: 8px; background: linear-gradient(145deg, #f4f6f1, #e8ede5); }
+  #presets li.active img { background: #f8fbf7; }
+  #presets span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  #presets .title { align-self: end; font-weight: 600; }
+  #presets .zh:empty { display: none; }
+  #presets .zh { color: var(--muted); font-size: 11px; }
+  #presets .latin { align-self: start; font-style: italic; color: var(--muted); font-size: 12px; margin-top: 2px; }
   main { position: relative; min-width: 0; min-height: 0; }
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #overlay { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: rgba(31,42,34,0.82); color: #fff; padding: 7px 14px; border-radius: 16px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
@@ -65,7 +84,22 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   .spinner { width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #hud { position: absolute; left: 12px; bottom: 10px; right: 12px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; font-size: 12px; color: var(--muted); }
-  #status.warn { color: var(--warn); }
+  #hud span:not(:empty) { padding: 4px 9px; border-radius: 6px; background: rgba(26,39,32,.78); color: white; }
+  #hud #status.warn { background: #823918; }
+  #levels { display: flex; border: 1px solid var(--line); border-radius: 7px; }
+  #levels button { flex: 1; padding: 5px 0; border: 0; border-radius: 0; font-weight: 600; }
+  #levels button:first-child { border-radius: 6px 0 0 6px; }
+  #levels button:last-child { border-radius: 0 6px 6px 0; }
+  #levels button + button { border-left: 1px solid var(--line); }
+  #levels button[aria-pressed=true] { color: white; background: var(--accent); }
+  #levels small { display: block; font-weight: 400; font-size: 11px; }
+  .lighting { margin-top: 9px; }
+  .lighting label { font-size: 12px; }
+  .lighting select { margin-top: 3px; padding: 5px; }
+  .toggles { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 4px; }
+  .toggles .check { gap: 3px; }
+  .toggles input { margin: 0; accent-color: var(--accent); }
+  .check[hidden] { display: none; }
   h2 { font-size: 18px; margin: 0; }
   .species { margin-bottom: 10px; }
   .species .zh { font-size: 15px; color: var(--muted); margin-left: 6px; }
@@ -74,41 +108,89 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   .note { background: #fff6e8; border: 1px solid #f0dcb8; border-radius: 6px; padding: 6px 8px; font-size: 12px; margin: 8px 0; }
   .note[hidden] { display: none; }
   h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center; }
-  h3 .actions { display: flex; gap: 6px; text-transform: none; letter-spacing: 0; }
+  h3 .actions { display: flex; gap: 4px; text-transform: none; letter-spacing: 0; }
   #controls { display: grid; gap: 2px; }
   #controls label, .row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 6px; }
   #controls label.changed span::after { content: " •"; color: var(--accent); }
+  #controls select { margin: 2px 0 4px; }
   #controls output { color: var(--muted); font-variant-numeric: tabular-nums; }
   input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
   .check { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 12px; }
   .check input[type=color] { margin-left: auto; width: 40px; height: 22px; border: 1px solid var(--line); border-radius: 4px; padding: 0; background: none; }
-  button, .button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcfa; color: inherit; cursor: pointer; }
-  button:hover, .button:hover { border-color: var(--accent); color: var(--accent); }
+  button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcfa; color: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
   button:disabled { opacity: 0.45; cursor: default; color: inherit; border-color: var(--line); }
-  button.small { padding: 2px 8px; font-size: 11px; }
+  button.small { padding: 3px 6px; font-size: 11px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .button input { display: none; }
   #open-full { display: none; position: absolute; top: 10px; right: 12px; padding: 4px 10px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 12px; text-decoration: none; }
   #open-full:hover { color: var(--accent); }
   .embed body { grid-template-columns: 1fr; grid-template-rows: 1fr; height: 100vh; overflow: hidden; }
   .embed header, .embed #picker, .embed #editor { display: none; }
   .embed main { height: auto; }
   .embed #open-full { display: block; }
-  @media (max-width: 560px) { header .tag { display: none; } }
+  @media (max-width: 870px) {
+    header { padding: 0 10px; gap: 8px; }
+    header .tag, header a span { display: none; }
+  }
+  @media (max-width: 540px) {
+    header { gap: 4px; }
+    header h1 { font-size: 17px; }
+    header h1 img { width: 27px; height: 27px; margin-right: 4px; }
+    #export-glb .download-label span { display: none; }
+    #export-glb { padding: 0 9px; }
+    #more { width: 30px; }
+  }
+  @media (max-width: 382px) { header #share span { display: none; } }
+  @media (max-width: 404px) {
+    header a, header #share { padding: 0 3px; }
+    #export-glb { gap: 4px; padding: 0 7px; }
+    #hud { font-size: 11px; }
+  }
+  @media (max-width: 360px) {
+    header { padding: 0 6px; gap: 2px; }
+    #export-glb svg { display: none; }
+  }
   @media (max-width: 900px) {
-    body { grid-template-columns: 1fr; grid-template-rows: 44px 38vh 1fr auto; overflow: auto; height: auto; }
-    #picker { max-height: 30vh; border-right: 0; }
-    main { height: 60vh; }
+    body { grid-template-columns: 1fr; grid-template-rows: 54px minmax(180px, 24vh) 46vh auto; overflow: auto; height: auto; }
+    #picker { border-right: 0; }
+    .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 42%); }
+    .filters input, .filters select { min-width: 0; }
+    #count { grid-column: 1 / -1; }
     #editor { border-left: 0; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>Poly<span>Flora</span></h1>
-  <span class="tag">1,083 procedural plants · view, edit, export</span>
-  <a id="wiki-link" href="doc/wiki/" title="Photo, notes and facts on this plant">Species wiki</a>
-  <a href="https://github.com/henry-luo/polyflora" target="_blank" rel="noopener">GitHub</a>
+  <h1><img src="mark.svg" width="34" height="34" alt="">Poly<span>Flora</span></h1>
+  <span class="tag" id="tagline">Procedural models</span>
+  <a id="wiki-link" href="doc/wiki/" aria-label="Species wiki" title="Photo, notes and facts on this plant">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/></svg>
+    <span>Species wiki</span>
+  </a>
+  <a href="https://github.com/henry-luo/polyflora" target="_blank" rel="noopener" aria-label="GitHub repository">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-3c-3 1-4-1-5-2m11 5v-4c0-1-.3-1.5-.8-2C20 15 21 12 21 9c0-1.5-.5-2.6-1.4-3.6.2-1.1.2-2.2-.2-3.4-1.7.1-3 1-4 1.7a14 14 0 0 0-6.8 0C7.6 3 6.3 2.1 4.6 2c-.4 1.2-.4 2.3-.2 3.4C3.5 6.4 3 7.5 3 9c0 3 1 6 6.8 7-.5.5-.8 1-.8 2v1"/></svg>
+    <span>GitHub</span>
+  </a>
+  <button id="share" title="Copy link to this plant" aria-label="Share">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-5 1 5-5a4.2 4.2 0 1 1 6 6l-3 3m-2 0-5 5a4.2 4.2 0 1 1-6-6l3-3"/></svg>
+    <span>Share</span>
+  </button>
+  <div class="download">
+    <button id="export-glb" title="Download the selected level as GLB" aria-label="Download GLB" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      <span class="download-label">Download <span>GLB</span></span>
+    </button>
+    <button id="more" aria-label="More download options" aria-controls="downloads" aria-expanded="false" title="More download options">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="downloads" role="group" aria-label="More download options" hidden>
+      <button id="export-baked" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/></svg>GLB (baked)</button>
+      <button id="export-recipe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3H7q-2 0-2 2v5l-2 2 2 2v5q0 2 2 2h2M15 3h2q2 0 2 2v5l2 2-2 2v5q0 2-2 2h-2"/></svg>Recipe JSON</button>
+      <button id="screenshot" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h5l2-3h4l2 3h5v14H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>Screenshot PNG</button>
+    </div>
+  </div>
+  <div id="notice" role="status" hidden></div>
 </header>
 <aside id="picker">
   <div class="filters">
@@ -130,28 +212,42 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
     <div class="latin" id="preset-latin"></div>
     <div class="family" id="preset-family"></div>
   </div>
+  <h3>Detail <span class="actions"><button class="small" id="frame">Frame plant</button><button class="small" id="focus" disabled>Focus bloom</button></span></h3>
+  <div id="levels" role="group" aria-label="Level of detail">
+    <button data-level="0" aria-pressed="true" disabled>L0<small>Full</small></button>
+    <button data-level="1" aria-pressed="false" disabled>L1<small>Game</small></button>
+    <button data-level="2" aria-pressed="false" disabled>L2<small>Mobile</small></button>
+    <button data-level="3" aria-pressed="false" disabled title="View a two-triangle billboard that updates as you orbit">L3<small>Billboard</small></button>
+  </div>
+  <div class="grid2 lighting">
+    <label>Lighting
+      <select id="lighting">
+        <option value="open">Open daylight</option>
+        <option value="forest">Forest light</option>
+      </select>
+    </label>
+    <label>Background
+      <select id="backdrop">
+        <option value="studio">Studio</option>
+        <option value="plain">Plain</option>
+      </select>
+    </label>
+  </div>
+  <label class="check" id="plain-color" hidden>Background colour <input type="color" id="background" value="#e9ece6"></label>
+  <div class="toggles">
+    <label class="check"><input type="checkbox" id="ground" checked> Ground</label>
+    <label class="check"><input type="checkbox" id="rotate"> Auto-rotate</label>
+    <label class="check"><input type="checkbox" id="wireframe"> Wireframe</label>
+  </div>
   <div class="note" id="hosted-note" hidden>This plant grows on a Plant whole-plant host, as in PolyWorld, with Flora's organs mounted on woody hosts. Changing its stems, leaves, height or spread grows the standalone specimen. <label class="check"><input type="checkbox" id="standalone"> Standalone Flora specimen</label></div>
-  <h3>Recipe <span class="actions"><button class="small" id="randomise" title="New seed and variation seed">Randomise</button><button class="small" id="reset">Reset</button></span></h3>
+  <h3>Recipe <span class="actions"><button class="small" id="load" title="Load recipe JSON">Load</button><button class="small" id="randomise" title="New seed and variation seed">Randomise</button><button class="small" id="reset">Reset</button></span></h3>
   <div id="controls"></div>
   <h3>Colour and surface</h3>
   <label class="check"><input type="checkbox" id="tint-on"> Cultivar tint <input type="color" id="tint" value="#d8336b"></label>
   <label class="check"><input type="checkbox" id="textures" checked> Tissue atlas</label>
   <div class="row"><span>Atlas resolution</span>
     <select id="resolution" style="width:auto"><option>64</option><option selected>128</option><option>256</option><option>512</option></select></div>
-  <h3>View</h3>
-  <label class="check"><input type="checkbox" id="ground" checked> Ground</label>
-  <label class="check"><input type="checkbox" id="rotate"> Auto-rotate</label>
-  <label class="check"><input type="checkbox" id="wireframe"> Wireframe</label>
-  <label class="check">Background <input type="color" id="background" value="#e9ece6"></label>
-  <div class="grid2" style="margin-top:6px"><button id="frame">Frame plant</button><button id="focus">Focus bloom</button></div>
-  <h3>Export</h3>
-  <div class="grid2">
-    <button id="export-glb" title="glTF binary with EXT_mesh_gpu_instancing">GLB</button>
-    <button id="export-baked" title="glTF binary with every instance merged">GLB (baked)</button>
-    <button id="export-recipe">Recipe JSON</button>
-    <label class="button" style="text-align:center">Load recipe<input type="file" id="import-recipe" accept=".json,application/json"></label>
-    <button id="screenshot">Screenshot</button>
-  </div>
+  <input type="file" id="import-recipe" accept=".json,application/json" hidden>
 </aside>
 <script type="module" src="src/viewer/app.js"></script>
 </body>

@@ -21,16 +21,29 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | **Edit** | Change any preset's recipe: seed, stems, height, spread, bloom size and opening, leaf nodes and scale, colour variation, ageing, weathering, asymmetry and more. Cut flowers also come as a cut stem, a bunch or a dried bunch, and bougainvillea has nine bract palettes. A cultivar tint recolours petals and bracts. |
 | **Grow without collisions** | Leaves, flowers, buds and fruit are posed so their triangles do not intersect. A triangle-level fitter tries rotations and scales around each organ's attachment point. |
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
-| **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
+| **Share** | Click **Share** to copy a link to your preset and recipe changes, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
 | **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 1,083 presets, with a facts table and the live 3D model. Every page also has notes on the species, and 1,066 have a photo. Where no free photo of a named cultivar exists, the page shows a similar plant of the same species, or no photo: 17 tulip and chrysanthemum cultivars have none. The cones and nuts have no pages of their own. |
 
 ## Start here
 
 1. Open the [live demo](https://henry-luo.github.io/polyflora/), or [run PolyFlora locally](#run-it-locally).
-2. Pick a plant on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
+2. Pick a thumbnail or name on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
 3. Move a slider. The plant regrows when you release it. **Randomise** picks a new seed and variation seed, and **Reset** restores the preset.
-4. Export a GLB, or save the recipe JSON and load it again later.
+4. Click **Download GLB** in the top bar. Open the arrow menu for a baked GLB, recipe JSON or PNG screenshot. Use **Load** next to **Recipe** to reopen a saved recipe.
+
+### View and export detail
+
+Each preset, shared link and imported recipe opens at **L0 Full**. The default view frames the entire specimen in **Open daylight** against a **Studio** background. Switch to **Forest light** for a stronger directional light or **Plain** to choose a solid background colour. **Focus bloom** cycles through the available flower heads on a 3D mesh.
+
+| Level | What you see and export |
+|---|---|
+| **L0 Full** | All the fitted organs and surface detail. |
+| **L1 Game** | Fewer triangles along the original stems, leaf blades and flower surfaces. |
+| **L2 Mobile** | Coarser surfaces with the same instance placements. The triangle count depends on the plant. |
+| **L3 Billboard** | A two-triangle plane with a transparent 512 × 512 image. Orbiting or auto-rotating updates that image from L0. The GLB stores a static image of the chosen angle. |
+
+Both GLB options export the selected level. The viewer keeps the level when you edit a slider. **Frame plant** returns to the full view. The species wiki opens the selected plant’s page, or the index for cones and nuts.
 
 ## The plant library
 
@@ -128,6 +141,15 @@ The fitter uses extra threads only when the page is cross-origin isolated, since
 ```bash
 npm test            # builds 12 presets end to end and checks the meshes
 npm run test:all    # all 1,083 presets (several minutes)
+node tests/levels.mjs --all  # L0–L2 meshes for all 1,194 models
+```
+
+The library loads 112 × 112 transparent WebP previews as you scroll. The previews in `docs/cards/` come from the L0 models. To verify the viewer or rebuild these files, leave the server running and use a second terminal. Set `PORT` if the server uses a port other than 8080.
+
+```bash
+npm install --no-save --package-lock=false puppeteer@24
+node tests/viewer.mjs --all   # include every preview in the browser check
+node tools/thumbnails.mjs rose cone-26   # omit IDs to rebuild all previews
 ```
 
 ## How PolyFlora follows PolyWorld
@@ -144,7 +166,7 @@ Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. P
 - JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in PolyWorld.
 - PolyWorld's version 3 Flora recipes, which grow a plant through its botanical lifecycle, are not ported. They stop with a "not ported" error.
 - PolyFlora ports the Plant routes that the 26 hosted presets use, at their default settings. Other Plant paths (palms, conifers, bananas, orchard trees, spices, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
-- This release builds the full-detail level only. PolyWorld's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant bark and leaves with three.js's standard material rather than Plant's own shaders.
+- The generator API returns full detail. The viewer derives its own lower levels using Flora’s surface grids, cone and nut builders, and [PolyPlant’s](https://github.com/henry-luo/polyplant) sampling and lighting code. Reduced meshes reuse the L0 fit without repeating collision repair. PolyWorld’s card atlases, spine relief panels, foliage mip chains and wind animation are outside this release.
 
 ## Project structure
 

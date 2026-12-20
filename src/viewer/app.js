@@ -18,6 +18,13 @@ const groups = [...new Set(presets.flatMap((p) => p.groups))].sort();
 const byId = new Map(presets.map((p) => [p.id, p]));
 const state = { id: 'rose', overrides: {}, tint: null, standalone: false, textures: true, resolution: 128, settings: null, model: null, head: -1 };
 
+$('#tagline').textContent = presets.length.toLocaleString() + ' procedural models';
+const narrow = matchMedia('(max-width: 900px)');
+const fullSearch = $('#search').placeholder;
+function searchHint() { $('#search').placeholder = narrow.matches ? 'Search name or 中文…' : fullSearch; }
+narrow.addEventListener('change', searchHint);
+searchHint();
+
 // ---- Recipe and permalink ----
 function recipe() {
   const plant = { ...state.overrides, id: state.id };
@@ -35,21 +42,15 @@ function writeHash() {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(state.overrides)) q.set(k, v);
   if (state.tint) q.set('tint', hex(state.tint).slice(1));
+  if (recipe().standalone) q.set('standalone', '1');
+  if (!state.textures) q.set('textures', '0');
+  if (state.resolution !== 128) q.set('resolution', state.resolution);
   const rest = q.toString();
   history.replaceState(null, '', `#${state.id}${rest ? '&' + rest : ''}`);
   // In a frame (?embed), the link opens this plant in the full viewer.
   $('#open-full').href = `./${location.hash}`;
-  // The header link opens this plant's page in the species wiki, or the
-  // wiki index for a plant that has no page yet.
-  wikiPage(state.id).then((url) => { $('#wiki-link').href = url; });
-}
-const wikiPages = new Map();
-function wikiPage(id) {
-  if (!wikiPages.has(id)) {
-    const url = `doc/wiki/${id}.html`;
-    wikiPages.set(id, fetch(url, { method: 'HEAD' }).then((r) => (r.ok ? url : 'doc/wiki/'), () => 'doc/wiki/'));
-  }
-  return wikiPages.get(id);
+  // The cones and nuts have no wiki pages of their own.
+  $('#wiki-link').href = byId.get(state.id).collection === 'seed-organs' ? 'doc/wiki/' : 'doc/wiki/' + state.id + '.html';
 }
 function readHash() {
   const raw = location.hash.slice(1);
@@ -60,7 +61,12 @@ function readHash() {
   state.id = entry.id;
   state.overrides = {};
   state.tint = null;
-  for (const [k, v] of new URLSearchParams(pairs.join('&'))) {
+  const q = new URLSearchParams(pairs.join('&'));
+  state.standalone = q.get('standalone') === '1';
+  state.textures = q.get('textures') !== '0';
+  state.resolution = [64, 128, 256, 512].includes(+q.get('resolution')) ? +q.get('resolution') : 128;
+  for (const key of ['standalone', 'textures', 'resolution']) q.delete(key);
+  for (const [k, v] of q) {
     if (k === 'tint' && /^[0-9a-f]{6}$/i.test(v)) state.tint = unhex('#' + v);
     else if (v !== '' && Number.isFinite(+v)) state.overrides[k] = +v;
   }
@@ -73,24 +79,42 @@ for (const g of groups) {
   const n = presets.filter((p) => p.groups.includes(g)).length;
   groupSelect.append(el('option', { value: g, textContent: `${g} (${n})` }));
 }
-function renderList() {
-  const text = $('#search').value.trim().toLowerCase(), group = groupSelect.value;
-  const list = $('#presets');
-  list.replaceChildren();
-  let shown = 0;
+// Keep thumbnail nodes alive while filtering or switching models. In wiki
+// embeds the picker stays hidden and needs no images at all.
+const rows = new Map();
+if (!document.documentElement.classList.contains('embed')) {
   for (const p of presets) {
-    if (group && !p.groups.includes(group)) continue;
-    const hay = [p.id, p.title, p.latin, p.zh, p.family, ...p.groups].join(' ').toLowerCase();
-    if (text && !hay.includes(text)) continue;
-    shown++;
-    const item = el('li', { className: p.id === state.id ? 'active' : '', tabIndex: 0, title: p.groups.join(' · ') },
+    const item = el('li', { tabIndex: 0, role: 'button', title: [p.title, p.zh, p.latin, ...p.groups].filter(Boolean).join(' · ') },
+      el('img', { alt: '', loading: 'lazy', decoding: 'async', width: 54, height: 54, src: `docs/cards/${p.id}.webp` }),
       el('span', { className: 'title', textContent: p.title }),
-      el('span', { className: 'zh', textContent: p.zh ?? '' }),
-      el('span', { className: 'latin', textContent: p.latin ?? '' }));
+      el('span', { className: 'latin', textContent: p.latin ?? '' }),
+      el('span', { className: 'zh', textContent: p.zh ?? '', lang: 'zh' }));
     item.dataset.id = p.id;
-    list.append(item);
+    item.dataset.search = [p.id, p.title, p.latin, p.zh, p.family, ...p.groups].join(' ').toLowerCase();
+    rows.set(p.id, item);
   }
-  $('#count').textContent = `${shown} shown`;
+  $('#presets').append(...rows.values());
+}
+function highlight() {
+  const previous = $('#presets li.active');
+  previous?.classList.remove('active');
+  previous?.removeAttribute('aria-current');
+  const selected = rows.get(state.id);
+  selected?.classList.add('active');
+  selected?.setAttribute('aria-current', 'true');
+}
+function renderList() {
+  if (!rows.size) return;
+  const words = $('#search').value.trim().toLowerCase().split(/\s+/), group = groupSelect.value;
+  let count = 0;
+  for (const p of presets) {
+    const item = rows.get(p.id);
+    const show = (!group || p.groups.includes(group)) && words.every(word => item.dataset.search.includes(word));
+    item.hidden = !show;
+    if (show) count++;
+  }
+  $('#count').textContent = `${count} shown`;
+  highlight();
 }
 $('#presets').addEventListener('click', (e) => {
   const li = e.target.closest('li');
@@ -107,8 +131,8 @@ function select(id) {
   state.id = id;
   state.overrides = {};
   state.settings = null;
-  state.head = -1;
-  renderList();
+  state.hostOnly = false;
+  highlight();
   generate({ frame: true });
 }
 
@@ -121,6 +145,8 @@ function renderControls() {
   $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].filter(Boolean).join(' · ');
   $('#hosted-note').hidden = p.owner !== 'plant';
   $('#standalone').checked = state.standalone;
+  $('#textures').checked = state.textures;
+  $('#resolution').value = state.resolution;
   const box = $('#controls');
   box.replaceChildren();
   // Stems, leaves, height and spread switch a Plant preset to its
@@ -165,6 +191,38 @@ $('#standalone').addEventListener('change', (e) => { state.standalone = e.target
 $('#resolution').addEventListener('change', (e) => { state.resolution = +e.target.value; generate(); });
 
 // ---- Display ----
+function displayLevel(level) {
+  const available = state.model?.levels.length === 3;
+  if (!available) level = 0;
+  if (level === 3 && state.head >= 0) {
+    state.head = -1;
+    stage.frame();
+  }
+  stage.setLevel(level);
+  for (const button of document.querySelectorAll('#levels button')) {
+    button.disabled = !available;
+    button.setAttribute('aria-pressed', Number(button.dataset.level) === level);
+  }
+  $('#wireframe').disabled = level === 3;
+  if (!state.model) return;
+  const triangles = level === 3 ? 2 : stage.root.children.reduce((sum, mesh) => sum + mesh.geometry.index.count / 3 * mesh.count, 0);
+  const groups = level === 3 ? 1 : state.model.groups.length;
+  const instances = level === 3 ? 1 : stage.root.children.reduce((n, mesh) => n + mesh.count, 0);
+  const count = (n, name) => `${n.toLocaleString()} ${name}${n === 1 ? '' : 's'}`;
+  $('#stats').textContent = [`L${level}`, count(triangles, 'triangle'), count(groups, 'group'),
+    count(instances, 'instance'), `${(state.model.ms / 1000).toFixed(1)} s`].join(' · ') +
+    (state.model.threads > 1 ? ' on ' + state.model.threads + ' threads' : '');
+  $('#focus').disabled = level === 3 || !state.model.heads?.length;
+}
+$('#levels').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (button && !button.disabled) displayLevel(Number(button.dataset.level));
+});
+$('#lighting').addEventListener('change', (e) => stage.setLighting(e.target.value));
+$('#backdrop').addEventListener('change', (e) => {
+  stage.setBackdrop(e.target.value);
+  $('#plain-color').hidden = e.target.value !== 'plain';
+});
 $('#wireframe').addEventListener('change', (e) => stage.setWireframe(e.target.checked));
 $('#ground').addEventListener('change', (e) => stage.setGround(e.target.checked));
 $('#rotate').addEventListener('change', (e) => { stage.autoRotate = e.target.checked; });
@@ -177,22 +235,72 @@ $('#focus').addEventListener('click', () => {
   stage.frame(heads[state.head]);
 });
 
-// ---- Export ----
+// ---- Share and download ----
+let noticeTimer;
+function notify(message) {
+  const notice = $('#notice');
+  notice.textContent = message;
+  notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 2200);
+}
+$('#share').addEventListener('click', async () => {
+  const link = location.href;
+  try {
+    await navigator.clipboard.writeText(link);
+    notify('Plant link copied');
+  } catch {
+    window.prompt('Copy this plant link', link);
+  }
+});
+const more = $('#more'), downloads = $('#downloads');
+function menu(open) {
+  downloads.hidden = !open;
+  more.setAttribute('aria-expanded', open);
+}
+more.addEventListener('click', () => menu(downloads.hidden));
+document.addEventListener('click', e => {
+  if (!downloads.hidden && !more.contains(e.target)) menu(false);
+});
+document.addEventListener('focusin', e => {
+  if (!downloads.hidden && !downloads.contains(e.target) && e.target !== more) menu(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !downloads.hidden) { menu(false); more.focus(); }
+});
 function download(blob, name) {
   const a = el('a', { href: URL.createObjectURL(blob), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 const baseName = () => `${state.id}-${state.settings?.seed ?? 'flora'}`;
+let exporting = false;
+function enableDownloads(ready) {
+  // During generation the canvas may still contain the previous specimen.
+  $('#export-glb').disabled = $('#export-baked').disabled = exporting || !ready;
+  $('#screenshot').disabled = !ready;
+}
 async function exportGLB(bake) {
-  status(`Exporting ${bake ? 'baked' : 'instanced'} GLB…`);
-  try { download(await stage.exportGLB({ bake }), `${baseName()}${bake ? '-baked' : ''}.glb`); status(''); } catch (e) { status(`Export failed: ${e.message}`, true); }
+  const name = `${baseName()}${stage.level ? '-L' + stage.level : ''}${bake ? '-baked' : ''}.glb`;
+  exporting = true;
+  enableDownloads(true);
+  status('Exporting GLB…');
+  try {
+    download(await stage.exportGLB({ bake }), name);
+    status('');
+  } catch (e) {
+    status(`Export failed: ${e.message}`, true);
+  } finally {
+    exporting = false;
+    enableDownloads(!busy && state.shown === state.id && !!state.model?.groups.length);
+  }
 }
 $('#export-glb').addEventListener('click', () => exportGLB(false));
 $('#export-baked').addEventListener('click', () => exportGLB(true));
 $('#export-recipe').addEventListener('click', () =>
   download(new Blob([JSON.stringify(recipe(), null, 1)], { type: 'application/json' }), `${baseName()}.flora.json`));
 $('#screenshot').addEventListener('click', async () => download(await stage.screenshot(), `${baseName()}.png`));
+$('#load').addEventListener('click', () => $('#import-recipe').click());
 $('#import-recipe').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -209,8 +317,7 @@ $('#import-recipe').addEventListener('change', async (e) => {
     state.textures = req.textures !== false;
     state.standalone = req.standalone === true;
     state.resolution = [64, 128, 256, 512].includes(req.resolution) ? req.resolution : 128;
-    $('#textures').checked = state.textures;
-    $('#resolution').value = state.resolution;
+    if (typeof plant.section === 'boolean') state.overrides.section = +plant.section;
     renderList();
     generate({ frame: true });
     if (req.host || req.binding) status('Explicit Plant host settings were replaced by the preset\'s own host.', true);
@@ -224,7 +331,7 @@ function spawn() {
   const lanes = new URLSearchParams(location.search).get('lanes');
   worker = new Worker(new URL(`./worker.js${lanes === null ? '' : `?lanes=${encodeURIComponent(lanes)}`}`, import.meta.url), { type: 'module' });
   worker.onmessage = (e) => receive(e.data);
-  worker.onerror = (e) => { busy = false; overlay(null); status(`Worker failed: ${e.message ?? 'see console'}`, true); };
+  worker.onerror = (e) => { clearInterval(timer); busy = false; overlay(null); status(`Worker failed: ${e.message ?? 'see console'}`, true); };
 }
 function generate({ frame = false } = {}) {
   writeHash();
@@ -232,6 +339,10 @@ function generate({ frame = false } = {}) {
   if (busy) { worker.terminate(); worker = null; }
   if (!worker) spawn();
   busy = true;
+  enableDownloads(false);
+  $('#focus').disabled = true;
+  for (const button of document.querySelectorAll('#levels button')) button.disabled = true;
+  if (frame) state.head = -1;
   const id = ++seq, started = performance.now(), title = byId.get(state.id).title;
   state.frameNext = state.frameNext || frame;
   worker.postMessage({ id, recipe: recipe() });
@@ -252,12 +363,13 @@ function receive(data) {
   // settings. Only its seed comes from the Flora recipe.
   state.hostOnly = data.generator === 'treegen';
   state.settings = state.hostOnly ? { seed: data.settings?.seed } : data.settings;
+  const level = state.frameNext ? 0 : stage.level;
+  state.shown = state.id;
   stage.show(data, { frame: state.frameNext });
+  displayLevel(level);
+  enableDownloads(data.groups.length > 0);
   state.frameNext = false;
   renderControls();
-  const instances = data.groups.reduce((n, g) => n + g.matrices.length / 16, 0);
-  $('#stats').textContent = `${data.triangles.toLocaleString()} triangles · ${data.groups.length} groups · ${instances.toLocaleString()} instances · ${(data.ms / 1000).toFixed(1)} s${data.threads > 1 ? ` on ${data.threads} threads` : ''}`;
-  $('#focus').disabled = !(data.heads?.length);
 }
 function overlay(text) {
   $('#overlay').hidden = !text;
@@ -274,9 +386,9 @@ renderList();
 $('#presets li.active')?.scrollIntoView({ block: 'center' });
 generate({ frame: true });
 addEventListener('hashchange', () => {
-  const before = JSON.stringify([state.id, state.overrides, state.tint]);
+  const before = JSON.stringify(recipe());
   readHash();
-  if (JSON.stringify([state.id, state.overrides, state.tint]) !== before) {
+  if (JSON.stringify(recipe()) !== before) {
     renderList();
     $('#presets li.active')?.scrollIntoView({ block: 'center' });
     generate({ frame: true });

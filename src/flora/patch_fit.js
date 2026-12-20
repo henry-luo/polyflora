@@ -1,4 +1,4 @@
-// Port of home_flora/patch_fit.ls. A brush model is batched by material.
+// Port of flora/patch_fit.ls. A brush model is batched by material.
 // Retain its growth units so that the ordinary Flora triangle fitter can move
 // one blade or whole bloom. Ranges are [first grid, grid count] within the
 // corresponding material.

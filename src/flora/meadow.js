@@ -1,4 +1,4 @@
-// Port of home_flora/meadow.ls. The source recipes for these grasses only
+// Port of flora/meadow.ls. The source recipes for these grasses only
 // have distant painted cards. Grow the near blades with Plant's meadow
 // profile and instance Flora plumes on the seeded culms. All placements
 // stay in metres.

@@ -1,4 +1,4 @@
-// Port of home_flora/succulents.ls. Leafy succulents, columnar cacti and
+// Port of flora/succulents.ls. Leafy succulents, columnar cacti and
 // the arid TreeGen forms share one preset table.
 import * as organic from './variation.js';
 import * as layout from './placement.js';

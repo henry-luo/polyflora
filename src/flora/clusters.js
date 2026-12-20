@@ -1,4 +1,4 @@
-// Port of home_flora/clusters.ls. Small florets share one local mesh for
+// Port of flora/clusters.ls. Small florets share one local mesh for
 // an entire inflorescence.
 import * as contact from './contact.js';
 import * as g from './geometry.js';

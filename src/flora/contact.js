@@ -1,4 +1,4 @@
-// Port of home_flora/contact.ls. Stages B–D run in the generator. Each
+// Port of flora/contact.ls. Stages B–D run in the generator. Each
 // proposal pivots about the same attachment. Frames are orthogonal and
 // retain the original (possibly non-uniform) scale.
 import * as growth from './growth.js';

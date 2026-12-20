@@ -1,4 +1,4 @@
-// Port of home_flora/pileus.ls: TreeGen forest-floor.js fungi. One shared
+// Port of flora/pileus.ls: TreeGen forest-floor.js fungi. One shared
 // point evaluator keeps warts on the cap, registers the lamellae and
 // closes the rolled margin.
 import * as m from '../botany/mesh.js';

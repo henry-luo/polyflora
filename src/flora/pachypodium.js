@@ -1,4 +1,4 @@
-// Port of home_flora/pachypodium.ls. Local coordinates are fractions of
+// Port of flora/pachypodium.ls. Local coordinates are fractions of
 // the flowering plant. Keep the cork, spine bases and rosettes on the
 // same curved shoot through deformation.
 import * as m from '../botany/mesh.js';

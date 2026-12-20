@@ -1,6 +1,6 @@
 # PolyFlora
 
-Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **923 presets** or 111 cones and nuts, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
+Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **1,083 presets** or 111 cones and nuts, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
 **[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)**
 
@@ -17,13 +17,13 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 
 | | |
 |---|---|
-| **Browse** | 923 presets in 130 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers, Urban gardens, Cones and Nuts. Search by English, Chinese (中文) or Latin name. |
+| **Browse** | 1,083 presets in 137 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers, Urban gardens, Exotic species, Cones and Nuts. Search by English, Chinese (中文) or Latin name. |
 | **Edit** | Change any preset's recipe: seed, stems, height, spread, bloom size and opening, leaf nodes and scale, colour variation, ageing, weathering, asymmetry and more. Cut flowers also come as a cut stem, a bunch or a dried bunch, and bougainvillea has nine bract palettes. A cultivar tint recolours petals and bracts. |
 | **Grow without collisions** | Leaves, flowers, buds and fruit are posed so their triangles do not intersect. A triangle-level fitter tries rotations and scales around each organ's attachment point. |
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
-| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 923 presets, with a facts table and the live 3D model. Each page also has a photo and notes on the species. The cones and nuts have no pages of their own. |
+| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 1,083 presets, with a facts table and the live 3D model. The pages of the first 923 presets also have a photo and notes on the species; the exotic flowers and cultivars do not have them yet. The cones and nuts have no pages of their own. |
 
 ## Start here
 
@@ -40,6 +40,8 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | Floristry | 50 | anthurium, king protea, baby's breath, pampas grass, eucalyptus, ornamental cabbage |
 | Succulents and cacti | 127 | Queen Victoria agave, golden barrel, echeveria, houseleek, pachypodium, euphorbia, Christmas cactus, chollas |
 | Turkish sage | 1 | *Phlomis russeliana*, the first Flora model |
+| Exotic flowers | 60 | flame lily, giant granadilla, black bat flower, titan arum, purple pitcher plant, waratah, tall kangaroo paw, blood lily, winter aconite |
+| Orchids, tulips and chrysanthemums | 100 | 40 orchids (moth orchid hybrids such as 'Storyline', and species orchids), 30 tulips such as 'Queen of Night' and species tulips, 30 chrysanthemums such as the exhibition form 'Derek Bircumshaw' |
 | Cones and nuts | 111 | 47 conifer cones, such as Douglas fir, and 64 nuts and acorns; twelve can be shown in cutaway |
 
 455 of the garden plants and succulents were imported into PolyWorld from the PlantGen and ProcThreeTree collections. They grow through Flora's garden and desert generators like the other presets.
@@ -125,17 +127,17 @@ The fitter uses extra threads only when the page is cross-origin isolated, since
 
 ```bash
 npm test            # builds 12 presets end to end and checks the meshes
-npm run test:all    # all 923 presets (several minutes)
+npm run test:all    # all 1,083 presets (several minutes)
 ```
 
 ## How PolyFlora follows PolyWorld
 
 Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
 
-- **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
+- **One module per source.** `src/flora/garden.js` is `flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
 - **The fitter.** In PolyWorld, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
 - **Tracking.** `sync.json` records a hash of every PolyWorld source and data file as last ported. `node tools/sync.mjs status --source <checkout>` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync. PolyWorld's sources are not public yet, so these tools are for maintainers with a PolyWorld checkout.
-- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`). The latest sync added the imported presets, the cones and nuts, and changes to existing generators; a sample of 25 imported and changed presets, 9 cones and nuts (whole and in cutaway) and 4 Plant-hosted presets matches PolyWorld to within 3e-10, including bud and fruit stages. Queen Anne's lace, which now grows on Plant's kitchen-garden carrot, matches to within 6e-12 at its default stage and when flowering, fruiting and dry (`tests/parity.sh hosted`).
+- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`). The latest sync added the imported presets, the cones and nuts, and changes to existing generators; a sample of 25 imported and changed presets, 9 cones and nuts (whole and in cutaway) and 4 Plant-hosted presets matches PolyWorld to within 3e-10, including bud and fruit stages. Queen Anne's lace, which now grows on Plant's kitchen-garden carrot, matches to within 6e-12 at its default stage and when flowering, fruiting and dry (`tests/parity.sh hosted`). The most recent sync added 60 exotic flowers and 100 cultivated orchids, tulips and chrysanthemums, new flower forms such as campion, crocus, edelweiss, trillium and bloodroot, and seed capsules on the epiphytic orchids. All 160 new presets and 18 presets that use the new forms match PolyWorld to within 2e-9 (`tests/parity.sh catalog`). Six orchids with seed capsules and 12 other presets also match at bud, fruiting and dry stages, and four Plant-hosted presets match at their default stage, the cherry and almond also when fruiting.
 
 ### Known differences
 
@@ -150,7 +152,7 @@ Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. P
 index.html            viewer page (importmap for three.js)
 src/
   compose.js          recipe → fitted, surfaced specimen
-  flora/              Flora generators, one module per home_flora/*.ls
+  flora/              Flora generators, one module per flora/*.ls
   botany/             shared organ, patch and brush geometry (botany/*.ls)
   plant/             Plant hosts (plant/*.ls): the routes of the 26 hosted presets
   fit/                organ fitter (port of the native mesh_fit helper; lanes.js adds threads)

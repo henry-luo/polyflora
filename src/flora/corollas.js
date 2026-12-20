@@ -1,4 +1,4 @@
-// Port of home_flora/corollas.ls. Large flowers in a 100 mm local frame.
+// Port of flora/corollas.ls. Large flowers in a 100 mm local frame.
 // The stalk joins at the origin.
 import * as organic from './variation.js';
 import * as growth from './growth.js';

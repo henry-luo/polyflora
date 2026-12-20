@@ -1,7 +1,8 @@
-// Port of home_flora/surfaces.ls (level 0). One four-panel atlas per
+// Port of flora/surfaces.ls (level 0). One four-panel atlas per
 // specimen; vertex colours carry the pigment, the atlas the tissue relief.
 // Reduced levels and spine relief panels come with the Plant detail port.
 import * as nature from '../plant/nature_surface.js';
+import * as detail from './exotic_detail.js';
 import * as petals from './petal_surface.js';
 import * as levels from './levels.js';
 import * as g from './geometry.js';
@@ -73,19 +74,38 @@ export function atlas(n, seed, canopy = null, style = null) {
 }
 // PolyWorld's leaf_budget thins the long epiphyte leaf strips at reduced
 // levels only. PolyFlora builds level 0, so it is not ported.
-function layer(part, lod, textures, succulent, id, style) {
+const clamp01 = (x) => Math.max(0.0, Math.min(1.0, x));
+function layer(part, lod, textures, succulent, id, style, selection) {
   const kind = part.kind;
   const dry = style != null && petals.dry(kind);
   const panel = dry ? 2 : succulent && !kind.startsWith('flower') ? 2 : tile(kind);
   const patches = part.mesh.patchGrids;
-  let b;
+  let draw;
   if (patches != null) {
     if (lod !== 0) raise(error('Reduced Flora levels are not available yet'));
     const { spineMaps, ...rest } = part.mesh;
-    b = spineMaps == null ? part.mesh : rest;
-  } else b = levels.mesh(part.mesh, lod, panel, kind, part.matrices.length);
+    draw = spineMaps == null ? part.mesh : rest;
+  } else {
+    const leaf = selection && kind.startsWith('leaf');
+    // Retain the cross section of thin peduncles at grazing incidence.
+    const slender = selection && ['orchid-radiata', 'orchid-antennatum', 'tulip-kaufmanniana', 'tulip-sprengeri'].includes(id);
+    const rows = selection && id.startsWith('exotic-') ? detail.stem_and_leaves(id, kind, leaf)
+      : slender && kind === 'stem' ? [{ y: 38, x: 10 }, { y: 35, x: 10 }]
+      : !leaf ? null : slender ? [{ y: 40, x: 12 }, { y: 26, x: 8 }]
+      : id.startsWith('chrysanthemum-') ? [{ y: 34, x: 10 }, { y: 30, x: 4 }]
+      : id.startsWith('orchid-') ? (style == null ? [{ y: 30, x: 10 }, { y: 30, x: 8 }] : null)
+      : [{ y: 22, x: 8 }, { y: 17, x: 6 }];
+    // Three fruiting heads can carry 288 individual achenes. Retain every
+    // seed and simplify the rings of each one on mobile.
+    const source = rows != null ? { ...part.mesh, samples: rows }
+      : selection && kind === 'fruit-disc' && lod === 2 ? { ...part.mesh, samples: [null, { y: 3, x: 3 }] } : part.mesh;
+    draw = levels.mesh(source, lod, panel, kind, part.matrices.length);
+  }
+  // Rib highlights can exceed white on a pale bloom. Match GLB's normalized
+  // vertex colour range before the live renderer sees it.
+  const b = selection && (kind.startsWith('flower') || kind.startsWith('lip-')) ? { ...draw, colors: draw.colors.map(clamp01) } : draw;
   // Closed buds and green bracts must never carry the tepal spots.
-  const plain = panel === 1 && petals.marked(petals.base(style)) && !kind.startsWith('flower');
+  const plain = panel === 1 && petals.marked(petals.base(style)) && (!kind.startsWith('flower') || kind.includes('orchid-bud'));
   const use = textures && !plain && b.uvs != null && (part.mesh.patches != null || patches != null);
   return {
     ...part, mesh: b,
@@ -123,7 +143,7 @@ export function finish(model, req, atlas_cache = null) {
   const layers = model.groups.map((part) => cultivar(part.material != null ? part
     : layer(part, part.kind === 'stem' && ['winterberry', 'pussy-willow'].includes(model.settings.id) ? 0
       : lod === 2 && model.preserveLip === true && startsWith(part.kind, 'flower') ? 1 : lod, req.textures !== false, model.succulent,
-      model.settings.id, style), tint));
+      model.settings.id, style, model.petalStyle != null), tint));
   const mapped = layers.some((part) => part.material.atlas === true);
   // Keep the striped Aechmea maps at full resolution. The other distance
   // meshes can use smaller tissue maps unless a recipe specifies the size.

@@ -1,4 +1,4 @@
-// JS mirror of home_flora/temp/h_host.ls: the woody Plant host of
+// JS mirror of flora/temp/h_host.ls: the woody Plant host of
 // each preset, before compose.hosted mounts Flora's organs on it.
 import * as whole from '../../src/flora/whole.js';
 import * as trees from '../../src/plant/catalog.js';

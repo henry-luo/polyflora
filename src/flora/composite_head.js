@@ -1,4 +1,4 @@
-// Port of home_flora/composite_head.ls: a capitulum in its own 100 mm
+// Port of flora/composite_head.ls: a capitulum in its own 100 mm
 // frame. The involucre, disk and ligules travel as a unit in the contact
 // solver. Each disk is shared across its cohort.
 import * as life from '../botany/reproduction.js';
@@ -6,7 +6,50 @@ import * as g from './geometry.js';
 import * as p from './petals.js';
 import * as organic from './variation.js';
 import * as bloom from './bloom_stage.js';
-import { add, mul, max, min, range } from '../lambda/core.js';
+import { add, mul, max, min, range, or, round } from '../lambda/core.js';
+
+// Chicory and hawkweeds have strap-shaped florets all the way to the
+// centre. Each strap ends in five teeth and carries a forked style.
+export function ligulate(v) {
+  const ranks = or(v.rayRows, 1);
+  const color = or(v.styleColour, p.CREAM);
+  const neck = g.tube([[0, 0, 0], [0, 4, 0], [0, 10, 0], [0, 13, 0]], [3, 8, 11, 10], 14, v.green);
+  const rays = range(0, ranks - 1).map((row) => {
+    const u = row / ranks;
+    const n = Math.trunc(round(v.petals * (1 - 0.68 * u))), r = 9.3 - 7 * u;
+    const rise = 0.14 + 1.34 * u + (1 - v.opening) * (1.1 - 0.75 * u);
+    const span = ((ranks === 1 ? 1.0 : 0.78) * Math.PI) / n, length = (50 - r) * (1 - 0.45 * u);
+    const points = [];
+    for (let i = 0; i <= 12; i++)
+      for (let j = 0; j <= 10; j++) {
+        const t = i / 12.0, d = j / 5.0 - 1, cut = j % 2 === 0 ? 0.044 : 0;
+        const x = t - (cut + 0.048 * d * d) * t ** 8.0;
+        const bend = rise - 0.18 * t + 0.77 * v.wilt * t;
+        const y = x * length * Math.sin(bend) + 1.34 * t * (d * d + 0.16 * (j % 2) + 0.66 * d);
+        const a = span * d * (0.68 + 0.25 * t + 0.14 * Math.sin(Math.PI * t));
+        const pigment = mul(p.mix(v.base, v.tip, (1.0 - (1.0 - t) ** 3.0) * (1.0 - 0.54 * u)), 1 - 0.28 * u * (1 - t));
+        points.push(g.vertex(g.radial(a, r + x * length * Math.cos(bend), y), mul(pigment, 0.935 + 0.06 * (j % 2))));
+      }
+    const blade = g.grid(12, 10, false, points);
+    const poses = range(0, n - 1).map((j) => {
+      const k = v.key + 37 * row + j, a = (g.TAU * (j + 0.062 * g.random(k + 8))) / n + row * 2.4;
+      const scale = ranks === 1 ? 0.93 + 0.14 * g.random(k) : 0.86 + 0.26 * g.random(k);
+      return g.pose([0, 12 + row * 0.68, 0], a, 0.22 * (g.random(k + 57) - 0.5), scale, 1, scale);
+    });
+    return p.group('flower-ray' + String(row), blade, poses);
+  });
+  const style = g.merge([g.tube([p.ZERO, [0, 6, 0], [0, 10, 1]], [1.06, 0.88, 0.56], 6, v.base),
+    ...[-1, 1].map((side) => g.tube([[0, 9, 1], [side * 0.51, 12, 1], [side * 1.65, 13, 1.35], [side * 2, 12.7, 1.7]],
+      [0.39, 0.43, 0.37, 0.19], 5, color))]);
+  const tips = range(0, v.petals - 1).map((i) => {
+    const a = 2.39996 * i, u = Math.sqrt((i + 0.5) / v.petals);
+    return g.pose(g.radial(a, 7.9 * u, 12), a, -0.49 * u, 1, 0.71 + 0.39 * g.random(i + v.key), 1);
+  });
+  const bracts = v.longBracts == null ? [] : [
+    p.ring('bract', { base: mul(v.green, 0.67), tip: v.green, point: 0.93, fold: 0.09, flare: -0.85, taperedRim: true },
+      [[v.longBracts, 3, 1, 40, 8.2, 0.07 + 1.03 * (1 - v.opening)]], v.key)];
+  return [p.single('calyx', neck), p.bead('receptacle', v.base, 10, 4, 12), ...bracts, ...rays, p.group('style', style, tips)];
+}
 
 function ray(v, i) {
   const k = v.key + 137 * i;

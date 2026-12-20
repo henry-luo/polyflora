@@ -1,4 +1,4 @@
-// JS mirror of home_flora/temp/h_garden.ls: generate garden presets.
+// JS mirror of flora/temp/h_garden.ls: generate garden presets.
 import * as garden from '../../src/flora/garden.js';
 const ids = process.argv[2].split(',');
 const out = ids.map((id) => garden.generate(garden.DATA.find((x) => x.id === id), {}));

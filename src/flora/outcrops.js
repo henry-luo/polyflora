@@ -1,4 +1,4 @@
-// Port of home_flora/outcrops.ls: TreeGen nature/outcrops.js. Hollow,
+// Port of flora/outcrops.ls: TreeGen nature/outcrops.js. Hollow,
 // scalloped bell flowers.
 import * as v from '../lambda/scene/camera.js';
 import * as m from '../botany/mesh.js';

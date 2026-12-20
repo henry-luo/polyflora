@@ -1,4 +1,4 @@
-// Port of home_flora/florist_branches.ls. Evergreen sprays, cut berry
+// Port of flora/florist_branches.ls. Evergreen sprays, cut berry
 // branches and leafless winter stems.
 import * as tr from '../lambda/scene/transform.js';
 import * as forms from './fruit.js';

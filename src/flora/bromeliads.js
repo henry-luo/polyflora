@@ -1,4 +1,4 @@
-// Port of home_flora/bromeliads.ls: tank bromeliads. The central well is
+// Port of flora/bromeliads.ls: tank bromeliads. The central well is
 // enclosed by overlapping leaf sheaths. Each bract and its flowers share
 // an insertion on the rachis.
 import * as b from '../botany/brush.js';

@@ -1,4 +1,4 @@
-// Port of home_flora/florist_sprays.ls. A spray is a sequence of rooted
+// Port of flora/florist_sprays.ls. A spray is a sequence of rooted
 // branchlets. Sample one shared curve for a stem's rings and the insertion
 // points of the next order.
 import * as g from './geometry.js';

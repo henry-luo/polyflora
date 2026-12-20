@@ -1,4 +1,4 @@
-// Port of home_flora/sprays.ls. Flowers borne along an axis. Each site
+// Port of flora/sprays.ls. Flowers borne along an axis. Each site
 // carries its own short pedicel.
 import * as contact from './contact.js';
 import * as fruit from './fruit.js';

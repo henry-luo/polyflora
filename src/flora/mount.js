@@ -1,4 +1,4 @@
-// Port of home_flora/mount.ls. Resolve the visible detail region in the
+// Port of flora/mount.ls. Resolve the visible detail region in the
 // immutable balanced host. Preserve source IDs, including gaps from
 // reduction, through stage batching and fitting.
 import * as seeds from '../botany/seed_profiles.js';

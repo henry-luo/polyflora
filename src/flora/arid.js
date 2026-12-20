@@ -1,4 +1,4 @@
-// Port of home_flora/arid.ls. Flora owns all arid presets. Plant recipes
+// Port of flora/arid.ls. Flora owns all arid presets. Plant recipes
 // use the same surface emitters, in metres and linear RGB. Flora buffers use
 // millimetres and sRGB.
 import * as b from '../botany/brush.js';

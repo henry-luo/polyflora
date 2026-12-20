@@ -1,4 +1,4 @@
-// Port of home_flora/arid_crowns.ls: TreeGen nature/outcrops.js. Leaf
+// Port of flora/arid_crowns.ls: TreeGen nature/outcrops.js. Leaf
 // spines and vegetative plantlets.
 import * as m from '../botany/mesh.js';
 import * as flesh from './arid_leaf.js';

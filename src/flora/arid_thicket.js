@@ -1,4 +1,4 @@
-// Port of home_flora/arid_thicket.ls: TreeGen nature/thicket.js. Zigzag
+// Port of flora/arid_thicket.ls: TreeGen nature/thicket.js. Zigzag
 // branches, spiny columns and Madagascar pachypodium with swollen main stems.
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';

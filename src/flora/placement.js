@@ -1,4 +1,4 @@
-// Port of home_flora/placement.ls. Stage A. Reserve space before supports
+// Port of flora/placement.ls. Stage A. Reserve space before supports
 // and their children are generated.
 import * as architecture from '../plant/clonal_growth.js';
 

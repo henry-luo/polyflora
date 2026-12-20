@@ -1,4 +1,4 @@
-// Port of home_flora/foliage.ls. Garden leaves, shoots and stems.
+// Port of flora/foliage.ls. Garden leaves, shoots and stems.
 import * as bloom from './bloom_stage.js';
 import * as growth from '../plant/clonal_growth.js';
 import * as owners from '../botany/ownership.js';
@@ -7,8 +7,10 @@ import * as layout from './placement.js';
 import * as stages from './stages.js';
 import * as ages from './leaf_stages.js';
 import * as g from './geometry.js';
+import * as necks from './pedicels.js';
 import * as p from './petals.js';
-import { add, sub, mul, div, pow, max, min, sum, round, idiv } from '../lambda/core.js';
+import * as woodland from './woodland.js';
+import { add, sub, mul, div, pow, max, min, sum, round, idiv, or, truthy } from '../lambda/core.js';
 
 const norm2 = (v) => sum(mul(v, v));
 const range = (a, b) => {
@@ -29,11 +31,13 @@ function sample(sp, s, stage, t, v, phase) {
   const divided = ['bleeding-heart', 'dutchmans-breeches'].includes(sp.id);
   const lily = sp.genus === 'Lilium' || ['lily', 'lily-raceme', 'madonna-lily', 'tiger-lily'].includes(sp.id);
   const broad = form === 'paddle';
+  const arcuate = form === 'arcuate';
   const rib = lily ? Math.cos(18.0 * v + 1.8 * t) : broad ? Math.cos(g.TAU * (29.0 * t - 1.48 * d - 0.37 * d * d))
     : Math.cos(g.TAU * (7.0 * t - 0.82 * d - 0.56 * d * d));
   const cleft = lobe * (1.0 + Math.sin(22.0 * t + 0.55 * v + phase)) ** 2.0 * 0.42;
   const margin = 1.0 + teeth * Math.sin(t * (form === 'round' ? 52.0 : 139.0) + v * 1.4);
-  const taper = form === 'paddle' ? arc ** 0.51 * (0.81 + 0.46 * t)
+  const taper = arcuate ? arc ** 0.66 * (1.41 - 0.80 * t)
+    : form === 'paddle' ? arc ** 0.51 * (0.81 + 0.46 * t)
     : form === 'spoon' ? arc ** 0.52 * (0.26 + 1.13 * t)
     : form === 'tulip' ? (0.36 + 0.64 * arc ** 0.73) * (1.0 - t ** 4.0)
     : form === 'orchid' ? arc ** 0.41 * (0.71 + 0.46 * t)
@@ -49,7 +53,10 @@ function sample(sp, s, stage, t, v, phase) {
     : form === 'heart' || form === 'round' ? 0.21 * d * d * (1.0 - t) ** 4.0 * (1.0 - Math.exp(-42.0 * t)) : 0.0;
   const curl = form === 'sword' ? 0.075 : narrow ? 0.215 : 0.24;
   const grain = Math.sin(39.0 * t + phase) * Math.cos(17.0 * v + t * 5.0);
-  const vein = narrow ? 0.0 : (0.5 + 0.5 * rib) ** 6.0;
+  // On a broad trillium blade the two pairs of lateral veins start at the
+  // heel, bow out beside the midrib and converge towards the tip.
+  const vein = arcuate ? (0.5 + 0.5 * Math.cos(4.7 * Math.PI * d * (1.0 + 0.27 * t))) ** 8.0
+    : narrow ? 0.0 : (0.5 + 0.5 * rib) ** 6.0;
   const relief = narrow ? 0.004 * d : 0.071 * d - 0.09 * d * d - 0.012 * vein + 0.009 * grain;
   const green = sp.green != null ? sp.green : sp.id === 'lisianthus' ? [0.35, 0.53, 0.45]
     : sp.layout === 'orchid' || sp.id === 'anthurium' ? [0.14, 0.37, 0.19]
@@ -82,7 +89,9 @@ function sample(sp, s, stage, t, v, phase) {
     : min(0.13 * sp.width, sp.blade * (0.0057 + 0.28 * t));
   const side = (w * v + 0.095 * arc * Math.sin(4.0 * t + phase)) * sp.width * neck + v * heel * (1 - neck);
   const ribY = bladeY * sp.blade * neck + heel * (1 - neck) * (basal ? 0.0 : 0.19 - 0.27 * d * d);
-  return ages.point(s, stage, t, d, sp.width, sp.blade, [side, ribY, (t + (scallop - q) * neck + foot * (1 - t)) * sp.blade], rgb);
+  const turn = sp.leafCurl != null ? sp.leafCurl * t ** 6.0 : 0.0;
+  return ages.point(s, stage, t, d, sp.width, sp.blade,
+    [side, ribY - turn * sp.blade, (t + (scallop - q) * neck + foot * (1 - t) - 0.85 * turn * t * t) * sp.blade], rgb);
 }
 function pad(sp, s, stage, u, v) {
   const lotus = sp.outline === 'shield';
@@ -94,6 +103,19 @@ function pad(sp, s, stage, u, v) {
   const pos = g.radial(a, r * sp.width, y * sp.width);
   return ages.point(s, stage, u, 0.0, sp.width, sp.blade, pos, shade);
 }
+// The outer notch in a sorrel leaflet lies on the midrib. Both halves fold
+// upward from that rib and meet at the same petiole tip.
+function obcordate(sp, s, stage, t, v) {
+  const d = Math.abs(v);
+  const notch = 0.19 * Math.exp(-14 * d * d);
+  const length = t * (1.0 - t ** 3.0 * (notch + 0.36 * d ** 4.0));
+  const breadth = t ** 0.85 * (1.44 - 0.54 * t * t);
+  const crease = (1 - d) ** 14.0;
+  const vein = (0.5 + 0.5 * Math.cos(36 * t - 8 * d)) ** 5.0;
+  const c = add(mul(sp.green, 0.89 + 0.08 * t + 0.082 * vein), mul([0.16, 0.17, 0.09], crease));
+  const pt = [v * sp.width * (0.001 + 0.5 * breadth), sp.blade * t * (0.21 * d - 0.17 * t + 0.016 * vein), sp.blade * (0.003 + length)];
+  return ages.point(s, stage, t, d, sp.width, sp.blade, pt, c);
+}
 export function sheet(sp, s, i, leaflet = false) {
   const herb = sp.collection === 'wildflowers' && sp.count >= 4;
   const rows = leaflet || herb ? 36 : 68;
@@ -102,6 +124,11 @@ export function sheet(sp, s, i, leaflet = false) {
   if (['floating', 'shield'].includes(sp.outline)) {
     for (let u = 0; u <= 24; u++) for (let v = 0; v <= 86; v++) points.push(pad(sp, s, i, u / 24.0, v / 86.0));
     return g.grid(24, 86, false, points);
+  }
+  if (sp.form === 'bloodroot') return woodland.bloodroot_leaf(sp, s);
+  if (sp.outline === 'obcordate') {
+    for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) points.push(obcordate(sp, s, i, r / rows, (2.0 * c) / cols - 1.0));
+    return g.grid(rows, cols, false, points);
   }
   for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) points.push(sample(sp, s, i, r / rows, (2.0 * c) / cols - 1.0, 1.5 + i * 3.7));
   return g.grid(rows, cols, false, points);
@@ -118,7 +145,7 @@ export function axis(sp, s, i, phase = null) {
   const radial = s.spread * (sp.id === 'lily-raceme' && i === 0 && s.stems > 1 ? 0.67 : i === 0 && sp.id !== 'orchid' ? 0.075 : 0.77 + 0.34 * g.random(k + 2));
   const r = i === 0 || sp.form === 'spray' || (sp.layout != null && sp.layout !== 'solo') ? radial : layout.reach(radial, sp.diameter * s.size * 0.009);
   return {
-    a, h, r, k, id: sp.id, twining: sp.twining, dry: bloom.season(s),
+    a, h, r, k, id: sp.id, curved: sp.mount === 'curved', twining: sp.twining, dry: bloom.season(s), uprightShoots: sp.uprightShoots,
     cut: sp.form === 'florist' && s.preparation !== 0,
     spray: sp.layout === 'orchid' ? (sp.id === 'oncidium' ? 0.4 : 0.24) : null,
     fan: (i === 0 ? 1.38 : Math.sin(a) > 0 ? 1.68 : -1.36) + 0.32 * Math.sin(2.7 * i) + 0.19 * (g.random(k + 6) - 0.5),
@@ -144,6 +171,10 @@ function shoot(ax, t) {
   const arch = ax.id === 'orchid' || ax.id === 'bluebell';
   const bend = ax.id === 'orchid' ? 0.71 : 0.31;
   const reach = ax.cut === true ? ax.r * (0.061 + 0.939 * t * t) : ax.r * (0.14 + 0.86 * t + 0.10 * Math.sin(3.5 * t));
+  // Keep the bases spread out when a colony has erect shoots.
+  if (truthy(ax.raceme)) return g.radial(ax.a, ax.r * (0.12 * t + 0.88 * t ** 2.6), ax.h * (1.14 * t - 0.24 * t ** 6));
+  if (truthy(ax.uprightShoots)) return add(g.radial(ax.a, ax.r * (0.89 + 0.11 * t), ax.h * t),
+    g.radial(ax.a + 1.2, 0.022 * ax.h * Math.sin(Math.PI * t), 0));
   if (ax.twining) return add(g.radial(ax.a, reach, ax.h * t), g.radial(ax.a + t * 15.7, ax.h * 0.046 * Math.sin(1.57 * t), 0.0));
   if (ax.id === 'bleeding-heart') return heart_axis(ax, t);
   if (ax.id === 'snowdrop' || ax.id === 'iceland-poppy' || ax.id === 'blue-poppy' || ax.id === 'daffodil') {
@@ -166,9 +197,10 @@ function terminal(ax, t0, pos, dir, length = 0.0, gauge = null) {
   const base = shoot(ax, t0);
   const incoming = sub(base, shoot(ax, t0 - 0.002));
   const tangent = div(incoming, Math.sqrt(norm2(incoming)));
-  const curve = g.terminal_curve(base, tangent, pos, dir);
+  const curve = ax.curved && gauge == null ? necks.arc(base, tangent, pos, dir) : g.terminal_curve(base, tangent, pos, dir);
   const run = Math.sqrt(sum(pow(sub(shoot(ax, 1.0), base), 2)));
-  const steps = sum(mul(tangent, dir)) < (gauge == null ? 0.75 : 0.1) ? 36 : 20;
+  const steps = ax.curved ? (sum(mul(tangent, dir)) < -0.8 && gauge != null ? 72 : sum(mul(tangent, dir)) < 0.45 ? 40 : 24)
+    : sum(mul(tangent, dir)) < (gauge == null ? 0.75 : 0.1) ? 36 : 20;
   const node = round((steps * run) / (run + length)) / steps;
   const tip = {
     t0, base, node, pos, axis: dir, r: gauge, steps,
@@ -188,6 +220,13 @@ export function neck(ax, yaw, pitch, wilt) {
   const run = Math.sqrt(sum(pow(sub(tip, base), 2)));
   const end = add(base, g.radial(yaw, run * (1 - Math.cos(pitch)) / pitch, run * Math.sin(pitch) / pitch));
   return p.mix(tip, end, wilt);
+}
+export function curved_end(ax, start, yaw, pitch) {
+  const base = shoot(ax, start);
+  const incoming = necks.unit(sub(base, shoot(ax, start - 0.002)));
+  const dir = g.radial(yaw, Math.sin(pitch), Math.cos(pitch));
+  const delta = sub(shoot(ax, 1.0), base);
+  return necks.arc_end(base, incoming, dir, Math.sqrt(sum(mul(delta, delta))));
 }
 export function direct(ax, m, t0 = 0.87) {
   const dir = m.slice(4, 7);
@@ -214,7 +253,8 @@ export function pedicels(axes, sites, color) {
   const pigment = p.mix(color, [0.54, 0.40, 0.142], wilt);
   const branches = [];
   sites.forEach((q, i) => {
-    if (!single || i % n !== n - 1) branches.push(g.pedicel(q.root, q.pos, q.dir, q.gauge, pigment, q.steps, q.arch));
+    if (!single || i % n !== n - 1)
+      branches.push(q.parentDir != null ? necks.lateral(q, pigment) : g.pedicel(q.root, q.pos, q.dir, q.gauge, pigment, q.steps, q.arch));
   });
   const bracts = sites[0].bract == null ? [] : [p.lily_bracts(sites.map((q, i) =>
     (single && i % n === n - 1 ? { ...q, bract: contact.moved(q.bract, at(stems[idiv(i, n)], 1.0)) } : q)), wilt)];
@@ -226,17 +266,23 @@ export function stem(sp, ax) {
   const steps = heart ? 75 : ['daffodil', 'snowdrop', 'blue-poppy', 'iceland-poppy'].includes(sp.id) ? 76 : ax.tree || sp.id === 'cherry' || sp.id === 'orchid' ? 44 : 28;
   const color = ax.tree || sp.id === 'cherry' ? [0.34, 0.19, 0.13] : bark ? [0.34, 0.33, 0.133] : [0.331, 0.483, 0.165];
   const fade = ax.dry || 0.0;
-  const healthy = heart ? [0.38, 0.48, 0.29] : mul(color, 0.81);
-  const green = heart ? [0.61, 0.325, 0.254] : ax.tree || sp.id === 'cherry' ? [0.43, 0.284, 0.128] : [0.41, 0.552, 0.195];
+  const silver = sp.form === 'edelweiss' || truthy(sp.silverStem);
+  const healthy = silver ? mul(sp.green, 0.83) : sp.form === 'crocus' ? [0.67, 0.71, 0.55] : heart ? [0.38, 0.48, 0.29] : mul(color, 0.81);
+  const green = silver ? mul(sp.green, 1.15) : sp.form === 'crocus' ? sp.base : heart ? [0.61, 0.325, 0.254] : ax.tree || sp.id === 'cherry' ? [0.43, 0.284, 0.128] : [0.41, 0.552, 0.195];
   const base = p.mix(healthy, [0.36, 0.26, 0.10], fade);
   const pigment = p.mix(green, [0.62, 0.46, 0.17], fade);
   const tip = ax.tip;
   const stop = tip == null ? 1.0 : tip.t0;
+  const gauge = ax.curved ? necks.gauge(sp) : sp.gauge;
+  // Finish narrowing before the first lateral or the terminal arc.
+  const high = ['spike', 'panicle', 'tiers', 'fork'].includes(sp.layout) ? or(sp.axisStart, 0.55) : stop;
   const radii = range(0, steps).map((j) => {
-    const u = (stop * j) / steps;
-    return sp.gauge * (heart ? 1.24 - 0.64 * u - 0.42 * u ** 6.0 : 1.19 - 0.52 * u - 0.13 * u * u);
+    const u = (stop * j) / steps, v = min(1.0, u / high);
+    const width = gauge === sp.gauge ? gauge : p.mix(sp.gauge, gauge, v * v * (3 - 2 * v));
+    return width * (heart ? 1.24 - 0.64 * u - 0.42 * u ** 6.0 : 1.19 - 0.52 * u - 0.13 * u * u);
   });
   const path = range(0, steps).map((j) => shoot(ax, (stop * j) / steps));
+  if (tip == null && ax.curved && sp.layout === 'tiers') return necks.sweep(path, radii, 10, base, pigment, false, steps);
   if (tip == null) return g.stalk(path, radii, 10, base, pigment);
   // One sweep, with a short flared collar inside the receptacle when
   // the end flower has its own pedicel.
@@ -244,16 +290,18 @@ export function stem(sp, ax) {
   // segment follows the head even for a flower facing sideways.
   const samples = range(0, tip.steps).map((i) => {
     const t = i / tip.steps;
-    return tip.r == null ? t * (1.6 - 0.6 * t) : t;
+    return tip.r == null && !ax.curved ? t * (1.6 - 0.6 * t) : t;
   });
   const curve = samples.map((u) => tip_at(tip, u));
   const limit = g.bend_radius(curve);
   const r0 = min(radii[steps], limit);
   const r = tip.r == null ? null : min(tip.r, limit / 1.17);
-  const widths = samples.map((u) => (r == null ? p.mix(r0, min(0.54 * sp.gauge, limit), u)
+  const widths = samples.map((u) => (r == null ? p.mix(r0, min(0.54 * gauge, limit), u)
     : p.mix(r0, 0.63 * r, u * u * (3 - 2 * u)) + 0.51 * r * u ** 9.0));
-  return g.stalk([...path.slice(0, steps), ...curve, ...(r == null ? [] : [add(tip.pos, mul(tip.axis, tip.over))])],
-    [...radii.slice(0, steps), ...widths, ...(r == null ? [] : [1.17 * r])], 10, base, pigment);
+  const points = [...path.slice(0, steps), ...curve, ...(r == null ? [] : [add(tip.pos, mul(tip.axis, tip.over))])];
+  const sizes = [...radii.slice(0, steps), ...widths, ...(r == null ? [] : [1.17 * r])];
+  return ax.curved ? necks.sweep(points, sizes, 10, base, pigment, r != null, r == null ? 0 : steps)
+    : g.stalk(points, sizes, 10, base, pigment);
 }
 function unit(sp, s, a, pos, inclination, k, scale, rank, target = null) {
   const stage = rank >= 0.32 && rank <= 0.55 ? 0 : ages.phase(k, rank);
@@ -264,7 +312,7 @@ function unit(sp, s, a, pos, inclination, k, scale, rank, target = null) {
   const compound = sp.habit === 'compound' || feather;
   const rose = compound && sp.outline === 'rose' && sp.id !== 'astilbe';
   const basal = sp.habit === 'basal';
-  const petiole = sp.outline === 'floating' ? 1.28 : sp.outline === 'shield' ? 1.66
+  const petiole = sp.outline === 'arcuate' || truthy(sp.sessile) ? 0.028 : sp.outline === 'floating' ? 1.28 : sp.outline === 'shield' ? 1.66
     : sp.id === 'bird-of-paradise' || sp.habit === 'palm' ? 1.09
     : rose ? 1.37 : sp.id === 'wisteria' ? 1.72 : divided ? 1.14 : ['calla', 'anthurium'].includes(sp.id) ? 1.26
     : sp.form != null && ['tulip', 'lance', 'spoon'].includes(sp.outline) ? 0.027 : compound ? 0.83 : sp.habit === 'rosette' ? 0.39 : sp.habit === 'paired' ? 0.14 : 0.32;
@@ -280,7 +328,7 @@ function unit(sp, s, a, pos, inclination, k, scale, rank, target = null) {
   const end = target != null ? target : add(pos, g.radial(a, Math.cos(angle) * reach, Math.sin(angle) * reach));
   const r = sp.id === 'bird-of-paradise' ? 0.015 * length : min(2.25, length * 0.013);
   // Leaflets and petioles share the same centreline, including its bow.
-  const bow = petiole < 0.1 ? 0.0 : length * petiole * 0.062;
+  const bow = sp.outline === 'obcordate' ? -0.064 * end[1] : petiole < 0.1 ? 0.0 : length * petiole * 0.062;
   const path = range(0, 6).map((j) => {
     const u = j / 6.0;
     return add(p.mix(pos, end, u), [0.0, 4 * bow * u * (1 - u), 0.0]);
@@ -317,6 +365,7 @@ function unit(sp, s, a, pos, inclination, k, scale, rank, target = null) {
 function leaves(sp, s, axes) {
   const basal = sp.habit === 'basal';
   const rosette = sp.habit === 'rosette';
+  const oneNode = sp.whorl != null && sp.leafStart != null && sp.leafStart === sp.leafEnd;
   const paired = sp.habit === 'paired' || sp.id === 'banksia' || ['dahlia', 'cosmos', 'african-marigold'].includes(sp.id);
   // Reserve one sector for each basal leaf. Preserve the phyllotactic
   // order, with bounded jitter so two wide sheaths cannot start together.
@@ -329,17 +378,39 @@ function leaves(sp, s, axes) {
     })))
     : 0.15 * s.spread;
   const ring = basal ? range(0, s.leaves - 1).map((j) => [j, (2.39996 * j) % g.TAU]).sort((x, y) => x[1] - y[1]).map((x) => x[0]) : [];
-  const top = sp.twining ? 0.97 : sp.layout === 'orchid' ? 0.51 : sp.layout === 'cloud' ? 0.52 : sp.id === 'angel-trumpet' ? 1.01 : ['spike', 'spray', 'tiers', 'panicle'].includes(sp.layout) ? 0.57
+  const top = sp.leafEnd != null ? sp.leafEnd : sp.twining ? 0.97 : sp.layout === 'orchid' ? 0.51 : sp.layout === 'cloud' ? 0.52 : sp.id === 'angel-trumpet' ? 1.01 : ['spike', 'spray', 'tiers', 'panicle'].includes(sp.layout) ? 0.57
     : ['astilbe', 'lavender', 'tulip'].includes(sp.id) ? 0.53
     : ['lily-raceme', 'campion', 'poppy'].includes(sp.id) ? 0.68
     : sp.id === 'bleeding-heart' ? 0.51 : sp.id === 'cosmos' ? 0.71 : 0.91;
+  if (sp.form === 'bloodroot')
+    return range(0, s.leaves - 1).map((j) => {
+      const a = 2.67 + j * 2.4;
+      const foot = g.radial(a, sp.gauge * 2.5, 0), tip = g.radial(a, 0.24 * sp.blade, s.height * 0.42);
+      return unit(sp, s, a, foot, 0.55, s.seed + 31 * j, 1, 0.5, tip);
+    });
+  if (sp.outline === 'obcordate')
+    return range(0, s.leaves - 1).map((j) => {
+      const k = s.seed * 123 + j * 31;
+      const a = j * 2.39996 + 0.27 * g.random(k), u = Math.sqrt((j + 0.5) / s.leaves);
+      const foot = g.radial(a + 0.24, 0.64 * u * s.spread, 0);
+      const tip = g.radial(a, u * s.spread, s.height * (0.66 + 0.24 * g.random(k + 1) - 0.35 * u));
+      return unit(sp, s, a, foot, 0.14, k, 1.08 - 0.24 * u, 1.0 - u, tip);
+    });
+  if (sp.parent === 'orchid' && basal)
+    return range(0, s.leaves - 1).map((j) => {
+      const k = s.seed * 123 + j * 31;
+      const f = j / (s.leaves - 1.0), a = (j % 2 === 0 ? 1.45 : -1.62) + 0.48 * Math.sin(j * 2.34);
+      const pos = at(axes[0], (4 + 3 * j) / s.height);
+      return unit(sp, s, a, pos, 0.36 + 0.55 * f + 0.12 * g.random(k), k, 1.06 - 0.23 * f, f);
+    });
   if (basal || rosette)
     return range(0, s.leaves - 1).map((j) => {
       const k = s.seed * 123 + j * 31;
       const f = j / s.leaves;
       const a = basal ? (g.TAU * (ring.indexOf(j) + 0.21 * g.random(k))) / s.leaves : 2.39996 * j + g.random(k) * 0.38;
       const angle = sp.id === 'bird-of-paradise' ? 0.81 + 0.71 * f : sp.outline === 'shield' ? 0.55 + 0.69 * f : sp.outline === 'floating' ? 0.12 + 0.09 * f
-        : sp.id === 'orchid' ? 0.31 + 0.49 * f : ['calla', 'anthurium'].includes(sp.id) ? 0.72 + 0.68 * f
+        : sp.id === 'orchid' || sp.genus === 'Bletilla' ? 0.31 + 0.49 * f : ['calla', 'anthurium'].includes(sp.id) ? 0.72 + 0.68 * f
+        : rosette && sp.leafLift != null ? sp.leafLift + 0.38 * f
         : sp.outline === 'spoon' ? 0.27 + 0.51 * f : basal ? 0.95 + 0.62 * f : 0.36 + 0.8 * f;
       return unit(sp, s, a, g.radial(a, radius, 0.0), angle, k, 1.0, j / (s.leaves - 1.0));
     });
@@ -352,14 +423,15 @@ function leaves(sp, s, axes) {
         const a = sp.whorl != null ? ax.a + (g.TAU * j) / sp.whorl + 0.57 * Math.floor(j / sp.whorl) + 0.09 * g.random(k)
           : ax.a + j * (paired ? 1.571 : sp.layout === 'orchid' ? 3.14159 : 2.4) + side * Math.PI + 0.25 * g.random(k);
         const low = sp.leafStart != null ? sp.leafStart : ['frangipani', 'angel-trumpet', 'southern-magnolia'].includes(sp.id) ? 0.56 : 0.11;
-        const t = min(1.0, low + (top - low) * f + 0.025 * g.random(k + 14 - side));
-        out.push(unit(sp, s, a, at(ax, t), (sp.id === 'tulip' ? 0.82 : sp.outline === 'paddle' ? 0.26 : 0.05) + 0.48 * f + 0.29 * g.random(k + 1), k, 1.12 - 0.32 * f, j / (s.leaves - 1.0)));
+        const t = oneNode ? low : min(1.0, low + (top - low) * f + 0.025 * g.random(k + 14 - side));
+        out.push(unit(sp, s, a, at(ax, t), (sp.leafLift != null ? sp.leafLift : sp.id === 'tulip' ? 0.82 : sp.outline === 'paddle' ? 0.26 : 0.05) + 0.48 * f + 0.29 * g.random(k + 1),
+          k, 1.12 - 0.32 * f, oneNode ? 0.5 : j / (s.leaves - 1.0)));
       }
   return out;
 }
 export function build(sp, s, axes, branches) {
   const cut = sp.form === 'florist' && s.preparation !== 0;
-  const draft = cut && ['rosette', 'basal'].includes(sp.habit) ? [] : leaves(sp, s, axes);
+  const draft = truthy(sp.bareScape) || (cut && ['rosette', 'basal'].includes(sp.habit)) ? [] : leaves(sp, s, axes);
   let units = draft;
   if (['shield', 'floating'].includes(sp.outline)) {
     const sites = draft.map((q) => {
@@ -421,10 +493,13 @@ export function build(sp, s, axes, branches) {
   });
   const supports = axes.flatMap((ax) => range(0, 7).map((i) => contact.segment(at(ax, i / 8.0), at(ax, (i + 1) / 8.0), sp.gauge * (1.1 - 0.07 * i))));
   const spec = {
-    length: sp.blade, width: sp.width, stems: supports, rows: 68, solid: false,
-    cols: sp.outline === 'paddle' ? 33 : sp.width < 18 ? 7 : 23,
+    length: sp.blade, width: sp.width, stems: supports, rows: sp.form === 'bloodroot' ? 22 : 68, solid: false,
+    cols: sp.form === 'bloodroot' ? 85 : sp.outline === 'paddle' ? 33 : sp.width < 18 ? 7 : 23,
     step: 0.154, flex: sp.width > sp.blade * 0.14,
   };
-  return [p.single('stem', support), ...(groups.length === 0 || ['floating', 'shield'].includes(sp.outline) ? groups
-    : contact.foliage(groups, spec, sp.batch === true && s.preparation !== 3))];
+  const blades = groups.length === 0 || ['floating', 'shield'].includes(sp.outline) ? groups
+    : contact.foliage(groups, spec, sp.batch === true && s.preparation !== 3 && sp.leafHairs == null);
+  // Add hairs after blade flex so the strands follow the deformed surface.
+  return [p.single('stem', support), ...(sp.leafHairs == null ? blades
+    : blades.map((part) => ({ ...part, mesh: g.velvet(part.mesh, sp.leafHairs, 0.026 * sp.blade, 0.004 * sp.width) })))];
 }

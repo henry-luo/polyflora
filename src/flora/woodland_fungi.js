@@ -1,4 +1,4 @@
-// Port of home_flora/woodland_fungi.ls: TreeGen nature/woodland-fungi.js
+// Port of flora/woodland_fungi.ls: TreeGen nature/woodland-fungi.js
 // and bracket forms from forest-floor.js.
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';

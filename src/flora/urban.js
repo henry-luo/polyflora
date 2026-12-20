@@ -1,4 +1,4 @@
-// Port of home_flora/urban.ls: herbaceous garden plants. Sample a curved
+// Port of flora/urban.ls: herbaceous garden plants. Sample a curved
 // shoot once, then insert every petiole and pedicel on the segments of
 // that same sweep.
 import * as g from './geometry.js';

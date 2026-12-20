@@ -1,4 +1,4 @@
-// Port of home_flora/strelitzia.ls. The stalk bends into the base of the
+// Port of flora/strelitzia.ls. The stalk bends into the base of the
 // boat, with the sharp end along +X. The unopened inflorescence consists of
 // the closed boat alone.
 import * as p from './petals.js';

@@ -1,4 +1,4 @@
-// Port of home_flora/succulent_leaf.ls. Each leaf is a solid loft along +Z.
+// Port of flora/succulent_leaf.ls. Each leaf is a solid loft along +Z.
 // The upper face cups around the midline, while the rounded underside
 // stores water. The same surface locates the teeth.
 import * as organic from './variation.js';

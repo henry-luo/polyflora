@@ -1,4 +1,4 @@
-// Port of home_flora/orchid.ls: bilateral flowers in nature/epiphytes.js
+// Port of flora/orchid.ls: bilateral flowers in nature/epiphytes.js
 // and madagascar-flowers.js. The local side and vertical span the face of
 // each flower. Its column grows toward the viewer along the flower axis.
 import * as b from '../botany/brush.js';

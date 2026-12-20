@@ -1,4 +1,4 @@
-// Port of home_flora/andean_orchids.ls: TreeGen nature/ecuador-orchids.js.
+// Port of flora/andean_orchids.ls: TreeGen nature/ecuador-orchids.js.
 // Flower stalks retain the mounting origin. Grounding is applied only to
 // the finished free-standing specimen.
 import * as m from '../botany/mesh.js';

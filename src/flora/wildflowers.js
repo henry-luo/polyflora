@@ -1,4 +1,4 @@
-// Port of home_flora/wildflowers.ls: flowering shoots and lateral branches
+// Port of flora/wildflowers.ls: flowering shoots and lateral branches
 // of the daisy family.
 import * as g from './geometry.js';
 import * as p from './petals.js';

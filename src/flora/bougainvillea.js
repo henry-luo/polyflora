@@ -1,4 +1,4 @@
-// Port of home_flora/bougainvillea.ls. A trained Bougainvillea glabra with
+// Port of flora/bougainvillea.ls. A trained Bougainvillea glabra with
 // twisting leaders, long arching canes and short, densely flowering lateral
 // shoots. Coordinates in mm.
 import * as batch from './mesh_batch.js';

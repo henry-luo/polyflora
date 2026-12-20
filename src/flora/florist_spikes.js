@@ -1,4 +1,4 @@
-// Port of home_flora/florist_spikes.ls. Dense inflorescences. A node in
+// Port of flora/florist_spikes.ls. Dense inflorescences. A node in
 // local coordinates locates each repeating style, scale or spikelet. Their
 // parent is the inserted receptacle.
 import * as g from './geometry.js';

@@ -1,4 +1,4 @@
-// Port of home_flora/fungi.ls: TreeGen nature/forest-floor.js and
+// Port of flora/fungi.ls: TreeGen nature/forest-floor.js and
 // woodland-fungi.js adapted to the Flora clock. Dimensions are millimetres
 // after fitting the entire fruiting colony.
 import * as m from '../botany/mesh.js';

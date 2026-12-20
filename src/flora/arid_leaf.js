@@ -1,4 +1,4 @@
-// Port of home_flora/arid_leaf.ls. Sample both faces from one painted
+// Port of flora/arid_leaf.ls. Sample both faces from one painted
 // blade. The underside shares the exact serrated margins, including
 // twists, and rounds into the base and tip.
 import * as b from '../botany/brush.js';

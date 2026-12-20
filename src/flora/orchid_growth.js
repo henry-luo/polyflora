@@ -1,4 +1,4 @@
-// Port of home_flora/orchid_growth.ls: pseudobulbs, stems, aerial roots and
+// Port of flora/orchid_growth.ls: pseudobulbs, stems, aerial roots and
 // inflorescence placement from TreeGen nature/epiphytes.js and
 // madagascar-flowers.js.
 import * as m from '../botany/mesh.js';

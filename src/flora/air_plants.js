@@ -1,4 +1,4 @@
-// Port of home_flora/air_plants.ls: attached flowers and fruit of
+// Port of flora/air_plants.ls: attached flowers and fruit of
 // TreeGen's epiphytes.
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';

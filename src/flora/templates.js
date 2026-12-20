@@ -1,4 +1,4 @@
-// Port of home_flora/templates.ls. Local assemblies grow along +Y. The
+// Port of flora/templates.ls. Local assemblies grow along +Y. The
 // insertion is at the parent axis, including in the bud and fruit stages.
 // No catalogue or viewer dependencies. Solid apple fruit (crown.ls) is not
 // part of this port.

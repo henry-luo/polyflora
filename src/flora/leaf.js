@@ -1,4 +1,4 @@
-// Port of home_flora/leaf.ls. Normalised length t, signed distance across
+// Port of flora/leaf.ls. Normalised length t, signed distance across
 // each half u. Pull the shoulders behind the petiole attachment to make the
 // heart-shaped basal notch.
 import * as ages from './leaf_stages.js';

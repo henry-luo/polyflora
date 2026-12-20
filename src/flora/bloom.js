@@ -1,4 +1,4 @@
-// Port of home_flora/bloom.ls. One floret points along +Z. The two lips
+// Port of flora/bloom.ls. One floret points along +Z. The two lips
 // meet the same tube rim.
 import * as g from './geometry.js';
 import { add, sub, mul, min } from '../lambda/core.js';

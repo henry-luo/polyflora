@@ -1,4 +1,4 @@
-// Port of home_flora/fitting.ls. Final placement uses the indexed
+// Port of flora/fitting.ls. Final placement uses the indexed
 // triangles. Keep the stage meshes shared. The geometry query returns
 // indices into these admissible local frames.
 import * as tr from '../lambda/scene/transform.js';

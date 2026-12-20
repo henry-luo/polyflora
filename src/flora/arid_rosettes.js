@@ -1,4 +1,4 @@
-// Port of home_flora/arid_rosettes.ls: TreeGen nature/arid.js. Fleshy
+// Port of flora/arid_rosettes.ls: TreeGen nature/arid.js. Fleshy
 // leaves use sealed grids with a separate sample for each UV seam. The
 // individual rosettes share a growth stream.
 import * as m from '../botany/mesh.js';

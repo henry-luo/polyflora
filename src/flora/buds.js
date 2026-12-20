@@ -1,4 +1,4 @@
-// Port of home_flora/buds.ls. Length and radius are fractions of a nominal
+// Port of flora/buds.ls. Length and radius are fractions of a nominal
 // 100 mm open flower. cover is the reach of the protective tissue along the
 // closed corolla.
 import * as g from './geometry.js';
@@ -14,6 +14,7 @@ function bud_profile(v) {
   if (id === 'bluebell') return profile(69, 12, 0.08, 6, 0.24, 'bulb');
   if (id === 'orchid') return profile(38, 14.3, 0.14, 3, 0.19, 'ovate');
   if (id === 'campion') return profile(49, 10.7, 0.91, 5, 0.32, 'spire');
+  if (f === 'campion') return profile(v.calyxLength + 18, v.calyxWidth + 5.7, 0.84, 5, 0.28, 'spire');
   if (id === 'cherry') return profile(38, 14.1, 0.51, 5, 0.64, 'round');
   if (id === 'buttercup') return profile(32, 14, 0.85, 5, 0.42, 'round');
   if (id === 'angel-trumpet') return profile(118, 6.9, 0.47, 5, 1.29, 'flute');
@@ -30,9 +31,11 @@ function bud_profile(v) {
   if (f === 'lotus') return profile(58, 17, 0.79, 4, 0.67, 'water');
   if (id === 'african-marigold') return profile(37, 12, 0.81, 8, 0.27, 'disc');
   if (id === 'cornflower') return profile(47, 15, 0.8, 9, 0.0, 'disc');
+  if (f === 'ligulate') return profile(34, 12, 0.87, 9, 0.18, 'disc');
   if (f === 'ray' || among(id, ['strawflower', 'yarrow'])) return profile(26, 17, 0.94, 11, 0.15, 'disc');
   if (f === 'fuchsia') return profile(74, 10.5, 0.13, 4, 0.2, 'flute');
   if (f === 'urn') return profile(38, 15, 0.15, 6, 0.2, 'round');
+  if (f === 'crocus') return profile(88, 11, 0.04, 3, 0.44, 'bulb');
   if (f === 'nod') return profile(59, 11, 0.22, 3, 0.24, 'bulb');
   if (among(id, ['frangipani', 'crepe-jasmine', 'periwinkle'])) return profile(58, 7.8, 0.18, 5, 2.08, 'flute');
   if (among(id, ['ixora', 'pentas', 'phlox', 'lilac', 'firebush', 'flowering-tobacco'])) return profile(77, 7, 0.19, v.petals, 1.1, 'flute');

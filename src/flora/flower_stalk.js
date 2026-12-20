@@ -1,4 +1,4 @@
-// Port of home_flora/flower_stalk.ls. Brush patches use the same cubic
+// Port of flora/flower_stalk.ls. Brush patches use the same cubic
 // handles and curvature limit as Flora's instanced stalks. A single sweep
 // carries the final free span into the head.
 import * as b from '../botany/brush.js';

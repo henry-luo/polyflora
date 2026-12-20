@@ -1,4 +1,4 @@
-// Port of home_flora/canopy_ferns.ls: strap leaves in a funnel or lobed
+// Port of flora/canopy_ferns.ls: strap leaves in a funnel or lobed
 // fronds on arching stipes.
 import * as m from '../botany/mesh.js';
 import * as b from '../botany/brush.js';

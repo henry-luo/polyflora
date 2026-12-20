@@ -1,4 +1,4 @@
-// Port of home_flora/catalog.ls. The Flora preset library: garden,
+// Port of flora/catalog.ls. The Flora preset library: garden,
 // florist, succulent, arid, epiphyte, urban, fungus and wildflower presets,
 // with families and extra groups.
 import * as seeds from '../botany/seed_profiles.js';
@@ -13,6 +13,8 @@ import * as bloom from './bloom_stage.js';
 import * as garden from './garden.js';
 import * as florist from './floristry.js';
 import * as wildflowers from './wildflowers.js';
+import * as cultivars from './cultivars.js';
+import * as life from '../botany/reproduction.js';
 import * as fungi from './fungi.js';
 import * as canopy from './epiphytes.js';
 import FAMILIES_DATA from '../../data/flora/families.json' with { type: 'json' };
@@ -31,6 +33,8 @@ const PRESETS = [
   ...garden.URBAN.map((sp) => ({ ...sp, controls: garden.controls(sp) })),
   ...(bloom.ENABLED ? fungi.DATA.map((sp) => ({ ...sp, controls: fungi.controls(sp) })) : []),
   ...(bloom.ENABLED ? wildflowers.DATA.map((sp) => ({ ...sp, controls: garden.controls(sp) })) : []),
+  ...(bloom.ENABLED ? life.EXOTICS.map((sp) => ({ ...sp, controls: garden.controls(sp) })) : []),
+  ...(bloom.ENABLED ? life.CULTIVARS.map((sp) => ({ ...sp, controls: garden.controls(sp) })) : []),
   ...(bloom.ENABLED ? IMPORTS.map((sp) => ({ ...sp, controls: sp.collection === 'succulents' ? desert.controls(sp) : garden.controls(sp) })) : []),
 ];
 // Botanical family always comes first. Extra groups can cross families.
@@ -67,6 +71,7 @@ export function entry(id) {
 }
 function draft(sp, options) {
   if (sp?.id === 'turkish-sage') return sage.generate(options);
+  if (['cultivars', 'exotics'].includes(sp?.collection)) return cultivars.grow(sp, garden.settings(sp, options));
   if (sp?.collection === 'wildflowers') return wildflowers.grow(sp, garden.settings(sp, options));
   if (sp?.collection === 'fungi') return fungi.generate(sp, options);
   if (sp?.collection === 'epiphytes') return canopy.generate(sp, options);

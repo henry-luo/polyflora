@@ -1,4 +1,4 @@
-// Port of home_flora/paperflower.ls. Bougainvillea glabra. A flower group
+// Port of flora/paperflower.ls. Bougainvillea glabra. A flower group
 // consists of three papery bracts, each carrying its own slender perianth on
 // the inner face of the midrib.
 import * as contact from './contact.js';

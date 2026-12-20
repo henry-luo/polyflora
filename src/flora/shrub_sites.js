@@ -1,4 +1,4 @@
-// Port of home_flora/shrub_sites.ls. Plant's single-flower and protea
+// Port of flora/shrub_sites.ls. Plant's single-flower and protea
 // heads emit adjacent petals on the same terminal shoot. The first source
 // slot names the complete head. Never infer these groups on arbitrary
 // hosts or from a thinned buffer.

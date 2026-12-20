@@ -1,4 +1,4 @@
-// Port of home_flora/cactus_organs.ls. Reproductive parts of TreeGen
+// Port of flora/cactus_organs.ls. Reproductive parts of TreeGen
 // nature/arid.js. Named pear and cereus fruit develop from flowers. Keep
 // unclassified beads with the host.
 import * as b from '../botany/brush.js';

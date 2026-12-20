@@ -1,4 +1,4 @@
-// Port of home_flora/floristry.ls. Florist cultivars use the same saved
+// Port of flora/floristry.ls. Florist cultivars use the same saved
 // settings and fitting pipeline as garden plants.
 import * as heads from './florist_heads.js';
 import * as branches from './florist_branches.js';

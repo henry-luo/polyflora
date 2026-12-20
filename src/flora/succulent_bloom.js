@@ -1,4 +1,4 @@
-// Port of home_flora/succulent_bloom.ls. Floral poses are measured at the
+// Port of flora/succulent_bloom.ls. Floral poses are measured at the
 // receptacle. A scape carries pendent bells, a branched cyme carries
 // stars, and cactus tubes grow from the areoles.
 import * as fruit from './fruit.js';

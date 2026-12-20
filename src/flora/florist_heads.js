@@ -1,4 +1,4 @@
-// Port of home_flora/florist_heads.ls. Layered corollas and compound heads.
+// Port of flora/florist_heads.ls. Layered corollas and compound heads.
 // Keep the broad petals separate for contact folding. Tiny florets use a
 // shared local mesh rooted on the head.
 import * as g from './geometry.js';

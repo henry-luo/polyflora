@@ -1,4 +1,4 @@
-// Port of home_flora/cactus.ls. The same rib coordinates drive skin,
+// Port of flora/cactus.ls. The same rib coordinates drive skin,
 // areoles, spines and flower tubes. Local +Y points out of an areole. All
 // offsets reuse the adult geometry.
 import * as organic from './variation.js';

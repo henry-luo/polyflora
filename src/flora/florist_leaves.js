@@ -1,4 +1,4 @@
-// Port of home_flora/florist_leaves.ls. Blade-local length is +Z. The same
+// Port of flora/florist_leaves.ls. Blade-local length is +Z. The same
 // midrib coordinates drive the vein pattern, margin, holes, age curl and the
 // true cutouts of adult Monstera.
 import * as g from './geometry.js';

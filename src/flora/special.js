@@ -1,4 +1,4 @@
-// Port of home_flora/special.ls. Bilateral flowers, bulbous plants and
+// Port of flora/special.ls. Bilateral flowers, bulbous plants and
 // fused corollas.
 import * as bloom from './bloom_stage.js';
 import * as contact from './contact.js';
@@ -50,14 +50,50 @@ function trumpet(sp, opening, u, a) {
   const stripe = (0.5 + 0.5 * lobes) ** 8.0;
   return g.vertex(g.radial(-a - 1.08 * twist, radius * (1.0 - 0.23 * wilt - fold), h - 19.0 * wilt + twist * (9 + 8 * lobes)), mul(pigment, 0.92 + 0.053 * Math.cos(30 * a) - 0.32 * stripe));
 }
+// Form two interleaved whorls around the pale tube. The margins overlap in
+// angle but the inner tepals follow a smaller radius throughout.
+function early_crocus(sp, outer) {
+  const opening = sp.opening;
+  const tint = outer ? p.mix(sp.tip, sp.base, 0.2) : sp.tip;
+  const points = [];
+  for (let i = 0; i <= 25; i++)
+    for (let j = 0; j <= 16; j++) {
+      const u = i / 25.0, v = j / 8.0 - 1.0, d = Math.abs(v);
+      const span = 0.54 + 0.22 * Math.sin(Math.PI * u) - 0.17 * u;
+      const a = v * span + 0.046 * u * u;
+      const flare = (outer ? 6.0 : 1.0) + opening * (outer ? 38 : 32);
+      const r = 2.0 + flare * u + Math.sin(Math.PI * u) * (outer ? 9 : 6);
+      const y = (91 - 18 * opening) * u - 17 * u ** 4.0 * d * d + (outer ? 0 : 1.6);
+      const rib = Math.cos(14 * v + 0.49 * u);
+      const c = p.mix(sp.base, tint, 1.0 - (1.0 - u) ** 2.0);
+      points.push(g.vertex(g.radial(a, r * (1.0 + 0.008 * rib), y), mul(c, 0.946 + 0.048 * rib)));
+    }
+  const blade = g.grid(25, 16, false, points);
+  return p.group(outer ? 'flower-outer' : 'flower-inner', blade, [0, 1, 2].map((j) =>
+    g.pose(p.ZERO, (g.TAU * j) / 3 + (outer ? 0.0 : Math.PI / 3), 0.0, 1.0, 0.97 + 0.08 * g.random(sp.key + j), 1.0)));
+}
 function crocus(sp, k, lift) {
-  const shell = p.ring('flower', { old: sp.old, base: sp.base, tip: sp.tip, point: 0.65, fold: 0.146, curl: 0.21, twist: 0.025 },
-    [[3, 2, 0, 89, 43, 1.00 + lift * 0.43], [3, 1, 2, 82, 41, 1.17 + lift * 0.32]], k);
-  const styles = [0, 1, 2].map((i) => {
-    const a = (i * g.TAU) / 3.0;
-    return g.tube([p.ZERO, [0.0, 46.0, 0.0], g.radial(a, 9.0, 67.0)], [1.1, 1.36, 2.0], 7, [1.0, 0.36, 0.021]);
-  });
-  return [shell, p.single('stigmas', g.merge(styles)),
+  const early = sp.form === 'crocus';
+  const shell = early ? [early_crocus(sp, true), early_crocus(sp, false)]
+    : [p.ring('flower', { old: sp.old, base: sp.base, tip: sp.tip, point: 0.65, fold: 0.146, curl: 0.21, twist: 0.025 },
+      [[3, 2, 0, 89, 43, 1.00 + lift * 0.43], [3, 1, 2, 82, 41, 1.17 + lift * 0.32]], k)];
+  const styles = early ? [g.tube([p.ZERO, [0, 29, 0], [0, 46, 0]], [1.5, 1.2, 1.6], 8, p.GOLD),
+    ...[0, 1, 2].map((i) => {
+      const a = (i * g.TAU) / 3;
+      return g.tube([[0, 45, 0], g.radial(a, 4, 57), g.radial(a, 10, 64), g.radial(a, 12, 65), g.radial(a, 13, 65)],
+        [1.15, 1.34, 2.35, 1.81, 0.3], 9, [1.0, 0.47, 0.03]);
+    })]
+    : [0, 1, 2].map((i) => {
+      const a = (i * g.TAU) / 3.0;
+      return g.tube([p.ZERO, [0.0, 46.0, 0.0], g.radial(a, 9.0, 67.0)], [1.1, 1.36, 2.0], 7, [1.0, 0.36, 0.021]);
+    });
+  const filaments = early ? [
+    p.bead('receptacle', sp.base, 3.3, 5, 2),
+    p.single('filament', g.merge([0, 1, 2].map((i) => {
+      const a = (i * g.TAU) / 3.0 + 0.8;
+      return g.tube([g.radial(a, 2, 2), g.radial(a, 6, 21), g.radial(a, 8, 37)], [1.3, 1.0, 0.75], 7, p.GOLD);
+    })))] : [];
+  return [...shell, ...filaments, p.single('stigmas', g.merge(styles)),
     p.group('anther', p.ball(p.GOLD), [0, 1, 2].map((i) => {
       const a = (i * g.TAU) / 3.0 + 0.8;
       return g.pose(g.radial(a, 10.0, 46.0), a, -0.21, 2.3, 14.0, 2.3);

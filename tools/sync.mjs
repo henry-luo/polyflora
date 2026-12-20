@@ -2,7 +2,7 @@
 // Keep PolyFlora in step with PolyWorld, where Flora is developed in Lambda.
 //
 // Every JavaScript module names its source in its first comment ("Port of
-// home_flora/garden.ls"). sync.json records a SHA-256 of each source and
+// flora/garden.ls"). sync.json records a SHA-256 of each source and
 // data file as it was when last ported, so a release can see exactly which
 // modules need their upstream diffs carried over.
 //
@@ -37,8 +37,8 @@ const publish = (text) => text
   .replace(/"plant\d+"(\s*:)/g, '"plant"$1');
 const DATA = {
   'data/botany/shared.json': 'botany/shared.json',
-  ...Object.fromEntries(['arid', 'chinese', 'defaults', 'epiphytes', 'families', 'floristry', 'fungi', 'imports', 'seed_profiles', 'species', 'succulents', 'urban', 'wildflowers']
-    .map((n) => [`data/flora/${n}.json`, `home_flora/${n}.json`])),
+  ...Object.fromEntries(['arid', 'chinese', 'cultivars', 'defaults', 'epiphytes', 'exotics', 'families', 'floristry', 'fungi', 'imports', 'seed_profiles', 'species', 'succulents', 'urban', 'wildflowers']
+    .map((n) => [`data/flora/${n}.json`, `flora/${n}.json`])),
   'data/plant/rules.json': 'plant/rules.json',
   'data/plant/woody.json': 'plant/woody.json',
 };
@@ -64,7 +64,7 @@ function modules() {
   const map = {};
   for (const path of walk(join(ROOT, 'src'))) {
     const head = readFileSync(path, 'utf8').split('\n').slice(0, 3).join(' ');
-    const m = /port of (?:the [^.]*?)?((?:home_flora|botany|plant)\/[\w/]+\.(?:ls|cpp|hpp))/i.exec(head);
+    const m = /port of (?:the [^.]*?)?((?:flora|botany|plant)\/[\w/]+\.(?:ls|cpp|hpp))/i.exec(head);
     if (m) map[relative(ROOT, path)] = m[1];
   }
   return map;
@@ -75,13 +75,13 @@ function sourceCommit() {
   if (COMMIT != null) return { commit: COMMIT, dirty: false };
   try {
     const head = execFileSync('git', ['-C', SOURCE, 'rev-parse', 'HEAD']).toString().trim();
-    const dirty = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'home_flora', 'botany', PLANT]).toString().trim() !== '';
+    const dirty = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'flora', 'botany', PLANT]).toString().trim() !== '';
     return { commit: head, dirty };
   } catch { return { commit: null, dirty: null }; }
 }
 const load = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : { source: {}, sources: {}, data: {} });
 
-if (given == null || !existsSync(join(resolve(ROOT, given), 'home_flora'))) {
+if (given == null || !existsSync(join(resolve(ROOT, given), 'flora'))) {
   console.error('No PolyWorld checkout found. Pass --source <path> or set POLYWORLD_ROOT.');
   process.exit(1);
 }
@@ -141,7 +141,7 @@ if (command === 'status') {
     const { commit, dirty } = sourceCommit();
     let changed = [];
     if (COMMIT == null) try {
-      changed = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'home_flora', 'botany', PLANT]).toString()
+      changed = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'flora', 'botany', PLANT]).toString()
         .split('\n').filter((line) => /\.(ls|json)$/.test(line)).map((line) => line.slice(3).replace(/^plant\d*\//, 'plant/'));
     } catch { /* no git */ }
     const ported = targets.map((js) => map[js]);

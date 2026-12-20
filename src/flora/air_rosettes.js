@@ -1,4 +1,4 @@
-// Port of home_flora/air_rosettes.ls: non-orchid forms from
+// Port of flora/air_rosettes.ls: non-orchid forms from
 // nature/epiphytes.js and ecuador-epiphytes.js. A mounted specimen starts
 // at its host, including the Spanish moss curls.
 import * as b from '../botany/brush.js';

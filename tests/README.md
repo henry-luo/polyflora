@@ -45,11 +45,11 @@ Flora organs.
 
 **Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant
 presets through `compose.generate`, which fits the mounted organs) and sends
-every query to PolyWorld's native helper (`home_flora/temp/mesh-fit`, built by
-`home_flora/tools/mesh_fit.sh build`). The two must answer identically.
+every query to PolyWorld's native helper (`flora/temp/mesh-fit`, built by
+`flora/tools/mesh_fit.sh build`). The two must answer identically.
 
 ```bash
-node tests/fit_check.mjs <checkout>/home_flora/temp/mesh-fit rose,babys-breath
+node tests/fit_check.mjs <checkout>/flora/temp/mesh-fit rose,babys-breath
 ```
 
 **Speed and identity.** `tools/bench.mjs` builds presets in worker threads,

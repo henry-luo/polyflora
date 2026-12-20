@@ -1,4 +1,4 @@
-// Port of home_flora/compose.ls: a Flora v2 recipe becomes a fitted,
+// Port of flora/compose.ls: a Flora v2 recipe becomes a fitted,
 // surfaced specimen. Flora's own presets grow standalone. The Plant
 // presets grow on a whole TreeGen host (whole.request picks it), with
 // Flora's organs mounted on woody hosts. PolyFlora builds level 0.

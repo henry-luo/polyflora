@@ -1,4 +1,4 @@
-// Port of home_flora/sage.ls. Phlomis russeliana. Separate reusable organ
+// Port of flora/sage.ls. Phlomis russeliana. Separate reusable organ
 // surfaces from seeded placements.
 import * as organic from './variation.js';
 import * as contact from './contact.js';

@@ -1,4 +1,4 @@
-// Port of home_flora/stages.ls. The apex stays in focus. Rank the other
+// Port of flora/stages.ls. The apex stays in focus. Rank the other
 // stems by a seeded permutation so even a small clump has distinct stages.
 // Reuse meshes across like stages.
 import * as g from './geometry.js';

@@ -1,4 +1,4 @@
-// Port of home_flora/epiphytes.ls: one growth path for standalone Flora
+// Port of flora/epiphytes.ls: one growth path for standalone Flora
 // specimens and Plant branch mounts. Grids stay in local coordinates
 // until the entire plant has been shaped.
 import * as b from '../botany/brush.js';
@@ -10,6 +10,7 @@ import * as stages from './brush_stages.js';
 import * as organic from './variation.js';
 import * as ages from './leaf_stages.js';
 import * as orchids from './orchid_growth.js';
+import * as capsules from './orchid_capsules.js';
 import * as andes from './andean_orchids.js';
 import * as air from './air_rosettes.js';
 import * as ferns from './canopy_ferns.js';
@@ -76,14 +77,20 @@ function tissue(p, q, s) {
 function patches(sp, recipe, s) {
   const p = b.settings(recipe, { specimen: { form: sp.habit, count: s.units, width: sp.width * s.leafSize * 0.01 } });
   const params = { ...p, flowering: s.opening !== 0, bloomScale: or(s.size, 100) * 0.01, opening: 0.42 + or(s.opening, 100) * 0.0058 };
-  const parts = stages.apply_stage(params, grow(params), s);
-  return parts.filter((q) => q.organ == null || params.flowering).map((q) => tissue(p, q, s));
+  const raw = grow(params);
+  // Keep the reproductive frame constant across ripening. Shortening a
+  // nectar spur into a capsule must not resize the entire parent plant.
+  const calibrated = s.bloomStage > 100 && params.flowering && capsules.dimensions(sp.id) != null;
+  const frame = calibrated ? b.frame(recipe, raw.map((q) => tissue(p, q, s))) : null;
+  const parts = stages.apply_stage({ ...params, capsuleFrame: frame }, raw, s);
+  return { grids: parts.filter((q) => q.organ == null || params.flowering).map((q) => tissue(p, q, s)), frame };
 }
 export function tree(sp, recipe) {
   const item = legacy(sp.id);
   const s = settings(item, { seed: recipe.seed, bloomStage: recipe.bloomStage });
   const r = sp.kind !== 'fern' ? recipe : { ...recipe, spread: recipe.spread * recipe.frondArch, frondWidth: recipe.frondWidth };
-  return b.finish(r, patches(item, r, s));
+  const model = patches(item, r, s);
+  return b.finish(r, model.grids, model.frame);
 }
 function layer(p, grids, bounds, kind) {
   const data = b.finish(p, grids, bounds);
@@ -113,8 +120,9 @@ export function generate(sp, opts) {
   const s = settings(sp, opts);
   const recipe = { seed: s.seed, height: s.height * 0.001, spread: s.spread * 0.01, lean: s.lean * 0.01,
     variation: s.leafVariation * 0.01, detail: 'closeup', leaf: sp.leaf, tips: sp.tips, variant: 'natural' };
-  const grids = patches(sp, recipe, s);
-  const frame = b.frame(recipe, grids);
+  const model = patches(sp, recipe, s);
+  const grids = model.grids;
+  const frame = model.frame ?? b.frame(recipe, grids);
   const body = patches_fit.body(grids);
   const flowers = grids.filter((q) => q.organ != null);
   const layers = [layer(recipe, body, frame, 'leaf-epiphyte'),
@@ -126,6 +134,7 @@ export function generate(sp, opts) {
     .map((h) => ({ h, score: sp.habit === 'citrata' ? h.pos[2] - h.pos[1] : h.pos[2] }))
     .filter(({ h }) => h.diameter > 0.44 * biggest)
     .sort((x, y) => y.score - x.score)
-    .map(({ h }) => ({ ...h, diameter: max(s.height * (['blush', 'spanish', 'baccifera'].includes(sp.habit) ? 0.165 : 0.09), h.diameter) }));
+    .map(({ h }) => ({ ...h, diameter: model.frame != null ? h.diameter
+      : max(s.height * (['blush', 'spanish', 'baccifera'].includes(sp.habit) ? 0.165 : 0.09), h.diameter) }));
   return { epiphyte: true, species: sp.latin, settings: s, heads: targets, diameter: targets[0].diameter, groups: layers };
 }

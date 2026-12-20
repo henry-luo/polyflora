@@ -1,4 +1,4 @@
-// Port of home_flora/layers.ls. Independent petal rows allow the outer and
+// Port of flora/layers.ls. Independent petal rows allow the outer and
 // central florets to open differently.
 import * as p from './petals.js';
 import * as g from './geometry.js';

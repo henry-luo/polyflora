@@ -1,4 +1,4 @@
-// Port of home_flora/whole.ls. Canonical full specimens use the growth
+// Port of flora/whole.ls. Canonical full specimens use the growth
 // owner. Explicit hosts and arrangements keep their original recipe and
 // editable dimensions.
 import * as catalog from './catalog.js';

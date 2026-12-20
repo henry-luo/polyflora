@@ -1,4 +1,4 @@
-// Port of home_flora/arid_spurge.ls: TreeGen nature/madagascar-flowers.js.
+// Port of flora/arid_spurge.ls: TreeGen nature/madagascar-flowers.js.
 // Spurge stems and spotted foliage.
 import * as m from '../botany/mesh.js';
 import * as flesh from './arid_leaf.js';

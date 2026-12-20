@@ -1,4 +1,4 @@
-// Port of home_flora/leaf_stages.ls. Share a handful of blade surfaces
+// Port of flora/leaf_stages.ls. Share a handful of blade surfaces
 // across the plant. Older nodes are closer to the ground on an upright stem
 // and farther out in a basal rosette.
 import * as bloom from './bloom_stage.js';

@@ -1,4 +1,4 @@
-// Port of home_flora/racemes.ls. Long axes carry individual flowers on
+// Port of flora/racemes.ls. Long axes carry individual flowers on
 // short pedicels.
 import * as fruit from './fruit.js';
 import * as g from './geometry.js';

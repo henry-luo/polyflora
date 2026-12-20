@@ -1,4 +1,4 @@
-// Port of home_flora/ecuador_orchid.ls: TreeGen nature/ecuador-orchids.js.
+// Port of flora/ecuador_orchid.ls: TreeGen nature/ecuador-orchids.js.
 // The flower faces out from its spray. Keep the lip below the column
 // independent of the stalk pitch.
 import * as m from '../botany/mesh.js';

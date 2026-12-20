@@ -23,7 +23,7 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
-| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 923 presets, with a facts table and the live 3D model. 468 pages also have a photo and notes on the species; the 455 imported presets get theirs later, and the cones and nuts have no pages yet. |
+| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 923 presets, with a facts table and the live 3D model. Each page also has a photo and notes on the species. The cones and nuts have no pages yet. |
 
 ## Start here
 

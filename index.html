@@ -55,10 +55,10 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
   #more { border-radius: 0 7px 7px 0; border-left: 1px solid #ffffff45; width: 34px; }
   #more[aria-expanded=true] svg { transform: rotate(180deg); }
   #downloads, #notice { position: absolute; top: calc(100% + 7px); right: 0; border-radius: 9px; box-shadow: 0 6px 24px #122e2426; }
-  #downloads { padding: 5px; background: var(--panel); border: 1px solid var(--line); min-width: 184px; }
+  #downloads { z-index: 1; padding: 5px; background: var(--panel); border: 1px solid var(--line); min-width: 184px; }
   #downloads button { width: 100%; justify-content: flex-start; padding: 0 10px; font-weight: 500; color: var(--ink); }
   #downloads button:hover { background: var(--accent-soft); }
-  #notice { right: 18px; background: #183d2c; color: white; padding: 8px 13px; }
+  #notice { pointer-events: none; right: 18px; background: #183d2c; color: white; padding: 8px 13px; }
   aside { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
   #picker { border-right: 1px solid var(--line); }
   #editor { border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 14px 20px; }

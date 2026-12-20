@@ -33,6 +33,11 @@ try {
   assert.equal(await page.evaluate(() => window.link), page.url());
   assert.match(page.url(), /stems=5&tint=dc3258&resolution=64/);
   await page.click('#more');
+  // The transient Share confirmation must not obscure the first option.
+  assert.ok(await page.$eval('#export-baked', button => {
+    const r = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }), 'Baked GLB must be clickable immediately after Share');
   await page.keyboard.press('Escape');
   assert.equal(await page.$eval('#downloads', el => el.hidden), true);
 

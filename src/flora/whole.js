@@ -3,13 +3,8 @@
 // editable dimensions.
 import * as catalog from './catalog.js';
 import * as owners from '../botany/ownership.js';
-import * as plants from '../plant/recipe.js';
 import { or } from '../lambda/core.js';
 
-// PolyFlora does not port the kitchen-garden, spice and orchard nature
-// routes of Plant hosts (plant/nature.js). Their Flora presets grow as
-// standalone specimens instead.
-const unported = (name) => ['kitchen-garden', 'spices', 'orchard'].includes(plants.entry(name).specimen?.collection);
 export function request(req) {
   if (req.version === 3) return req;
   const plant = req.plant;
@@ -20,7 +15,7 @@ export function request(req) {
   const custom = plant.stems != null || plant.leaves != null || plant.height != null ||
     plant.spread != null || plant.leafSize != null || or(plant.preparation, 0) !== 0;
   if (req.host != null || req.binding != null || req.standalone === true || link?.owner !== 'plant') return req;
-  if ((custom || unported(link.name)) && req.standalone == null) return { ...req, standalone: true };
+  if (custom && req.standalone == null) return { ...req, standalone: true };
   const woody = link.binding != null;
   const seed = or(plant.seed, 27);
   const wide = ['bigleaf-hydrangea', 'pincushion-protea'].includes(sp.id);

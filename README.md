@@ -23,7 +23,7 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | The address bar always holds the preset and the settings you changed, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
-| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 923 presets, with a facts table and the live 3D model. Each page also has a photo and notes on the species. The cones and nuts have no pages yet. |
+| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 923 presets, with a facts table and the live 3D model. Each page also has a photo and notes on the species. The cones and nuts have no pages of their own. |
 
 ## Start here
 
@@ -48,14 +48,15 @@ In PolyWorld, 26 of these plants grow on a whole-plant host from Plant, PolyWorl
 
 | Plant host | Presets |
 |---|---|
-| Crop | sunflower, Queen Anne's lace (standalone, see below) |
+| Crop | sunflower |
+| Kitchen-garden carrot | Queen Anne's lace |
 | Fern | leatherleaf fern |
 | Wild grass, with Plant's own blades and plumes | pampas grass, hare's-tail grass |
 | Climbing rose | Banks' rose |
 | Woody shrub, with Flora's flowers mounted on it | bigleaf hydrangea, king protea, fuchsia, ixora, dog rose, Japanese quince, banksia, mock orange, gardenia, lilac, camellia, firebush, rugosa rose, forsythia, pincushion protea |
 | Woody tree, with Flora's flowers or fruit mounted on it | cherry, golden chain, southern magnolia, silk tree, almond |
 
-The woody hosts paint their own bark and leaf textures. Flora fits its flowers to the host's flower cards and replaces them, keeping the native card wherever a flower would collide. Tick **Standalone Flora specimen**, or add `"standalone": true` to the recipe, to see Flora's own specimen of these plants instead. PolyWorld now grows Queen Anne's lace on its kitchen-garden carrot, a Plant route this release does not port, so PolyFlora grows it as a standalone specimen.
+The woody hosts paint their own bark and leaf textures. Flora fits its flowers to the host's flower cards and replaces them, keeping the native card wherever a flower would collide. Tick **Standalone Flora specimen**, or add `"standalone": true` to the recipe, to see Flora's own specimen of these plants instead.
 
 ## The species wiki
 
@@ -134,13 +135,13 @@ Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. P
 - **One module per source.** `src/flora/garden.js` is `home_flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
 - **The fitter.** In PolyWorld, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
 - **Tracking.** `sync.json` records a hash of every PolyWorld source and data file as last ported. `node tools/sync.mjs status --source <checkout>` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync. PolyWorld's sources are not public yet, so these tools are for maintainers with a PolyWorld checkout.
-- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`). The latest sync added the imported presets, the cones and nuts, and changes to existing generators; a sample of 25 imported and changed presets, 9 cones and nuts (whole and in cutaway) and 4 Plant-hosted presets matches PolyWorld to within 3e-10, including bud and fruit stages.
+- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`). The latest sync added the imported presets, the cones and nuts, and changes to existing generators; a sample of 25 imported and changed presets, 9 cones and nuts (whole and in cutaway) and 4 Plant-hosted presets matches PolyWorld to within 3e-10, including bud and fruit stages. Queen Anne's lace, which now grows on Plant's kitchen-garden carrot, matches to within 6e-12 at its default stage and when flowering, fruiting and dry (`tests/parity.sh hosted`).
 
 ### Known differences
 
 - JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in PolyWorld.
 - PolyWorld's version 3 Flora recipes, which grow a plant through its botanical lifecycle, are not ported. They stop with a "not ported" error.
-- PolyFlora ports the Plant routes that the 26 hosted presets use, at their default settings. Other Plant paths (palms, conifers, bananas, orchard trees, the kitchen garden, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
+- PolyFlora ports the Plant routes that the 26 hosted presets use, at their default settings. Other Plant paths (palms, conifers, bananas, orchard trees, spices, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
 - This release builds the full-detail level only. PolyWorld's reduced distance meshes, card atlases, spine relief panels, foliage mip chains, wind animation and foliage translucency are not included. The viewer draws Plant bark and leaves with three.js's standard material rather than Plant's own shaders.
 
 ## Project structure

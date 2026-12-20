@@ -2,7 +2,7 @@
  "source": {
   "commit": "c9f4eef1",
   "dirty": false,
-  "date": "2026-12-19"
+  "date": "2026-12-20"
  },
  "sources": {
   "botany/brush.ls": "689fb3a485d4fc0b52b0e45b2cc97866599c5d466bed696fda468057bf63da58",
@@ -67,7 +67,10 @@
   "home_flora/geometry.ls": "6d688095e725af6a07813d6c7b4d70370b752651aed22a5fb26c8cb08539c831",
   "home_flora/grass_heads.ls": "90db17a37c201313483d1c7bd27b59a7d33f1d094c55a5af1b339a2a6e8068aa",
   "home_flora/growth.ls": "8395613e5f4895c3c087200b1dee79bc32dbebb8e129295a5ec5b8b62cc04578",
+  "home_flora/harvest_organs.ls": "ccf8a87ce3f16efe014831fdae2651e2a73878b1c80c53cb0150e1c63b722c9e",
   "home_flora/inflorescence.ls": "3c51494261f8d17aeade26d6d78c36a84092a999250ebd2b403adc597b99c675",
+  "home_flora/kitchen_flowers.ls": "e69242b3fa19e06b84ba76462cf86af24248010235866cf464a33c9924e1ab4f",
+  "home_flora/kitchen_fruit.ls": "e11201ecc28b0f94c6719c6a2054ef87fc45327845ad95de6ca1e6824d111883",
   "home_flora/layers.ls": "6516861d56d517477563bcd14d6edf6bd3d4b5771bedccbf39958f06c7656aeb",
   "home_flora/leaf.ls": "a0d7ac416f93f31719312a1bdc6d91c96f184aa2a754113c85d480ee8c837161",
   "home_flora/leaf_stages.ls": "906e89516e590289f1c7c2e87775b9f7b02845ceb44b45e6a4c60fc09950ecc0",
@@ -144,11 +147,17 @@
   "plant/fern.ls": "abefe2bc829d2d6079267c476c3e8fb534df1deef498f1eeda3d16bb5f73d56f",
   "plant/fern_surface.ls": "965ccab2709678f8d1835693bfc9714bfc27d64fed21f255ad6e7e20342b99e3",
   "plant/foliage_worker.ls": "10dc0eca7f0e66143be34dd0a04cb080ade69af0d699b382d8b6cdac83407d7f",
+  "plant/fruit_skin.ls": "8527ef3845d96f3d28314f9c4e12ab92dd3ccbe67342a7af0dde7d6790daeff4",
   "plant/grass.ls": "77b3976fd13fc0d7e04e89d4a9330b46e1ee9859e5ab8bca0328162097980048",
   "plant/grid_distance.ls": "554f4e5e39133287c9dbe4dee1b32539e1fff62b3432a4e8d5833ef637e549dc",
   "plant/groups.ls": "f4e99f42dff4c5332d0d2550320df2e0d5e1d0b706feb555a11d1d030fa478bf",
   "plant/growth.ls": "900bbda5f442bb09c47f0d9fa0f76d4fc89cdb335c67a3f887abc4713a001688",
+  "plant/harvest.ls": "bf4efb11570f45ee247c32a6592bb3556c96cf678f751e2f38cf13cfa2b0ce0a",
+  "plant/harvest_leaves.ls": "ae06faf6781524f32608935aa8d3ce3e3454f6dd5e94fbd0af3ccd6ee1f5b666",
   "plant/junction.ls": "378cf4cb588cafacf48f9e1251f355a1723b38d8f7edeabbadd1f5b4f71ea42c",
+  "plant/kitchen.ls": "6e4fa4c43b419b5794d4176e68c0ec0f117b48904af272afa690a7272af13f69",
+  "plant/kitchen_harvest.ls": "7b563ea90286d3ccd86643c70f1443bc654034bbaaa9de1d6318e77bd798f56f",
+  "plant/kitchen_leaves.ls": "6c21ba10331e04c660187ffed5bb290bdc4ed317b8d2e6922e224c14ac130365",
   "plant/leaders.ls": "f7af8e66925c42677250add90a590ce48a0182033a53fc0b009674ee20ebe4d5",
   "plant/leaf_design.ls": "bae8a97d372ab92b475eac5d223509ed7ffadd32fd836fb8a1c3bb118059e433",
   "plant/leaf_mask.ls": "c07e083027c7757a79bf74f5b3285cd47faba0f0a5c9cc46dc723ea7763d0fc5",

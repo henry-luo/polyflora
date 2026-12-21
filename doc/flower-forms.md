@@ -101,13 +101,13 @@ The atlases, comparison sheets and individual views come from the Flora2 flower 
 
 ## Comparison sheets
 
-Expand a group below its sheet to compare individual flowers. Each strip shows the flower in a neutral material, then in profile, then in colour from the first angle. Select a plant name to open its 3D model or an image to see it at full size.
+Select a comparison heading to collapse or reopen its list. Each strip shows the flower in a neutral material, then in profile, then in colour from the first angle. Select a plant name to open its 3D model or an image to see it at full size.
 
 ### Open flowers
 
 [![Open flowers comparison sheet with 20 labelled forms](flower-forms/plate-open-flowers.jpg)](flower-forms/plate-open-flowers.jpg)
 
-<details>
+<details open>
 <summary>Compare all 20 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -141,7 +141,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Stars and lilies comparison sheet with 17 labelled forms](flower-forms/plate-stars-and-lilies.jpg)](flower-forms/plate-stars-and-lilies.jpg)
 
-<details>
+<details open>
 <summary>Compare all 17 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -172,7 +172,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Cups and rosettes comparison sheet with 24 labelled forms](flower-forms/plate-cups-and-rosettes.jpg)](flower-forms/plate-cups-and-rosettes.jpg)
 
-<details>
+<details open>
 <summary>Compare all 24 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -210,7 +210,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Bells and trumpets comparison sheet with 23 labelled forms](flower-forms/plate-bells-and-trumpets.jpg)](flower-forms/plate-bells-and-trumpets.jpg)
 
-<details>
+<details open>
 <summary>Compare all 23 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -247,7 +247,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Hoods and pouches comparison sheet with 16 labelled forms](flower-forms/plate-hoods-and-pouches.jpg)](flower-forms/plate-hoods-and-pouches.jpg)
 
-<details>
+<details open>
 <summary>Compare all 16 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -277,7 +277,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Spurs and wings comparison sheet with 14 labelled forms](flower-forms/plate-spurs-and-wings.jpg)](flower-forms/plate-spurs-and-wings.jpg)
 
-<details>
+<details open>
 <summary>Compare all 14 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -305,7 +305,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Fringes and filaments comparison sheet with 15 labelled forms](flower-forms/plate-fringes-and-filaments.jpg)](flower-forms/plate-fringes-and-filaments.jpg)
 
-<details>
+<details open>
 <summary>Compare all 15 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -334,7 +334,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Rays and discs comparison sheet with 20 labelled forms](flower-forms/plate-rays-and-discs.jpg)](flower-forms/plate-rays-and-discs.jpg)
 
-<details>
+<details open>
 <summary>Compare all 20 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -368,7 +368,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Doubles and quills comparison sheet with 24 labelled forms](flower-forms/plate-doubles-and-quills.jpg)](flower-forms/plate-doubles-and-quills.jpg)
 
-<details>
+<details open>
 <summary>Compare all 24 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -406,7 +406,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Bracts and brushes comparison sheet with 26 labelled forms](flower-forms/plate-bracts-and-brushes.jpg)](flower-forms/plate-bracts-and-brushes.jpg)
 
-<details>
+<details open>
 <summary>Compare all 26 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -446,7 +446,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Clusters and spikes comparison sheet with 24 labelled forms](flower-forms/plate-clusters-and-spikes.jpg)](flower-forms/plate-clusters-and-spikes.jpg)
 
-<details>
+<details open>
 <summary>Compare all 24 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |
@@ -484,7 +484,7 @@ Expand a group below its sheet to compare individual flowers. Each strip shows t
 
 [![Orchid lips and slippers comparison sheet with 41 labelled forms](flower-forms/plate-orchid-lips-and-slippers.jpg)](flower-forms/plate-orchid-lips-and-slippers.jpg)
 
-<details>
+<details open>
 <summary>Compare all 41 forms in three views</summary>
 
 | Plant and form | Shape · Profile · Colour |

@@ -40,6 +40,12 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 3. Move a slider. The plant regrows when you release it. **Randomise** picks a new seed and variation seed, and **Reset** restores the preset.
 4. Click **Download GLB** in the top bar. Open the arrow menu for a baked GLB, recipe JSON or PNG screenshot. Use **Load** next to **Recipe** to reopen a saved recipe.
 
+### Life stage
+
+Choose **Bud**, **Bloom**, **Fruit** or **Wither** below the plant name. The plant regrows with the same seed, camera and level of detail. **Fruit** is available for presets with modelled fruit, capsules or seed heads. **Reset** restores the preset's original stage.
+
+Shared links and recipe JSON keep the stage in `plant.bloomStage`. The four buttons select 0, 100, 200 and 300 respectively. Loading an intermediate value preserves it until you choose a stage. Non-flowering specimens omit these buttons. Cones and nuts keep their continuous **Stage** slider.
+
 ### View and export detail
 
 Each preset, shared link and imported recipe opens at **L0 Full**. The default view frames the entire specimen in **Open daylight** against a **Studio** background. Switch to **Forest light** for a stronger directional light or **Plain** to choose a solid background colour. **Focus bloom** cycles through the available flower heads on a 3D mesh.

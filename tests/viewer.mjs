@@ -28,7 +28,15 @@ try {
     const { stage, state } = polyflora;
     return [stage.level, stage.studio.visible, stage.sun.intensity, stage.hemi.intensity, state.model.atlas.size];
   }), [0, true, 1.65, 2.35, 64]);
-  assert.match(await page.$eval('#wiki-link', a => a.href), /wiki\/rose.html$/);
+  // Check the generated article without loading its photos or embedded model.
+  const wiki = await page.$eval('#wiki-link', async link => {
+    const html = await (await fetch(link.href)).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const editor = doc.querySelector('.editor-link');
+    return [link.textContent.trim(), link.pathname.split('/').pop(),
+      editor.textContent.trim(), new URL(editor.getAttribute('href'), link.href).hash];
+  });
+  assert.deepEqual(wiki, ['Wiki', 'rose.html', '3D editor', '#rose']);
   await page.click('#share');
   assert.equal(await page.evaluate(() => window.link), page.url());
   assert.match(page.url(), /stems=5&tint=dc3258&resolution=64/);
@@ -53,6 +61,30 @@ try {
     counts.push(await page.evaluate(() => polyflora.stage.root.children.reduce((n, m) => n + m.geometry.index.count * m.count / 3, 0)));
   }
   assert.ok(counts[0] > counts[1] && counts[1] > counts[2]);
+  // Changing the life stage should regrow the specimen with the same
+  // recipe, detail level and camera. The zero-valued bud must survive Share.
+  const selectedStage = () => page.$eval('#life-stage [aria-pressed=true]', b => b.textContent.trim());
+  const waitForStage = tick => page.waitForFunction(t => polyflora.state.model.settings.bloomStage === t &&
+    !document.querySelector('#export-glb').disabled, {}, tick);
+  assert.equal(await selectedStage(), 'Bloom');
+  await page.click('[data-stage="0"] svg');
+  await waitForStage(0);
+  assert.equal(await selectedStage(), 'Bud');
+  assert.ok(await page.evaluate(() => polyflora.state.model.heads.every(h => h.stage === 'bud')));
+  await page.click('#share');
+  const budLink = await page.evaluate(() => window.link);
+  assert.match(budLink, /stems=5&bloomStage=0&tint=dc3258&resolution=64/);
+  await page.click('[data-stage="200"]');
+  await waitForStage(200);
+  assert.equal(await selectedStage(), 'Fruit');
+  assert.ok(await page.evaluate(() => polyflora.state.model.groups.some(g => g.kind === 'fruit-hip')));
+  await page.click('[data-stage="300"]');
+  await waitForStage(300);
+  assert.equal(await selectedStage(), 'Wither');
+  assert.equal(await page.evaluate(() => polyflora.stage.level), 2);
+  assert.deepEqual(await pose(), initial);
+  await page.click('[data-stage="100"]');
+  await waitForStage(100);
   await page.click('#focus');
   assert.notDeepEqual(await pose(), initial);
   await page.click('#frame');
@@ -91,6 +123,14 @@ try {
   assert.deepEqual(await page.evaluate(async () => JSON.parse(await Object.values(window.files)[1].text())),
     await page.evaluate(() => polyflora.recipe()));
 
+  await page.goto(budLink);
+  await waitForStage(0);
+  assert.equal(await selectedStage(), 'Bud');
+  await page.click('#reset');
+  await waitForStage(100);
+  assert.equal(await selectedStage(), 'Bloom');
+  assert.equal(page.url(), site + '#rose&resolution=64');
+
   await page.type('#search', '月季');
   assert.ok(await page.$eval('#presets li[data-id="rose"]', li => !li.hidden));
   await page.click('#search', { clickCount: 3 });
@@ -101,6 +141,8 @@ try {
   await page.waitForFunction(() => polyflora.state.shown === 'cone-26');
   assert.equal(await page.evaluate(() => polyflora.stage.level), 0);
   assert.match(await page.$eval('#wiki-link', a => a.href), /wiki\/$/);
+  assert.ok(await page.$eval('#life-stage', el => el.hidden));
+  assert.equal(await page.$eval('#c-bloomStage', el => el.value), '200');
   await page.click('[data-level="2"]');
   await page.select('#c-section', '1');
   await page.waitForFunction(() => polyflora.state.settings.section && !document.querySelector('#export-glb').disabled);
@@ -142,10 +184,14 @@ try {
     for (let i = 0; i < images.length; i += 12) await Promise.all(images.slice(i, i + 12).map(check));
     return images.length;
   }, process.argv.includes('--all'));
-  for (const width of [320, 361, 383, 390, 405, 541, 871, 901]) {
+  for (const width of [320, 361, 371, 383, 390, 405, 441, 491, 541, 761, 871, 901]) {
     await page.setViewport({ width, height: 844 });
     assert.ok(await page.$eval('#more', el => el.getBoundingClientRect().right <= innerWidth), 'Download menu clipped at ' + width);
   }
+  await page.goto(site + '#lily&bloomStage=250');
+  await waitForStage(250);
+  assert.equal(await selectedStage(), 'Wither');
+  assert.ok(await page.$eval('[data-stage="200"]', button => button.disabled));
   await page.goto(site + '?embed#sunflower');
   await page.waitForFunction(() => window.polyflora?.state.shown === 'sunflower');
   assert.deepEqual(await page.evaluate(() => [
@@ -153,5 +199,5 @@ try {
     document.querySelector('#open-full').hash, getComputedStyle(document.querySelector('header')).display,
   ]), [0, 0, '#sunflower', 'none']);
   assert.deepEqual(errors, []);
-  console.log('PASS L0–L3, orbit, focus, downloads, Share, search, cutaway, embed and', checked, 'decoded previews');
+  console.log('PASS L0–L3, orbit, focus, life stages, downloads, Share, search, cutaway, embed and', checked, 'decoded previews');
 } finally { await browser.close(); }

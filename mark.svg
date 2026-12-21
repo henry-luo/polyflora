@@ -1,10 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <path fill="#206242" d="M19 39C18 28 23 22 19 14h3c3 9-1 16 1 25Z"/>
-  <path fill="#478957" d="M21 37Q5 37 2 21q15 1 19 16"/>
-  <path fill="#23674b" d="M21 37Q5 37 2 21l19 16m0-3q0-11 17-14Q35 33 21 34"/>
-  <path fill="#78b14e" d="M21 34q0-11 17-14Z"/>
-  <path fill="#ea6684" d="M12 13Q-1 6 13 5q3-11 9 0 14-6 8 5 11 8-3 9-6 12-10 0Q4 23 12 13"/>
-  <path fill="#bf355a" d="m19 12-2 7Q4 23 12 13L6 7Zm0 0 11-2q11 8-3 9Z"/>
-  <path fill="#f8a1a8" d="M13 5q3-11 9 0l-3 7Z"/>
-  <circle cx="19" cy="12" r="3.8" fill="#ffcf63"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-75 -78 150 150">
+  <defs>
+    <g id="petal">
+      <path d="M0 2C-32-12-39-57-24-67Q-12-75 0-64Q14-77 26-65C39-52 32-13 0 2Z"/>
+      <path fill="#8f003e" fill-opacity=".28" d="M0 2C-18-19 8-39 0-64Q14-77 26-65C39-52 32-13 0 2Z"/>
+    </g>
+    <clipPath id="fold"><path d="M-10 -78H40V0h-50Z"/></clipPath>
+  </defs>
+  <use href="#petal" fill="#ff6482"/>
+  <use href="#petal" fill="#f84167" transform="rotate(72)"/>
+  <use href="#petal" fill="#d91a50" transform="rotate(144)"/>
+  <use href="#petal" fill="#e82b5c" transform="rotate(216)"/>
+  <use href="#petal" fill="#ff5075" transform="rotate(288)"/>
+  <!-- Carry the fold over the join between the first and last petals. -->
+  <use href="#petal" fill="#ff6482" clip-path="url(#fold)"/>
+  <circle r="18" fill="#ffae30"/>
+  <circle cx="-2" cy="-2" r="15" fill="#ffe477"/>
 </svg>

@@ -1,6 +1,7 @@
 // PolyFlora page: pick a preset, edit its recipe, view and export it.
 import { Stage } from './scene.js';
 import * as catalog from '../flora/catalog.js';
+import { profile } from '../botany/reproduction.js';
 import { FORMS } from '../flora/floristry.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -140,12 +141,44 @@ function select(id) {
 }
 
 // ---- Recipe controls ----
+const lifeStage = $('#life-stage');
+function renderLifeStage(p) {
+  // Read the generated settings, including those of a whole Plant host.
+  // Cones and nuts have a continuous stage slider of their own.
+  const settings = state.shown === p.id ? state.model.settings : null;
+  lifeStage.hidden = settings?.bloomStage == null || p.collection === 'seed-organs' || p.collection === 'fungi';
+  if (lifeStage.hidden) return;
+
+  // Wildflowers make seed heads. Epiphytes, arid plants and staged
+  // Plant hosts build their own fruit outside the shared fruit profiles.
+  const fruit = profile(p.id) != null || p.collection === 'wildflowers' || p.collection === 'epiphytes' ||
+    (p.collection === 'succulents' && p.units != null) || state.hostOnly;
+  const tick = state.overrides.bloomStage ?? settings.bloomStage;
+  // Keep intermediate ticks from shared links and imported recipes intact.
+  const selected = tick < 100 ? 0 : tick > 200 ? 300 : tick > 100 && fruit ? 200 : 100;
+  for (const button of lifeStage.querySelectorAll('button')) {
+    const value = Number(button.dataset.stage);
+    button.disabled = value === 200 && !fruit;
+    button.title = button.disabled ? 'This preset has no fruit model' : '';
+    button.setAttribute('aria-pressed', value === selected);
+  }
+}
+lifeStage.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button || button.disabled) return;
+  const value = Number(button.dataset.stage);
+  if (value === (state.overrides.bloomStage ?? state.model.settings.bloomStage)) return;
+  state.overrides.bloomStage = value;
+  generate();
+});
+
 function renderControls() {
   const p = byId.get(state.id), s = state.settings ?? {};
   $('#preset-title').textContent = p.title;
   $('#preset-zh').textContent = p.zh ?? '';
   $('#preset-latin').textContent = p.latin ?? '';
   $('#preset-family').textContent = [p.family, ...p.groups.filter((g) => g !== p.family)].filter(Boolean).join(' · ');
+  renderLifeStage(p);
   $('#hosted-note').hidden = p.owner !== 'plant';
   $('#standalone').checked = state.standalone;
   $('#textures').checked = state.textures;
@@ -398,7 +431,7 @@ function receive(data) {
   status('');
   state.model = data;
   // A crop, fern, grass or climbing-rose host carries Plant's own
-  // settings. Only its seed comes from the Flora recipe.
+  // settings. Its seed and any supported life stage come from Flora.
   state.hostOnly = data.generator === 'treegen';
   state.settings = state.hostOnly ? { seed: data.settings?.seed } : data.settings;
   const level = state.frameNext ? 0 : stage.level;

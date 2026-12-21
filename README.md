@@ -2,9 +2,16 @@
 
 Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **1,083 presets** or 111 cones and nuts, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
-**[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)**
+**[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)** · **[Gardens](https://henry-luo.github.io/polyflora/garden.html)**
 
 PolyFlora is the public release of **Flora**, the flower and garden-plant generator in [PolyWorld](https://github.com/henry-luo/polyworld). Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
+
+**[Garden demos](https://henry-luo.github.io/polyflora/garden.html)**: three planted landscapes grown from Flora's bedding forms. Click a picture to walk around it in 3D.
+
+| | | |
+|:-:|:-:|:-:|
+| [![Ribbon: a curving border along a timber fence](docs/images/garden-ribbon.jpg)](https://henry-luo.github.io/polyflora/garden.html#ribbon) | [![Island: a sunny island bed by a drive](docs/images/garden-island.jpg)](https://henry-luo.github.io/polyflora/garden.html#island) | [![Rose walk: standard roses in a long curved island bed](docs/images/garden-walk.jpg)](https://henry-luo.github.io/polyflora/garden.html#walk) |
+| [Ribbon](https://henry-luo.github.io/polyflora/garden.html#ribbon) · fence border | [Island](https://henry-luo.github.io/polyflora/garden.html#island) · sunny island | [Rose walk](https://henry-luo.github.io/polyflora/garden.html#walk) · curved island |
 
 | | | | | |
 |:-:|:-:|:-:|:-:|:-:|
@@ -23,6 +30,7 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
 | **Share** | Click **Share** to copy a link to your preset and recipe changes, for example `#rose&stems=7&tint=d8336b`. |
 | **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
+| **Visit a garden** | The [garden demos](https://henry-luo.github.io/polyflora/garden.html) plant three landscapes from 26 bedding forms: a ribbon border along a fence, a driveway island and a rose walk, with 76, 66 and 80 crowns. Each opens from its reference camera and grows in a second or two. Orbit, pan and zoom around it. |
 | **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 1,083 presets, with a facts table and the live 3D model. Every page also has notes on the species, and 1,066 have a photo. Where no free photo of a named cultivar exists, the page shows a similar plant of the same species, or no photo: 17 tulip and chrysanthemum cultivars have none. The cones and nuts have no pages of their own. |
 
 ## Start here
@@ -134,12 +142,12 @@ cd polyflora
 node tools/serve.mjs
 ```
 
-Then open <http://localhost:8080>. Any static file server works, for example `python3 -m http.server`. Opening `index.html` directly from disk does not, because browsers block module workers on `file://`.
+Then open <http://localhost:8080>, or <http://localhost:8080/garden.html> for the garden demos. Any static file server works, for example `python3 -m http.server`. Opening `index.html` directly from disk does not, because browsers block module workers on `file://`.
 
 The fitter uses extra threads only when the page is cross-origin isolated, since they share memory. `tools/serve.mjs` sends the two headers this needs. Where a server cannot send them, as on GitHub Pages, the small service worker `sw.js` adds them, and the first visit reloads once. It uses up to four threads, leaving a core for the page. Add `?lanes=0` to the address (`http://localhost:8080/?lanes=0#rose`) to fit on one thread, or `?lanes=n` for n extra threads (at most 3). The viewer's status line shows the time and the number of threads used.
 
 ```bash
-npm test            # builds 12 presets end to end and checks the meshes
+npm test            # builds 12 presets and the three gardens, and checks the meshes
 npm run test:all    # all 1,083 presets (several minutes)
 node tests/levels.mjs --all  # L0–L2 meshes for all 1,194 models
 ```
@@ -159,28 +167,32 @@ Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. P
 - **One module per source.** `src/flora/garden.js` is `flora/garden.ls`, with the same functions in the same order. The first comment of each module names its source, so a sync ports only the diffs of the files that changed. `src/lambda/` holds the small part of Lambda's runtime the ports rely on.
 - **The fitter.** In PolyWorld, organ fitting runs in a native C++ helper (`mesh_fit.cpp`). `src/fit/` ports it, including libc++'s `nth_element`, so the collision hierarchy groups triangles in the same way. The port adds JavaScript-only speedups, listed at the top of `src/fit/mesh_fit.js`, that leave every answer unchanged. On a cross-origin isolated page, and in Node, it also spreads each organ's trial poses over several threads (`src/fit/lanes.js`): every thread keeps its own copy of the scene and makes the same choice as the single-threaded search, so the models stay bit-identical. Measured the same way, all 306 presets now generate about nine times faster than in PolyFlora 0.1.0; on an 8-core laptop the slowest takes about 4 s on one thread and 2.3 s on four. `node tools/bench.mjs --all --out times.json` times every preset and fingerprints each model; run it again with `--base times.json` after a change, to confirm that every model is still bit-identical (`--lanes n` adds n fitter threads per job, at most 3).
 - **Tracking.** `sync.json` records a hash of every PolyWorld source and data file as last ported. `node tools/sync.mjs status --source <checkout>` lists the sources that have changed since. `node tools/sync.mjs data` copies the JSON tables, and `node tools/sync.mjs mark` records a finished sync. PolyWorld's sources are not public yet, so these tools are for maintainers with a PolyWorld checkout.
-- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`). The latest sync added the imported presets, the cones and nuts, and changes to existing generators; a sample of 25 imported and changed presets, 9 cones and nuts (whole and in cutaway) and 4 Plant-hosted presets matches PolyWorld to within 3e-10, including bud and fruit stages. Queen Anne's lace, which now grows on Plant's kitchen-garden carrot, matches to within 6e-12 at its default stage and when flowering, fruiting and dry (`tests/parity.sh hosted`). The most recent sync added 60 exotic flowers and 100 cultivated orchids, tulips and chrysanthemums, new flower forms such as campion, crocus, edelweiss, trillium and bloodroot, and seed capsules on the epiphytic orchids. All 160 new presets and 18 presets that use the new forms match PolyWorld to within 2e-9 (`tests/parity.sh catalog`). Six orchids with seed capsules and 12 other presets also match at bud, fruiting and dry stages, and four Plant-hosted presets match at their default stage, the cherry and almond also when fruiting.
+- **Parity.** Before a release the ports are compared with PolyWorld's output for the same recipes (`tests/harness/` holds the JavaScript side). For this release, generated meshes and poses match PolyWorld to within 1e-6 for all 156 garden, 50 florist, 59 arid, 43 epiphyte, 33 urban, 36 fungus and 50 wildflower presets, apart from the leaf poses noted below. The 162 epiphyte, urban, fungus and wildflower presets also match at bud, fruiting and withering stages (`tests/parity.sh stage`). Fitted, surfaced models at the default bloom stage (`tests/parity.sh compose`) match to within 2e-9 for all 442 Flora presets, with the same exceptions. The 26 Plant-hosted presets, with their painted bark and leaf textures and mounted Flora organs, match PolyWorld to within 3e-10 (`tests/parity.sh hosted`). Every fitter query from all 468 presets returned exactly what the native helper returns (`tests/fit_check.mjs`). The latest sync added the imported presets, the cones and nuts, and changes to existing generators; a sample of 25 imported and changed presets, 9 cones and nuts (whole and in cutaway) and 4 Plant-hosted presets matches PolyWorld to within 3e-10, including bud and fruit stages. Queen Anne's lace, which now grows on Plant's kitchen-garden carrot, matches to within 6e-12 at its default stage and when flowering, fruiting and dry (`tests/parity.sh hosted`). The most recent sync added 60 exotic flowers and 100 cultivated orchids, tulips and chrysanthemums, new flower forms such as campion, crocus, edelweiss, trillium and bloodroot, and seed capsules on the epiphytic orchids. All 160 new presets and 18 presets that use the new forms match PolyWorld to within 2e-9 (`tests/parity.sh catalog`). Six orchids with seed capsules and 12 other presets also match at bud, fruiting and dry stages, and four Plant-hosted presets match at their default stage, the cherry and almond also when fruiting. The three garden landscapes match PolyWorld's scene descriptions at seed 20, with every crown, organ mesh, instance, site mesh, light and camera within 2e-8 (`tests/parity.sh landscape 4,5,6`).
 
 ### Known differences
 
 - JavaScript's `Math.sin`, `Math.cos` and `Math.pow` can differ from the C library in the last bit. Contact solving amplifies a few of these near-ties, so a small number of leaves in the rose, damask rose, wisteria, butterfly pea, Mexican snowball and some leafy succulents can sit at slightly different angles than in PolyWorld.
 - PolyWorld's version 3 Flora recipes, which grow a plant through its botanical lifecycle, are not ported. They stop with a "not ported" error.
 - PolyFlora ports the Plant routes that the 26 hosted presets use, at their default settings. Other Plant paths (palms, conifers, bananas, orchard trees, spices, growth simulation, habits other than natural, close-up crowns, shader graphs and editable rebuilds) stop with a "not ported" error.
+- The garden page draws PolyWorld's scene descriptions with three.js instead of Radiant. It decodes vertex colours from sRGB and scales light intensities by π, as Radiant does. Radiant's soft backlighting of leaves is not drawn, so the beds are a little darker, and the distant tree cards are a little lighter. PolyWorld's other garden studies, its editor and its stones are not ported.
 - The generator API returns full detail. The viewer derives its own lower levels using Flora’s surface grids, cone and nut builders, and [PolyPlant’s](https://github.com/henry-luo/polyplant) sampling and lighting code. Reduced meshes reuse the L0 fit without repeating collision repair. PolyWorld’s card atlases, spine relief panels, foliage mip chains and wind animation are outside this release.
 
 ## Project structure
 
 ```
 index.html            viewer page (importmap for three.js)
+garden.html           garden demos: three planted landscapes
 src/
   compose.js          recipe → fitted, surfaced specimen
   flora/              Flora generators, one module per flora/*.ls
   botany/             shared organ, patch and brush geometry (botany/*.ls)
   plant/             Plant hosts (plant/*.ls): the routes of the 26 hosted presets
+  garden/             the three landscapes: layout, site, fittings and scene (garden/*.ls)
   fit/                organ fitter (port of the native mesh_fit helper; lanes.js adds threads)
   lambda/             Lambda runtime helpers used by the ports
-  viewer/             three.js scene, page logic and generator worker
+  viewer/             three.js scene, page logic and generator workers, for the viewer and the gardens
 data/                 preset tables copied from PolyWorld
+assets/               ground and horizon textures for the gardens
 tests/                smoke test and PolyWorld parity harnesses
 tools/                local server, PolyWorld sync and wiki builder
 doc/wiki/             species wiki: generated pages, text/ sources and photos.json
@@ -189,7 +201,7 @@ docs/images/          gallery renders
 
 ## Credits
 
-Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant. [NOTICE.md](NOTICE.md) has its MIT licence. The viewer uses [three.js](https://threejs.org).
+Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant. [NOTICE.md](NOTICE.md) has its MIT licence. The gardens' ground and horizon textures come from [SeedThree](https://github.com/SkyeShark/SeedThree) by SkyeShark, also under the MIT licence. The viewer uses [three.js](https://threejs.org).
 
 ## Licence
 

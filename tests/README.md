@@ -4,7 +4,7 @@
 mesh, index and instance matrix.
 
 ```bash
-node tests/smoke.mjs                 # twelve presets, at least one per collection
+node tests/smoke.mjs                 # twelve presets, at least one per collection, and the gardens
 node tests/smoke.mjs rose,iris       # chosen presets
 node tests/smoke.mjs --all           # all 468
 ```
@@ -42,6 +42,15 @@ STAGE=160 POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh hosted
 With `STAGE` set, `hosted` grows the presets at that bloom stage, so the
 host's canopy carries Plant's own buds, flowers or fruit around the mounted
 Flora organs.
+
+`landscape` compares the garden page's scenes. Its ids are PolyWorld's study
+numbers: 4 (ribbon), 5 (island) and 6 (rose walk). Each run plants the bed at
+seed 20 and compares the whole scene description, from the camera, lights and
+textures to the site meshes and every flower instance.
+
+```bash
+POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh landscape 4,5,6
+```
 
 **Fitter parity.** Builds and fits presets with the JavaScript fitter (Plant
 presets through `compose.generate`, which fits the mounted organs) and sends

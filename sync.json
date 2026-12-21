@@ -29,6 +29,7 @@
   "flora/arid_rosettes.ls": "4c7815568d65630ce974de879baed4ab587e8fffb7d4fd7659d63145c7a649de",
   "flora/arid_spurge.ls": "183307e5998601ee02dfd82e3e6f838c80ebdb9c0f4ccad5a9d317f5ea25be6b",
   "flora/arid_thicket.ls": "13bdad823b284870019303a0c93542453588be3d0e2cb7bf16b395a94919be86",
+  "flora/bedding.ls": "6a29a49f1c02ac2bd66e08553e80e3013617050679b36202d55463cf5c2ab946",
   "flora/bloom.ls": "e6d7dcf80961840d06bb15f42e54ea251a6c76dc9a8f8c98876fa02a37e29b1f",
   "flora/bloom_stage.ls": "896355b9e4ddb63e77954ae3fb1d9a967b4d383b01bfcf2f1ea5695b4c1ee255",
   "flora/bougainvillea.ls": "de7ddbb9af6211f566b4e9309c2d7e7b7a5489aa28a813e25d239f6f281ba684",
@@ -148,6 +149,11 @@
   "flora/wildflowers.ls": "645e0839871e668c0f82d307b8ef76008d5b57d56235f92cd6dfbd847b7fdf71",
   "flora/woodland.ls": "66ad88304cb7b09cf8d105e8ef412f2b1342d264b7ba888a560e6d138b835c20",
   "flora/woodland_fungi.ls": "f69560709a804220fae959a19fb0f158656764e49f248641262ab519cb16017c",
+  "garden/bed.ls": "476b9fb5accf3b3b4047aaa3bc737879055a5d59bf434bab4e68b7193049cd64",
+  "garden/fittings.ls": "61e2cea3834a68513bceb60972aa4df6b6c5c9a61716b7a877118266b7345e09",
+  "garden/landscapes.ls": "4229f6424c4af52cd92395ad63960d81899430a0d07469724a6964b9106e1e95",
+  "garden/scene.ls": "538bed509cf39348b5fe86cd0b72ef0062479ae15cef5d85ff90c847abbdfe89",
+  "garden/site.ls": "c1fd534ffe2851009c07815abb3e42530f9a4598a635fd9781008eccc1f5cc58",
   "plant/attachments.ls": "92cc36935ec58d5b742563d37d51b687c222f5d957989ec6eac55a3812283b33",
   "plant/autumn.ls": "792ffc3020d89a0ba23868813bd4038ebbf9d9cea38903795ab6e1fe1f430a18",
   "plant/axes.ls": "21544fe6e1ad8dc948966dda041a8f9eeca04c9fd440b536f5801e8e1a886e10",
@@ -1190,6 +1196,21 @@
     "plant/tropical.ls",
     "plant/wild_grass.ls",
     "plant/wood.ls"
+   ],
+   "uncommitted": []
+  },
+  {
+   "date": "2026-12-20",
+   "commit": "f0a0db4dac1c6a473bac0a402742e4c1115276f5",
+   "dirty": false,
+   "note": "Port the three supplied landscapes (ribbon, island, rose walk); parity of the full scene trees at seed 20",
+   "modules": [
+    "flora/bedding.ls",
+    "garden/bed.ls",
+    "garden/fittings.ls",
+    "garden/landscapes.ls",
+    "garden/scene.ls",
+    "garden/site.ls"
    ],
    "uncommitted": []
   }

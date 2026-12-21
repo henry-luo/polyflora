@@ -32,6 +32,40 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## SeedThree
+
+The garden page's ground maps in `assets/ground/` (grass, desert ground and
+rock) are resized copies of textures from
+[SeedThree](https://github.com/SkyeShark/SeedThree/tree/27638ed0e13d2f72ce2e4e807db2710020ae2c14)
+by SkyeShark, which generated them for that project. The horizon trees in
+`assets/horizon/` are captures of PolyWorld's Plant trees (white oak,
+sweetgum and red maple), drawn with SeedThree's generated bark and leaf
+textures.
+
+```
+MIT License
+
+Copyright (c) 2026 SkyeShark
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## three.js
 
 The viewer loads [three.js](https://threejs.org) 0.187.0 and its addons from

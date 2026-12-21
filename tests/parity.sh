@@ -2,6 +2,7 @@
 # Compare a Lambda harness in a PolyWorld checkout with its JavaScript mirror.
 #   POLYWORLD_ROOT=<checkout> LAMBDA_ROOT=../Lambda tests/parity.sh catalog rose,lavender [tolerance]
 # Harness names: catalog, compose, garden, succ (succulents), petals, hosted, host,
+# landscape (IDS are study numbers 4 to 6),
 # and stage (catalog at the bloom stage in STAGE, e.g. STAGE=160 for fruit).
 # hosted also takes STAGE, to compare staged canopies.
 # The Lambda harness (tests/lambda/) is copied into the checkout's ignored
@@ -24,7 +25,7 @@ sed "s/~~\.~~\.plant\./~~.~~.$plant./g" "$here/lambda/h_$name.ls" > "$source/flo
 js=$name; [ "$name" = succ ] && js=succulents
 (cd "$source/flora" &&
   LAMBDA_HOME="$lambda/lmd" LAMBDA_TEMP_DIR="$PWD/temp" LAMBDA_LOG_DIR="$PWD/temp" MEMTRACK_MODE=OFF \
-  env "$plant_root=$source/$plant" FLORA_V2=1 FLORA_FIT="$PWD/temp/parity_fit.json" IDS="$ids" \
+  env "$plant_root=$source/$plant" GARDEN_ASSETS=assets FLORA_V2=1 FLORA_FIT="$PWD/temp/parity_fit.json" IDS="$ids" \
   "$lambda/lambda.exe" run --no-log "temp/h_$name.ls" > "$out/lambda.json")
 node "$here/harness/$js.mjs" "$ids" > "$out/js.json"
 node "$here/compare.mjs" "$out/lambda.json" "$out/js.json" "$tol"

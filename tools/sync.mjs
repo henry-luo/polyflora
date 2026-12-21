@@ -64,7 +64,7 @@ function modules() {
   const map = {};
   for (const path of walk(join(ROOT, 'src'))) {
     const head = readFileSync(path, 'utf8').split('\n').slice(0, 3).join(' ');
-    const m = /port of (?:the [^.]*?)?((?:flora|botany|plant)\/[\w/]+\.(?:ls|cpp|hpp))/i.exec(head);
+    const m = /port of (?:the [^.]*?)?((?:flora|botany|plant|garden)\/[\w/]+\.(?:ls|cpp|hpp))/i.exec(head);
     if (m) map[relative(ROOT, path)] = m[1];
   }
   return map;
@@ -75,7 +75,7 @@ function sourceCommit() {
   if (COMMIT != null) return { commit: COMMIT, dirty: false };
   try {
     const head = execFileSync('git', ['-C', SOURCE, 'rev-parse', 'HEAD']).toString().trim();
-    const dirty = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'flora', 'botany', PLANT]).toString().trim() !== '';
+    const dirty = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'flora', 'botany', 'garden', PLANT]).toString().trim() !== '';
     return { commit: head, dirty };
   } catch { return { commit: null, dirty: null }; }
 }
@@ -141,7 +141,7 @@ if (command === 'status') {
     const { commit, dirty } = sourceCommit();
     let changed = [];
     if (COMMIT == null) try {
-      changed = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'flora', 'botany', PLANT]).toString()
+      changed = execFileSync('git', ['-C', SOURCE, 'status', '--porcelain', '--', 'flora', 'botany', 'garden', PLANT]).toString()
         .split('\n').filter((line) => /\.(ls|json)$/.test(line)).map((line) => line.slice(3).replace(/^plant\d*\//, 'plant/'));
     } catch { /* no git */ }
     const ported = targets.map((js) => map[js]);

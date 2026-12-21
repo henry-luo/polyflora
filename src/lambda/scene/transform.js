@@ -5,6 +5,21 @@ export const vector = (v, size) => Array.isArray(v) && v.length === size && v.ev
 export const determinant = (m) =>
   m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]);
 
+// Translate, then rotate about X, Y and Z in turn, then scale.
+export function matrix(position, rotation, scale) {
+  if (!vector(position, 3) || !vector(rotation, 3) || !vector(scale, 3) || scale.some((x) => x === 0))
+    throw new Error('scene: invalid transform');
+  const cx = Math.cos(rotation[0]), sx = Math.sin(rotation[0]);
+  const cy = Math.cos(rotation[1]), sy = Math.sin(rotation[1]);
+  const cz = Math.cos(rotation[2]), sz = Math.sin(rotation[2]);
+  return [
+    cy * cz * scale[0], (sx * sy * cz + cx * sz) * scale[0], (-cx * sy * cz + sx * sz) * scale[0], 0.0,
+    -cy * sz * scale[1], (-sx * sy * sz + cx * cz) * scale[1], (cx * sy * sz + sx * cz) * scale[1], 0.0,
+    sy * scale[2], -sx * cy * scale[2], cx * cy * scale[2], 0.0,
+    position[0], position[1], position[2], 1.0,
+  ];
+}
+
 export function multiply(a, b) {
   const out = new Array(16);
   for (let c = 0; c < 4; c++)

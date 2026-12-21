@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="topbar.css">
 <title>PolyFlora gardens</title>
 <meta name="description" content="Three planted landscapes from PolyFlora's bedding forms: a fence border, a driveway island and a rose walk, grown in the browser with three.js.">
 <script type="importmap">
@@ -33,9 +34,7 @@
   #tabs a:hover { color: var(--accent); }
   #tabs a[aria-current=page] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px #1f2a2224; }
   #site { color: var(--muted); }
-  header .links { margin-left: auto; display: flex; gap: 14px; }
-  header .links a { font-weight: 600; color: #526457; text-decoration: none; white-space: nowrap; }
-  header .links a:hover { color: var(--accent); }
+  header .topbar { margin-left: auto; height: auto; padding: 0; border: none; }
   main { position: relative; min-width: 0; min-height: 0; }
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #overlay { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: rgba(31,42,34,0.82); color: #fff; padding: 7px 14px; border-radius: 16px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
@@ -49,10 +48,17 @@
   #legend small { opacity: .7; }
   .capture header, .capture #key { display: none; }
   .capture body { grid-template-rows: 1fr; }
-  @media (max-width: 640px) {
+  @media (max-width: 800px) {
     header { padding: 0 8px; gap: 8px; }
-    header h1 span, #site, header .links a:not(:first-child) { display: none; }
-    #tabs a { padding: 6px 9px; }
+    .topbar a span { display: none; }
+  }
+  @media (max-width: 640px) {
+    #site { display: none; }
+  }
+  @media (max-width: 480px) {
+    header h1 { font-size: 0; }
+    header h1 img { margin-right: 0; }
+    #tabs a { padding: 6px clamp(4px, 10vw - 28px, 14px); }
   }
 </style>
 <script>
@@ -69,10 +75,16 @@ if (new URLSearchParams(location.search).has('capture')) document.documentElemen
     <a href="#walk">Rose walk</a>
   </nav>
   <span id="site"></span>
-  <span class="links">
-    <a href="./">Plant viewer</a>
-    <a href="https://github.com/henry-luo/polyflora" target="_blank" rel="noopener">GitHub</a>
-  </span>
+  <nav class="topbar" aria-label="Main">
+    <a class="editor-link" href="./" aria-label="Flora editor" title="Flora editor">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/></svg>
+      <span>Flora editor</span>
+    </a>
+    <a href="https://github.com/henry-luo/polyflora" target="_blank" rel="noopener" aria-label="GitHub repository">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-3c-3 1-4-1-5-2m11 5v-4c0-1-.3-1.5-.8-2C20 15 21 12 21 9c0-1.5-.5-2.6-1.4-3.6.2-1.1.2-2.2-.2-3.4-1.7.1-3 1-4 1.7a14 14 0 0 0-6.8 0C7.6 3 6.3 2.1 4.6 2c-.4 1.2-.4 2.3-.2 3.4C3.5 6.4 3 7.5 3 9c0 3 1 6 6.8 7-.5.5-.8 1-.8 2v1"/></svg>
+      <span>GitHub</span>
+    </a>
+  </nav>
 </header>
 <main>
   <canvas id="view" aria-label="Planted landscape"></canvas>

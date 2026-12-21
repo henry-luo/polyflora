@@ -24,6 +24,10 @@ PolyFlora is part of [PolyWorld](https://github.com/henry-luo/polyworld), an ope
 
 **[Explore 264 flower forms](doc/flower-forms.md)** in colour and with a neutral material. Ten close-up studies show how PolyFlora shapes tulip rims, chrysanthemum rays, orchid lips, filaments and spurs.
 
+| Colour | Neutral |
+|:--:|:--:|
+| [![Atlas of 264 flower forms in colour](doc/flower-forms-colour.jpg)](doc/flower-forms-colour.jpg) | [![The same 264 flower forms in a neutral material](doc/flower-forms-neutral.jpg)](doc/flower-forms-neutral.jpg) |
+
 ## What makes PolyFlora different
 
 | | |

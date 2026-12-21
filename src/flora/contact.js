@@ -85,12 +85,12 @@ function neighbours(a, index) {
 // Distances along both normals matter when a thin blade crosses edge-on.
 const gap = (a, b, n, d) => growth.radius(a, n) + growth.radius(b, n) - Math.abs(dot(d, n));
 function depth(a, b) {
-  const d = sub(b.c, a.c);
+  const d = [b.c[0] - a.c[0], b.c[1] - a.c[1], b.c[2] - a.c[2]];
   const h = a.thickness + growth.radius(b, a.n) - Math.abs(dot(d, a.n));
   if (h <= 0) return 0.0;
   const q = min(h, b.thickness + growth.radius(a, b.n) - Math.abs(dot(d, b.n)));
   if (q <= 0) return 0.0;
-  const ab = div(d, norm(d) + 1e-9);
+  const len = norm(d) + 1e-9, ab = [d[0] / len, d[1] / len, d[2] / len];
   const pen = min(q, gap(a, b, ab, d));
   if (pen <= 0) return 0.0;
   const width = min(gap(a, b, a.x, d), gap(a, b, b.x, d));
@@ -113,11 +113,14 @@ function stemDepth(a, b) {
   const t = max(0.0, min(1.0, -dot(x, d) / (dot(d, d) + 1e-9)));
   return (1.0 - norm(add(x, mul(d, t)))) * scale[1];
 }
-function cost(a, near) {
+function cost(a, near, limit = Infinity) {
   let s = 0.0;
   for (const b of near) {
     const d = b.i < 0 ? stemDepth(a, b) : depth(a, b);
-    if (d > 0) s += d * (d + 0.028 * a.length);
+    if (d > 0) {
+      s += d * (d + 0.028 * a.length);
+      if (s >= limit) break;
+    }
   }
   return s;
 }
@@ -161,7 +164,7 @@ function adjust(a, near, spec, factor) {
     const down = v[0] + v[2] - a.bend < 0;
     const safe = !down || b.c[1] + b.z[1] * b.length * 0.45 > 0.075 * b.length;
     const penalty = v[2] !== a.bend ? bend : turn;
-    const score = safe ? cost(b, near) + penalty : prior;
+    const score = safe ? cost(b, near, best == null ? prior : bestScore) + penalty : prior;
     if (score < prior && (best == null || score < bestScore)) {
       best = b;
       bestScore = score;
@@ -225,7 +228,7 @@ function applyAngles(items, spec, angles) {
   });
 }
 function separated(a, b) {
-  const d = sub(b.c, a.c);
+  const d = [b.c[0] - a.c[0], b.c[1] - a.c[1], b.c[2] - a.c[2]];
   const pad = 0.055 * (a.length + b.length);
   return Math.abs(dot(d, a.n)) - a.thickness - growth.radius(b, a.n) > pad || Math.abs(dot(d, b.n)) - growth.radius(a, b.n) - b.thickness > pad;
 }

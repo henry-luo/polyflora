@@ -1,4 +1,5 @@
 // PolyFlora page: pick a preset, edit its recipe, view and export it.
+import { generator } from './generator.js';
 import { Stage } from './scene.js';
 import * as catalog from '../flora/catalog.js';
 import { profile } from '../botany/reproduction.js';
@@ -372,12 +373,9 @@ function discard() {
 }
 function send() {
   const job = pending;
-  const url = new URL('./worker.js', import.meta.url);
-  const lanes = job.retry ? '0' : new URLSearchParams(location.search).get('lanes');
-  if (lanes !== null) url.searchParams.set('lanes', lanes);
   job.deadline = performance.now() + (job.retry ? RETRY_MS : worker ? IDLE_MS : START_MS);
   try {
-    const current = worker ??= new Worker(url, { type: 'module' });
+    const current = worker ??= generator(job.retry);
     current.onmessage = ({ data }) => {
       if (worker !== current || job !== pending || data.id !== job.id) return;
       if (data.progress) job.deadline = performance.now() + (job.retry ? RETRY_MS : IDLE_MS);

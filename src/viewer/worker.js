@@ -5,19 +5,29 @@
 import { geometry, meshLevel } from './levels.js';
 import * as compose from '../compose.js';
 import * as batch from '../flora/mesh_batch.js';
+import { PlacementCache } from './placements.js';
+import presets from '../../data/flora/placements.json' with { type: 'json' };
 import * as lanes from '../fit/lanes.js';
 
 // Extra fitter threads (src/fit/lanes.js). They need a cross-origin isolated
 // page: tools/serve.mjs sends the headers and sw.js adds them on static
-// hosts. The fitter takes up to four threads, leaving at least one core for
-// the page; ?lanes=n on the page address asks for n helpers (0 to 3).
+// hosts. Dense presets can share whole placements between more helpers.
+// Retain the smaller pool for ordinary specimens and honour ?lanes=0.
 const asked = new URL(self.location.href).searchParams.get('lanes');
-const helpers = asked !== null ? +asked : Math.min(lanes.MAX_HELPERS, (navigator.hardwareConcurrency || 1) - 2);
-const ready = Promise.race([lanes.startBrowser(helpers), new Promise((resolve) => setTimeout(resolve, 3000))]);
+const cores = navigator.hardwareConcurrency || 1;
+const cache = new PlacementCache();
+batch.useCache(cache);
+let poolSize, ready;
 
 self.onmessage = async (event) => {
-  await ready;
   const { id, recipe, reportProgress } = event.data;
+  const baked = presets[recipe.plant.id];
+  const helpers = asked !== null ? +asked : baked ? Math.min(lanes.MAX_HELPERS, cores - 1) : Math.min(3, cores - 2);
+  if (poolSize !== helpers) {
+    poolSize = helpers;
+    ready = Promise.race([lanes.startBrowser(helpers), new Promise(resolve => setTimeout(resolve, 3000))]);
+  }
+  await ready;
   // Let the viewer distinguish a long series of successful fit queries
   // from an unresponsive worker. Thumbnail jobs expect only the final data.
   let last = -Infinity;
@@ -30,6 +40,9 @@ self.onmessage = async (event) => {
   if (reportProgress) { progress(); batch.observe(progress); }
   try {
     const t0 = performance.now();
+    const defaults = baked && [0, 100, 200, 300].includes(recipe.plant.bloomStage ?? 100) &&
+      Object.keys(recipe.plant).every(k => k === 'id' || k === 'tint' || k === 'bloomStage');
+    cache.presets = defaults ? baked : null;
     const source = compose.prepare(recipe);
     if (reportProgress) progress();
     const model = compose.represent(source);

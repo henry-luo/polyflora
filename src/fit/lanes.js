@@ -1,7 +1,8 @@
 // Fitter lanes (JavaScript only; PolyWorld's native helper uses C++ threads).
 //
 // Several threads run the same fit query in lockstep, each on its own copy
-// of the scene. Only the trial poses of each placement are shared out: every
+// of the scene. Dense batches share whole placements on the first pass.
+// Otherwise lanes share trial poses within a placement: every
 // lane races the first trial, where most placements end, then the lanes
 // claim the remaining trials in order and drop any above a clear one. Each
 // lane then reads the trial records in order up to the first clear trial,
@@ -35,8 +36,10 @@ const WAIT_MS = 100, STALL_MS = 2000;
 // written, 2 written), lanes done with the slot, records written.
 const STAMP = 0, BEST = 1, NEXT = 2, FIRST = 3, DONE = 4, WRITTEN = 5;
 
-// The fitter never uses more than four threads: the caller and three helpers.
-export const MAX_HELPERS = 3;
+// The placement queue uses two spare header words and one result per
+// organ. A fresh buffer belongs to exactly one query, including its retries.
+const CLAIM = 1, FINISHED = 2, CAPACITY = 4096;
+export const MAX_HELPERS = 6;
 let pool = [];
 export const size = () => pool.length;
 
@@ -98,7 +101,7 @@ export class Lanes {
   // W lanes, trials numbered 0..trials.
   static create(W, trials) {
     const T = trials + 1;
-    const sab = new SharedArrayBuffer(4 * (HEAD + RING * WORDS + RING * T));
+    const sab = new SharedArrayBuffer(4 * (HEAD + RING * WORDS + RING * T + CAPACITY));
     const c = new Int32Array(sab, 0, HEAD + RING * WORDS);
     for (let s = 0; s < RING; s++) { c[HEAD + s * WORDS + STAMP] = s; c[HEAD + s * WORDS + BEST] = INF; }
     return new Lanes(sab, W, 0, T);
@@ -110,11 +113,38 @@ export class Lanes {
     // blocked, 1 free mesh clear, 2 folded clear) | 4 a neighbour was
     // touched | 8 the trial was blocked on fixed geometry.
     this.rec = Array.from({ length: RING }, (_, s) => new Int32Array(sab, 4 * (HEAD + RING * WORDS + s * T), T));
+    this.placements = new Int32Array(sab, 4 * (HEAD + RING * WORDS + RING * T), CAPACITY);
     this.k = 0;
     // Set by the trial being evaluated (see mesh_fit.js place()).
     this.curTouched = 0; this.curBlocked = 0;
     // What the search found, for the placement just decided.
     this.touched = false; this.outcome = 0; this.blocked = [];
+  }
+  // Claim in dependency order. A worker may begin a later organ before
+  // earlier ones finish, but must check their final poses before accepting.
+  // Zero means pending. Encode failure (-1), trial 0 and folded poses too.
+  distribute(order, entries, place) {
+    for (;;) {
+      if (this.done()) throw ABORTED;
+      const k = Atomics.add(this.ctrl, CLAIM, 1);
+      if (k >= order.length) break;
+      const i = order[k];
+      place(i);
+      const e = entries[i];
+      Atomics.store(this.placements, i, ((e.pick + 2) << 1) | Number(e.folded));
+      Atomics.add(this.ctrl, FINISHED, 1);
+      Atomics.notify(this.ctrl, FINISHED);
+    }
+    this.wait(FINISHED, n => n === order.length);
+  }
+  placement(i, entry) {
+    let code = Atomics.load(this.placements, i);
+    if (!code) {
+      this.wait(FINISHED, () => Atomics.load(this.placements, i) !== 0);
+      code = Atomics.load(this.placements, i);
+    }
+    entry.pick = (code >> 1) - 2;
+    entry.folded = (code & 1) !== 0;
   }
   // Trials first..last of one placement: returns the lowest clear trial,
   // or -1, and sets touched (a neighbour was hit in a trial up to it),
@@ -218,6 +248,7 @@ export class Lanes {
   abort(why = 1) {
     const c = this.ctrl;
     Atomics.compareExchange(c, 0, 0, why);
+    Atomics.notify(c, FINISHED);
     for (let s = 0; s < RING; s++) for (const i of [STAMP, FIRST, WRITTEN]) Atomics.notify(c, HEAD + s * WORDS + i);
   }
 }

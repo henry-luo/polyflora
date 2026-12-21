@@ -16,11 +16,15 @@ export const VELVET = 10009;
 // Tests and tools may observe every query (arguments, result and time).
 let observer = null;
 export const observe = (f) => { observer = f; };
+// The editor worker can reuse placement results between recipes. Node
+// generation and validation always take the full solver path by default.
+let cache = null;
+export const useCache = (value) => { cache = value; };
 // `streams` queries return arrays of numeric streams, others plain JSON.
 export function query(args, streams = false, suffix = '') {
-  if (!observer) return run(args);
+  if (!observer) return run(args, cache);
   const t0 = performance.now();
-  const result = run(args);
+  const result = run(args, cache);
   observer(args, streams, result, performance.now() - t0);
   return result;
 }

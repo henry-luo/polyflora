@@ -72,6 +72,19 @@ node tools/bench.mjs --all --jobs 4 --base before.json
 node tools/bench.mjs --all --jobs 1 --lanes 3 --base before.json   # 4 fitter threads
 ```
 
+**African marigold.** Check the preset tables against uncached placements and
+exercise cache invalidation. Run the optional browser benchmark alongside
+`node tools/serve.mjs` with Puppeteer installed. It measures navigation or
+a control change through the next completed L0 frame, including startup,
+generation, mesh transfer and drawing. The timing report depends on the
+machine and network. Set `SITE` to compare with a different server.
+
+```bash
+node tests/placements.mjs
+node tests/marigold.mjs
+FIREFOX_BIN=/path/to/firefox node tests/marigold.mjs
+```
+
 **Fitter threads.** `tests/lanes.mjs` builds presets on one thread, keeping
 every fit query, then answers each query again with extra fitter threads
 (`src/fit/lanes.js`). Every answer must be identical.
@@ -79,5 +92,7 @@ every fit query, then answers each query again with extra fitter threads
 ```bash
 node tests/lanes.mjs                          # five presets, 3 extra threads
 node tests/lanes.mjs camellia,scabiosa --lanes 1
+node tests/lanes.mjs african-marigold --lanes 6
+node tests/lanes-stall.mjs                     # lost trial worker and lost placement worker
 ```
 

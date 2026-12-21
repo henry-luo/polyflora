@@ -38,7 +38,8 @@
 // - Mesh.buildTree renumbers vertices in leaf order for memory locality;
 //   Mesh.orig maps back for the wood insertion ranges.
 // - With a lane pool (lanes.js), run() hands fit queries to several threads.
-//   pass() shares each placement's trials between them and every lane takes
+//   In dense, freestanding batches pass() distributes whole organs in
+//   dependency order. Otherwise it shares trials and every lane takes
 //   the lowest clear trial, as the C++ does with its own threads.
 //   intersect() polls lanes.cancel to drop a trial above a clear one.
 import { Vec, Box, Frame, Input } from './vec.js';
@@ -342,16 +343,14 @@ const HOT_LEAVES = 8;
 const inRange = (joint, v) => v >= joint.first && v < joint.end;
 const grow = (a) => { const b = new Int32Array(2 * a.length); b.set(a); return b; };
 class Instance {
-  constructor(mesh, pose, sparse = false) {
+  constructor(mesh, pose, sparse = false, lazy = false) {
     this.insertion = new Joint();
     this.wood = false;
     this.mesh = mesh;
     this.pose = pose; this.T = packPose(pose);
-    const nodes = sparse ? 0 : mesh.nodes(), n = sparse ? 0 : mesh.n;
-    this.boxes = new Float64Array(6 * nodes);
-    for (let i = 0; i < 6 * nodes; i += 6) { this.boxes[i] = this.boxes[i + 1] = this.boxes[i + 2] = 1e20; this.boxes[i + 3] = this.boxes[i + 4] = this.boxes[i + 5] = -1e20; }
-    this.points = new Float64Array(3 * n);
-    this.seen = new Int32Array(nodes); this.visited = new Int32Array(n);
+    this.boxes = lazy ? new Float64Array(6) : null;
+    this.seen = this.points = this.visited = null;
+    if (!lazy && !sparse) this.allocate();
     this.revision = 0;
     this.full = -1;
     this.sparse = sparse;
@@ -365,7 +364,17 @@ class Instance {
     this.planes = null; this.planeRev = null;
     this.planeTests = 0; this.planeCuts = 0; this.planeIdle = 0;
   }
-  set(f) { this.pose = f; this.T = packPose(f); ++this.revision; }
+  allocate() {
+    const n = this.mesh.n, nodes = this.mesh.nodes();
+    this.boxes = new Float64Array(6 * nodes);
+    this.points = new Float64Array(3 * n);
+    this.seen = new Int32Array(nodes);
+    this.visited = new Int32Array(n);
+  }
+  set(f) {
+    if (!this.mesh.nodes()) this.mesh.buildTree();
+    this.pose = f; this.T = packPose(f); ++this.revision;
+  }
   // Offset of node i's world box in this.boxes, transforming on demand.
   box(i) {
     const o = 6 * i;
@@ -384,32 +393,38 @@ class Instance {
     }
     return o;
   }
-  // Exact bounds, children before parents. The points are visited in the
-  // native helper's order, so a tie between 0 and -0 keeps the same one.
+  // Transform each vertex once, then reduce exact bounds bottom-up.
+  // Only an obstacle whose box overlaps a candidate needs this storage.
   tighten() {
+    if (!this.points) this.allocate();
     const m = this.mesh, B = this.boxes, Q = this.points, ML = m.L, MR = m.R, F = m.F;
-    for (let i = m.nodes() - 1; i >= 0; --i) {
-      let lx = 1e20, ly = 1e20, lz = 1e20, hx = -1e20, hy = -1e20, hz = -1e20;
-      if (ML[i] > 0) {
-        for (let c = 0; c < 2; c++) {
-          const o = 6 * (c === 0 ? ML[i] : MR[i]);
-          for (let h = o; h <= o + 3; h += 3) {
-            const x = B[h], y = B[h + 1], z = B[h + 2];
-            if (x < lx) lx = x; if (y < ly) ly = y; if (z < lz) lz = z;
-            if (hx < x) hx = x; if (hy < y) hy = y; if (hz < z) hz = z;
-          }
-        }
-      } else {
-        for (let j = -ML[i]; j < MR[i]; j++) for (let k = 0; k < 3; k++) {
-          const o = this.pt(F[3 * j + k]), x = Q[o], y = Q[o + 1], z = Q[o + 2];
-          if (x < lx) lx = x; if (y < ly) ly = y; if (z < lz) lz = z;
-          if (hx < x) hx = x; if (hy < y) hy = y; if (hz < z) hz = z;
-        }
-      }
-      const o = 6 * i;
-      B[o] = lx; B[o + 1] = ly; B[o + 2] = lz; B[o + 3] = hx; B[o + 4] = hy; B[o + 5] = hz;
-      this.seen[i] = this.revision;
+    const T = this.T, P = m.P;
+    for (let v = 0; v < P.length; v += 3) {
+      const x = P[v], y = P[v + 1], z = P[v + 2];
+      Q[v] = T[0] * x + T[3] * y + T[6] * z + T[9];
+      Q[v + 1] = T[1] * x + T[4] * y + T[7] * z + T[10];
+      Q[v + 2] = T[2] * x + T[5] * y + T[8] * z + T[11];
     }
+    this.visited.fill(this.revision);
+    for (let i = m.nodes() - 1; i >= 0; --i) {
+      const o = 6 * i;
+      if (ML[i] > 0) {
+        const a = 6 * ML[i], b = 6 * MR[i];
+        for (let k = 0; k < 3; k++) {
+          B[o + k] = Math.min(B[a + k], B[b + k]);
+          B[o + k + 3] = Math.max(B[a + k + 3], B[b + k + 3]);
+        }
+        continue;
+      }
+      let lx = 1e20, ly = 1e20, lz = 1e20, hx = -1e20, hy = -1e20, hz = -1e20;
+      for (let k = -3 * ML[i]; k < 3 * MR[i]; k++) {
+        const v = 3 * F[k], x = Q[v], y = Q[v + 1], z = Q[v + 2];
+        lx = Math.min(lx, x); ly = Math.min(ly, y); lz = Math.min(lz, z);
+        hx = Math.max(hx, x); hy = Math.max(hy, y); hz = Math.max(hz, z);
+      }
+      B[o] = lx; B[o + 1] = ly; B[o + 2] = lz; B[o + 3] = hx; B[o + 4] = hy; B[o + 5] = hz;
+    }
+    this.seen.fill(this.revision);
     this.full = this.revision; // every triangle vertex is transformed
   }
   // Large inflorescences can carry millions of vertices. Keep a pose
@@ -600,7 +615,43 @@ class Instance {
         si[top] = i; sj[top] = bR[j]; si[top + 1] = i; sj[top + 1] = bl; top += 2;
         continue;
       }
+      if (!sparse && !support && joint === 0 && other.full === other.revision && !other.wood && !together) {
+        if (this.blades(-al, aR[i], other, -bl, bR[j])) return true;
+        continue;
+      }
       if (this.leaves(-al, aR[i], other, -bl, bR[j], joint, support, sparse, together, R, b, a)) return true;
+    }
+    return false;
+  }
+  triangles() {
+    if (TRI_OWNER !== this || TRI_MESH !== this.mesh || TRI_REV !== this.revision) {
+      TRI_OWNER = this; TRI_MESH = this.mesh; TRI_REV = this.revision;
+      if (TRI_STAMP.length < this.mesh.nf) { TRI = new Float64Array(16 * this.mesh.nf); TRI_STAMP = new Int32Array(this.mesh.nf); TRI_EPOCH = 0; }
+      if (++TRI_EPOCH > 0x3fffffff) { TRI_STAMP.fill(0); TRI_EPOCH = 1; }
+    }
+    return TRI;
+  }
+  // For nearby thin blades, testing the three projections directly costs
+  // less than preparing both leaf boxes and the obstacle plane cache.
+  // Use the same first axis as crosses(), then run all axes on survivors.
+  blades(p0, p1, other, q0, q1) {
+    const BF = other.mesh.F, R = other.points, G = this.triangles();
+    for (let p = p0; p < p1; p++) {
+      const t = 16 * p;
+      if (TRI_STAMP[p] !== TRI_EPOCH) this.fill(p, G, t);
+      const ax = G[t], ay = G[t + 1], az = G[t + 2];
+      const nx = G[t + 9], ny = G[t + 10], nz = G[t + 11], hi0 = G[t + 12], lo0 = G[t + 13], tol = G[t + 14];
+      for (let q = q0; q < q1; q++) {
+        const d = 3 * BF[3 * q], e = 3 * BF[3 * q + 1], f = 3 * BF[3 * q + 2];
+        const u = nx * (R[d] - ax) + ny * (R[d + 1] - ay) + nz * (R[d + 2] - az);
+        const v = nx * (R[e] - ax) + ny * (R[e + 1] - ay) + nz * (R[e + 2] - az);
+        const w = nx * (R[f] - ax) + ny * (R[f + 1] - ay) + nz * (R[f + 2] - az);
+        const gap = Math.max(Math.min(u, v, w) - hi0, lo0 - Math.max(u, v, w));
+        if (gap > 0 && gap * gap > tol) continue;
+        if (!crosses(G, t, t + 3, t + 6, R, d, e, f)) continue;
+        HIT_P = p; HIT_Q = q;
+        return true;
+      }
     }
     return false;
   }
@@ -673,12 +724,7 @@ class Instance {
       live = this.reach(other, q0, q1, RB, rb, ab);
       if (live === 0) return false;
     }
-    if (TRI_OWNER !== this || TRI_MESH !== ma || TRI_REV !== this.revision) {
-      TRI_OWNER = this; TRI_MESH = ma; TRI_REV = this.revision;
-      if (TRI_STAMP.length < ma.nf) { TRI = new Float64Array(16 * ma.nf); TRI_STAMP = new Int32Array(ma.nf); TRI_EPOCH = 0; }
-      if (++TRI_EPOCH > 0x3fffffff) { TRI_STAMP.fill(0); TRI_EPOCH = 1; }
-    }
-    const G = TRI;
+    const G = this.triangles();
     for (let p = p0; p < p1; p++) {
       const uc = AC[p];
       // A pedicel has to enter the base. Excuse only triangles at
@@ -781,7 +827,7 @@ function assembly(input) {
 
 // Same protocol as the native helper: a nested numeric array in, the
 // parsed JSON result (or numeric streams) out.
-export function run(args) {
+export function run(args, cache = null) {
   const input = new Input(args);
   const tag = input.count(10009);
   if (tag === 10009) return buffers.velvet(input);
@@ -791,6 +837,12 @@ export function run(args) {
   if (tag === 10004) return buffers.stalks(input);
   if (tag === 10003) return buffers.surface(input);
   if (tag === 10002) return leaf_fit.solve(input);
+  if (cache && tag > 0 && tag < 10000 && input.data.length >= 10000) {
+    return cache.lookup(input.data, () => placeQuery(input, tag));
+  }
+  return placeQuery(input, tag);
+}
+function placeQuery(input, tag) {
   const trials = tag < 10000 ? tag : input.data[input.cur];
   if (lanes.size() && Number.isInteger(trials) && trials >= LANE_TRIALS && trials <= 10000 && input.data.length <= LANE_NUMBERS) return fitInLanes(input, tag, trials);
   return fit(input, tag);
@@ -880,7 +932,8 @@ function fit(input, count, lane = null) {
         }
       }
       fold.setPoints(pts);
-      fold.buildTree();
+      // The reach calculation only needs the vertices. Most petals never
+      // fold, so build their second tree only on the first folded trial.
     }
     if (restore && k + 1 === meshCount) {
       if (input.number() !== -1 || input.count(1) !== 1) throw new Error('missing card support');
@@ -963,14 +1016,30 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
   const placed = [], reach = [];
   let vertices = 0;
   for (const e of entries) vertices += meshes[e.mesh].n;
+  // Sharing whole organs avoids racing the same first trial hundreds of
+  // times. Keep support, mounted, sparse and small queries on trial lanes.
+  const distribute = lane && !mounted && !supports.length && entries.length >= 512 &&
+    entries.length <= lane.placements.length && vertices >= 300000 && vertices <= 1500000;
   const sparse = options.length > 0 && vertices > 4000000;
   for (const e of entries) {
     const g = meshes[e.mesh];
-    const inst = new Instance(g, e.m, sparse);
+    const inst = new Instance(g, e.m, sparse, distribute);
     if (mounted) inst.insertion = joints[placed.length];
     placed.push(inst);
+    // As in apply(point).sub(origin), including the original rounding.
     let r = 0;
-    for (const mesh of [g, folds[e.mesh]]) for (let k = 0; k < mesh.n; k++) r = greater(r, e.m.apply(mesh.point(k)).sub(e.m.o).length());
+    const T = inst.T;
+    for (const mesh of [g, folds[e.mesh]]) {
+      const P = mesh.P;
+      for (let v = 0; v < P.length; v += 3) {
+        const x = P[v], y = P[v + 1], z = P[v + 2];
+        const u = T[0] * x + T[3] * y + T[6] * z + T[9] - T[9];
+        const w = T[1] * x + T[4] * y + T[7] * z + T[10] - T[10];
+        const t = T[2] * x + T[5] * y + T[8] * z + T[11] - T[11];
+        r = Math.max(r, u * u + w * w + t * t);
+      }
+    }
+    r = Math.sqrt(r);
     const pad = new Vec(r + 0.001, r + 0.001, r + 0.001);
     reach.push(new Box(e.m.o.sub(pad), e.m.o.add(pad)));
   }
@@ -1017,6 +1086,22 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
       waves[n].push(i);
     }
     const conflict = new Array(entries.length).fill(false);
+    const split = distribute && round === 0;
+    // Materialise a neighbour solved by another lane only on first use.
+    // A neighbour with the same or a higher wave is never an obstacle.
+    const prepareObstacle = (j) => {
+      const obj = placed[j], entry = entries[j];
+      if (obj.revision) return;
+      lane.placement(j, entry);
+      if (entry.folded) obj.mesh = folds[entry.mesh];
+      obj.set(entry.pick <= 0 ? entry.m : entry.m.adjust(options[entry.pick - 1]));
+      boundsInto(obj.T, obj.mesh.B, 0, obj.boxes, 0);
+    };
+    const touches = (i, j) => {
+      if (sparse) return reach[i].meets(placed[j].world(0));
+      const b = placed[j].boxes, { lo, hi } = reach[i];
+      return lo.x <= b[3] && hi.x >= b[0] && lo.y <= b[4] && hi.y >= b[1] && lo.z <= b[5] && hi.z >= b[2];
+    };
     const place = (i) => {
       const item = entries[i];
       const freeMesh = meshes[item.mesh], fold = folds[item.mesh];
@@ -1025,8 +1110,13 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
         work.insertion = placed[i].insertion;
       }
       const obj = sparse ? work : placed[i];
-      const near = [];
-      for (const j of neighbours[i]) if (!active[j] && reach[i].meets(placed[j].world(0))) near.push(j);
+      if (!obj.points) obj.allocate();
+      const near = [], missing = [];
+      for (const j of neighbours[i]) {
+        if (split ? level[j] >= level[i] : active[j]) continue;
+        if (split && placed[j].full < 0) { missing.push(j); continue; }
+        if (touches(i, j)) near.push(j);
+      }
       // A ground rosette can already straddle the soil at its base.
       // Allow a pivot that does not sink any deeper.
       let floorY = 0;
@@ -1056,9 +1146,31 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
           }
           for (let s = 0; s < close.length && k < 0; s++) if (candidate.quick(placed[close[s]])) k = s;
           for (let s = 0; s < close.length && k < 0; s++) if (candidate.search(placed[close[s]])) k = s;
+          // One known collision suffices to reject. Before accepting,
+          // check outstanding predecessors. Each lane stores just the
+          // root box until a trial actually needs the obstacle's vertices.
+          for (let h = missing.length - 1; h >= 0 && k < 0; h--) {
+            const j = missing[h], obstacle = placed[j];
+            const b = candidate.boxes;
+            candidate.box(0);
+            if (!obstacle.revision) {
+              const { lo, hi } = reach[j];
+              if (lo.x > b[3] || hi.x < b[0] || lo.y > b[4] || hi.y < b[1] || lo.z > b[5] || hi.z < b[2]) continue;
+              prepareObstacle(j);
+            }
+            const c = obstacle.boxes;
+            if (b[0] > c[3] || b[3] < c[0] || b[1] > c[4] || b[4] < c[1] || b[2] > c[5] || b[5] < c[2]) continue;
+            obstacle.tighten();
+            missing[h] = missing[missing.length - 1];
+            missing.pop();
+            if (touches(i, j)) {
+              close.push(j);
+              if (candidate.search(obstacle)) k = close.length - 1;
+            }
+          }
           if (k >= 0) {
             const t = close[k]; close[k] = close[0]; close[0] = t;
-            if (lane) lane.curTouched = 1; else touchedOther = true;
+            if (lane && !split) lane.curTouched = 1; else touchedOther = true;
             return false;
           }
           if (n !== 0 && candidate.boxes[candidate.box(0) + 1] < 0) {
@@ -1076,7 +1188,7 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
       };
       let n = start[i];
       item.folded = false;
-      if (lane) {
+      if (lane && !split) {
         // The lanes share the trials; every lane then applies what the
         // sequential loop would have seen up to the lowest clear trial.
         const pick = lane.search(n, options.length, (m) => test(obj, near, m));
@@ -1105,8 +1217,23 @@ function pass(entries, meshes, folds, supports, options, joints, mounted, restor
       item.pick = n;
       if (sparse) { placed[i].mesh = obj.mesh; placed[i].set(obj.pose); } else obj.tighten();
     };
+    if (split) {
+      lane.distribute(waves.flat(), entries, place);
+      // If the pass failed, the usual retry logic needs every pose. An
+      // unsupported organ can only fail trial zero on a neighbour.
+      for (let i = 0; i < entries.length; i++) {
+        lane.placement(i, entries[i]);
+        if (entries[i].pick < 0) { conflict[i] = true; rejected[i] = 1; }
+      }
+      if (entries.some(e => e.pick < 0)) {
+        for (let i = 0; i < entries.length; i++) if (placed[i].full < 0) {
+          prepareObstacle(i);
+          placed[i].tighten();
+        }
+      }
+    }
     for (const wave of waves) {
-      for (const i of wave) place(i);
+      if (!split) for (const i of wave) place(i);
       for (const i of wave) {
         active[i] = false;
         if (entries[i].pick < 0) { retry[i] = true; failed++; movableConflict = movableConflict || conflict[i]; }

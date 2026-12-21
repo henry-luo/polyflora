@@ -2,7 +2,7 @@
 // Fitter lanes must not change any answer. Builds presets on one thread,
 // keeping every fit query, then answers each query again with extra fitter
 // threads (src/fit/lanes.js) and compares the two answers exactly.
-//   node tests/lanes.mjs [id1,id2,...] [--lanes 3]   (at most 3 helpers)
+//   node tests/lanes.mjs [id1,id2,...] [--lanes 3]   (at most 6 helpers)
 import * as compose from '../src/compose.js';
 import * as batch from '../src/flora/mesh_batch.js';
 import * as lanes from '../src/fit/lanes.js';

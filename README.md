@@ -4,7 +4,7 @@ Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, or
 
 **[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)** · **[Gardens](https://henry-luo.github.io/polyflora/garden.html)**
 
-PolyFlora is the public release of **Flora**, the flower and garden-plant generator in [PolyWorld](https://github.com/henry-luo/polyworld). Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript.
+PolyFlora is part of [PolyWorld](https://github.com/henry-luo/polyworld), an open library that aims to become the largest collection of procedural 3D models: photorealistic, physically and biologically accurate, modular, highly configurable, animated and rich in metadata, and as easy for AI agents to use as for people. PolyFlora releases **Flora**, PolyWorld's flower and garden-plant generator. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript. Its sibling, [PolyPlant](https://github.com/henry-luo/polyplant), does the same for Plant, PolyWorld's generator of trees, shrubs and grasses.
 
 **[Garden demos](https://henry-luo.github.io/polyflora/garden.html)**: three planted landscapes grown from Flora's bedding forms. Click a picture to walk around it in 3D.
 
@@ -21,6 +21,18 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 | Baby's breath | Golden barrel | Lavender | Garden tulip | Turkish sage |
 | ![Snapdragon](docs/images/snapdragon.jpg) | ![Pansy](docs/images/pansy.jpg) | ![Crown anemone](docs/images/anemone.jpg) | ![African lily](docs/images/agapanthus.jpg) | ![Zinnia](docs/images/zinnia.jpg) |
 | Snapdragon | Pansy | Crown anemone | African lily | Zinnia |
+
+## What makes PolyFlora different
+
+| | |
+|---|---|
+| **Photorealistic** | Physically based materials, with light passing through the leaves. The 26 Plant-hosted species paint their own bark and leaf textures. |
+| **True to life** | 1,083 presets in 137 botanical families, each grown through **Bud**, **Bloom**, **Fruit** and **Wither** from the same seed. Named cultivars, such as the tulip 'Queen of Night', cut stems and dried bunches, and 111 cones and nuts, twelve of which open in cutaway. |
+| **Collision-free** | A triangle-level fitter poses every leaf, flower, bud and fruit so that no two organs pass through each other. |
+| **Modular** | Flora shares PolyWorld's botany modules with Plant. 26 presets grow Flora's flowers and fruit on a whole plant from Plant, and the gardens plant 26 bedding forms together. |
+| **Highly configurable** | Every preset is a recipe: the seed, stems, height, spread, bloom size and opening, ageing, weathering, cultivar tint and more. Share the result as a link or as JSON. |
+| **Rich in metadata** | English, Chinese and Latin names, botanical family and order, and a wiki page with a facts table, an article and, for 1,066 presets, a reference photo. |
+| **Human and AI friendly** | ES modules that run in the browser and in Node, with no build step. The results are deterministic: fitting on several threads gives the same models, bit for bit, as fitting on one. |
 
 ## What you can do
 
@@ -123,6 +135,33 @@ The woody hosts paint their own bark and leaf textures. Flora fits its flowers t
 
 The wiki's text is under the MIT licence with the rest of PolyFlora. Each photo keeps its own licence, given in its caption.
 
+## Model standards
+
+PolyFlora follows [the standards that every PolyWorld model shares](https://github.com/henry-luo/polyworld#one-standard-for-every-model), with PolyPlant, PolyAqua and PolyAnimal.
+
+| | |
+|---|---|
+| **One catalogue** | Each preset has a stable ID, such as `rose` or `queen-agave`, and one entry in [PolyWorld's shared catalogue](https://github.com/henry-luo/polyworld#one-catalog). A species that Plant and Flora can both grow resolves to that one entry, and every cone and nut points back to the tree that bears it. |
+| **Levels of detail** | **L0 Full**, **L1 Game** and **L2 Mobile** come from Flora's surface grids, with the same instance placements at every level, and **L3 Billboard** is captured from L0. Every level keeps the plant's silhouette. |
+| **Units and axes** | Metres, right-handed, Y up. |
+| **Format** | glTF 2.0 with physically based materials. Instanced organs use `EXT_mesh_gpu_instancing`, and the baked GLB merges every instance for tools without it. |
+| **Provenance** | [NOTICE.md](NOTICE.md) credits the ProcThreeTree brushes and forms and the SeedThree textures. Each wiki photo credits its author and licence. |
+
+## Quality and testing
+
+PolyFlora goes through [PolyWorld's model QA](https://github.com/henry-luo/polyworld#model-qa-and-testing): automatic checks that measure every preset, then a review by eye against the real plant.
+
+| Check | What it proves |
+|---|---|
+| **Parity with PolyWorld** | `tests/parity.sh` compares PolyFlora's models with PolyWorld's for the same recipes. Fitted models match to within 2e-9, the 26 Plant-hosted plants to within 3e-10 and the three gardens to within 2e-8. [More below](#how-polyflora-follows-polyworld). |
+| **Collision-free organs** | `tests/fit_check.mjs` confirms that the fitter returns exactly what PolyWorld's native fitter returns. `node tools/bench.mjs --all` fingerprints every model, to confirm that fitting on several threads stays bit-identical. |
+| **Grow every preset** | `npm run test:all` grows all 1,083 presets end to end and checks their meshes, instance matrices and fitting. |
+| **Levels of detail** | `node tests/levels.mjs --all` checks the L0, L1 and L2 meshes of all 1,194 models. |
+| **Viewer and gardens** | `node tests/viewer.mjs --all` checks the viewer and every preview in a headless browser. `tests/switch.mjs` switches plants while requests are in flight, and `tests/garden.mjs` checks orbiting in the gardens. |
+| **Wiki** | `node tools/wiki.mjs --check` lists any preset without an article or a photo. |
+
+Tests cannot tell whether a flower looks right, so PolyWorld also compares models with photographs of the real species: the silhouette, proportions, colours and surface detail, at every level and life stage. The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) shows a photo beside every live model, so anyone can make the same comparison.
+
 ## How PolyFlora follows PolyWorld
 
 Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
@@ -163,6 +202,17 @@ doc/usage.md          recipes, model usage and local setup
 doc/wiki/             species wiki: generated pages, text/ sources and photos.json
 docs/images/          gallery renders
 ```
+
+## The PolyWorld family
+
+| Project | Subjects | Models |
+|---|---|---:|
+| [PolyPlant](https://github.com/henry-luo/polyplant) | Trees, shrubs, grasses, ferns, crops and climbers | 978 |
+| [PolyFlora](https://github.com/henry-luo/polyflora) | Flowers, succulents, cacti, orchids, wildflowers, mushrooms, cones and nuts | 1,194 |
+| [PolyAqua](https://github.com/henry-luo/polyaqua) | Fish, corals, invertebrates, marine mammals, water plants and aquarium scenery | 626 |
+| [PolyAnimal](https://github.com/henry-luo/polyanimal) | Insects, arachnids, molluscs, reptiles, amphibians, myriapods and crustaceans, with their life stages | 1,553 |
+
+PolyWorld's shared catalogue holds 6,421 models, and 2,098 of them are still to be released. Coming soon are **PolyGarden**, to design gardens and walk through them, **PolyInterior**, with 600 interior designs from around the world, and **PolyStudio**, an offline editor for every PolyWorld model, developed in Lambda Script. [Read more on PolyWorld](https://github.com/henry-luo/polyworld#coming-soon).
 
 ## Credits
 

@@ -17,30 +17,54 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 |:-:|:-:|:-:|:-:|:-:|
 | ![Garden rose](docs/images/rose.jpg) | ![Bougainvillea](docs/images/bougainvillea.jpg) | ![Queen Victoria agave](docs/images/queen-agave.jpg) | ![King protea](docs/images/king-protea.jpg) | ![Sunflower](docs/images/sunflower.jpg) |
 | Garden rose | Bougainvillea | Queen Victoria agave | King protea | Sunflower |
-| ![Baby's breath](docs/images/babys-breath.jpg) | ![Golden barrel cactus](docs/images/golden-barrel.jpg) | ![Lavender](docs/images/lavender.jpg) | ![Anthurium](docs/images/anthurium.jpg) | ![Turkish sage](docs/images/turkish-sage.jpg) |
-| Baby's breath | Golden barrel | Lavender | Anthurium | Turkish sage |
+| ![Baby's breath](docs/images/babys-breath.jpg) | ![Golden barrel cactus](docs/images/golden-barrel.jpg) | ![Lavender](docs/images/lavender.jpg) | ![Pink and peach garden tulips](docs/images/tulip.jpg) | ![Turkish sage](docs/images/turkish-sage.jpg) |
+| Baby's breath | Golden barrel | Lavender | Garden tulip | Turkish sage |
 | ![Snapdragon](docs/images/snapdragon.jpg) | ![Pansy](docs/images/pansy.jpg) | ![Crown anemone](docs/images/anemone.jpg) | ![African lily](docs/images/agapanthus.jpg) | ![Zinnia](docs/images/zinnia.jpg) |
 | Snapdragon | Pansy | Crown anemone | African lily | Zinnia |
 
 ## What you can do
 
-| | |
-|---|---|
-| **Browse** | 1,083 presets in 137 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers, Urban gardens, Exotic species, Cones and Nuts. Search by English, Chinese (中文) or Latin name. |
-| **Edit** | Change any preset's recipe: seed, stems, height, spread, bloom size and opening, leaf nodes and scale, colour variation, ageing, weathering, asymmetry and more. Cut flowers also come as a cut stem, a bunch or a dried bunch, and bougainvillea has nine bract palettes. A cultivar tint recolours petals and bracts. |
-| **Grow without collisions** | Leaves, flowers, buds and fruit are posed so their triangles do not intersect. A triangle-level fitter tries rotations and scales around each organ's attachment point. |
-| **Export** | GLB with instanced organs (`EXT_mesh_gpu_instancing`), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres. |
-| **Share** | Click **Share** to copy a link to your preset and recipe changes, for example `#rose&stems=7&tint=d8336b`. |
-| **Script** | The generator is a set of ES modules. Call `compose.generate(recipe)` in the browser or in Node. |
-| **Visit a garden** | The [garden demos](https://henry-luo.github.io/polyflora/garden.html) plant three landscapes from 26 bedding forms: a ribbon border along a fence, a driveway island and a rose walk, with 76, 66 and 80 crowns. Each opens from its reference camera and grows in a second or two. Orbit, pan and zoom around it. |
-| **Read** | The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) has a page for each of the 1,083 presets, with a facts table and the live 3D model. Every page also has notes on the species, and 1,066 have a photo. Where no free photo of a named cultivar exists, the page shows a similar plant of the same species, or no photo: 17 tulip and chrysanthemum cultivars have none. The cones and nuts have no pages of their own. |
+<table>
+  <tr>
+    <th scope="row" align="left">Browse</th>
+    <td>1,083 presets in 137 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers, Urban gardens, Exotic species, Cones and Nuts. Search by English, Chinese (中文) or Latin name.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Edit</th>
+    <td>Change any preset's recipe: seed, stems, height, spread, bloom size and opening, leaf nodes and scale, colour variation, ageing, weathering, asymmetry and more. Cut flowers also come as a cut stem, a bunch or a dried bunch, and bougainvillea has nine bract palettes. A cultivar tint recolours petals and bracts.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Grow without collisions</th>
+    <td>Leaves, flowers, buds and fruit are posed so their triangles do not intersect. A triangle-level fitter tries rotations and scales around each organ's attachment point.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Export</th>
+    <td>GLB with instanced organs (<code>EXT_mesh_gpu_instancing</code>), baked GLB with every instance merged, recipe JSON and PNG screenshots. Models are in metres.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Share</th>
+    <td>Click <strong>Share</strong> to copy a link to your preset and recipe changes, for example <code>#rose&amp;stems=7&amp;tint=d8336b</code>.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Script</th>
+    <td>The generator is a set of ES modules. Call <code>compose.generate(recipe)</code> in the browser or in Node.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Visit a garden</th>
+    <td>The <a href="https://henry-luo.github.io/polyflora/garden.html">garden demos</a> plant three landscapes from 26 bedding forms: a ribbon border along a fence, a driveway island and a rose walk, with 76, 66 and 80 crowns. Each opens from its reference camera and grows in a second or two. Orbit, pan and zoom around it.</td>
+  </tr>
+  <tr>
+    <th scope="row" align="left">Read</th>
+    <td>The <a href="https://henry-luo.github.io/polyflora/doc/wiki/">species wiki</a> has a page for each of the 1,083 presets, with a facts table and the live 3D model. Every page also has notes on the species, and 1,066 have a photo. Where no free photo of a named cultivar exists, the page shows a similar plant of the same species, or no photo: 17 tulip and chrysanthemum cultivars have none. The cones and nuts have no pages of their own.</td>
+  </tr>
+</table>
 
 ## Start here
 
-1. Open the [live demo](https://henry-luo.github.io/polyflora/), or [run PolyFlora locally](#run-it-locally).
+1. Open the [live demo](https://henry-luo.github.io/polyflora/), or [run PolyFlora locally](doc/usage.md#run-it-locally).
 2. Pick a thumbnail or name on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
 3. Move a slider. The plant regrows when you release it. **Randomise** picks a new seed and variation seed, and **Reset** restores the preset.
-4. Click **Download GLB** in the top bar. Open the arrow menu for a baked GLB, recipe JSON or PNG screenshot. Use **Load** next to **Recipe** to reopen a saved recipe.
+4. Click **Download GLB** in the top bar. Open the arrow menu for a baked GLB, [recipe JSON](doc/usage.md#recipes) or PNG screenshot. Use **Load** next to **Recipe** to reopen a saved recipe.
 
 ### Life stage
 
@@ -59,9 +83,9 @@ Each preset, shared link and imported recipe opens at **L0 Full**. The default v
 | **L2 Mobile** | Coarser surfaces with the same instance placements. The triangle count depends on the plant. |
 | **L3 Billboard** | A two-triangle plane with a transparent 512 × 512 image. Orbiting or auto-rotating updates that image from L0. The GLB stores a static image of the chosen angle. |
 
-Both GLB options export the selected level. The viewer keeps the level when you edit a slider. **Frame plant** returns to the full view. The species wiki opens the selected plant’s page, or the index for cones and nuts.
+Both [GLB options](doc/usage.md#use-the-models) export the selected level. The viewer keeps the level when you edit a slider. **Frame plant** returns to the full view. The species wiki opens the selected plant’s page, or the index for cones and nuts.
 
-## The plant library
+## The flora library
 
 | Collection | Presets | Examples |
 |---|---:|---|
@@ -99,75 +123,6 @@ The woody hosts paint their own bark and leaf textures. Flora fits its flowers t
 
 The wiki's text is under the MIT licence with the rest of PolyFlora. Each photo keeps its own licence, given in its caption.
 
-## Recipes
-
-A recipe names a preset and any settings you changed. Omitted settings use the preset's defaults, and every value is clamped to its slider's range. Lengths are millimetres.
-
-```json
-{
-  "version": 2,
-  "generator": "flora",
-  "standalone": true,
-  "plant": { "id": "rose", "seed": 27, "stems": 7, "tint": [0.85, 0.2, 0.42] }
-}
-```
-
-`"standalone": true` grows one of the 26 Plant-hosted plants as Flora's own specimen; other presets ignore it. Each preset lists its settings as `[key, label, min, max, step]` in `catalog.LIBRARY[i].controls`. Two optional top-level fields set the surface: `"textures": false` turns off the tissue atlas, and `"resolution"` sets the atlas size to 64, 128 (the default), 256 or 512.
-
-## Use the models
-
-**GLB.** Each organ group (stem, leaf stages, flower stages, buds, fruit) becomes one mesh with vertex colours (`COLOR_0`) and a shared 128-pixel tissue atlas for base colour, normal, occlusion and roughness. A Plant host adds its wood and foliage meshes with their own painted textures; the leaf cards use an alpha cutout. The instanced export keeps one copy of each organ and its placements. If your tool does not read `EXT_mesh_gpu_instancing`, use **GLB (baked)**.
-
-```js
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const gltf = await new GLTFLoader().loadAsync('rose-27.glb');
-scene.add(gltf.scene);
-```
-
-**In code.** The same modules run in the browser and in Node 22 or later:
-
-```js
-import * as compose from './src/compose.js';
-
-const model = compose.generate(compose.recipe('lavender', { stems: 9 }));
-for (const group of model.groups) {
-  // group.mesh: positions, normals, colours, uvs, indices
-  // group.matrices: column-major 4×4 instance poses
-  // Units: model.metres_per_unit (0.001 for Flora, 1 for Plant hosts)
-  console.log(group.kind, group.matrices.length);
-}
-```
-
-In the viewer, `window.polyflora` exposes the scene, the current state and the catalogue for scripting from the console.
-
-## Run it locally
-
-You need a browser with WebGL 2, module workers and JSON import attributes, such as Chrome or Edge 123+, Safari 17.2+ or Firefox 138+. The tools and tests need Node.js 22 or later.
-
-```bash
-git clone https://github.com/henry-luo/polyflora.git
-cd polyflora
-node tools/serve.mjs
-```
-
-Then open <http://localhost:8080>, or <http://localhost:8080/garden.html> for the garden demos. Any static file server works, for example `python3 -m http.server`. Opening `index.html` directly from disk does not, because browsers block module workers on `file://`.
-
-The fitter uses extra threads only when the page is cross-origin isolated, since they share memory. `tools/serve.mjs` sends the two headers this needs. Where a server cannot send them, as on GitHub Pages, the small service worker `sw.js` adds them, and the first visit reloads once. It normally uses up to four threads. African marigold uses up to seven for dense leaves and petals, leaving a core for the page. Add `?lanes=0` to the address (`http://localhost:8080/?lanes=0#rose`) to fit on one thread, or `?lanes=n` for n extra threads (at most 6). The viewer's status line shows the time and the number of threads used.
-
-```bash
-npm test            # builds 12 presets and the three gardens, and checks the meshes
-npm run test:all    # all 1,083 presets (several minutes)
-node tests/levels.mjs --all  # L0–L2 meshes for all 1,194 models
-```
-
-The library loads 112 × 112 transparent WebP previews as you scroll. The previews in `docs/cards/` come from the L0 models. To verify the viewer or rebuild these files, leave the server running and use a second terminal. Set `PORT` if the server uses a port other than 8080.
-
-```bash
-npm install --no-save --package-lock=false puppeteer@24
-node tests/viewer.mjs --all   # include every preview in the browser check
-node tools/thumbnails.mjs rose cone-26   # omit IDs to rebuild all previews
-```
-
 ## How PolyFlora follows PolyWorld
 
 Flora is developed in PolyWorld, in Lambda Script, with Radiant as its viewer. PolyFlora is synchronised and released from there.
@@ -204,6 +159,7 @@ data/                 preset tables copied from PolyWorld
 assets/               ground and horizon textures for the gardens
 tests/                smoke test and PolyWorld parity harnesses
 tools/                local server, PolyWorld sync and wiki builder
+doc/usage.md          recipes, model usage and local setup
 doc/wiki/             species wiki: generated pages, text/ sources and photos.json
 docs/images/          gallery renders
 ```

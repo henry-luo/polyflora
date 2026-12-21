@@ -31,6 +31,10 @@ self.onmessage = ({ data: { study, seed, width, height } }) => {
       .map((sp) => ({ id: sp.id, title: sp.title, swatch: sp.swatch, count: doc.items.filter((p) => p.id === sp.id).length }));
     self.postMessage({ tree, eye, palette, crowns: doc.items.length, ms: performance.now() - started }, buffers);
   } catch (error) {
-    self.postMessage({ error: String(error?.stack ?? error) });
+    // Firefox starts Error.stack with the first frame. Keep the message
+    // on the first line for the overlay and the full trace for the console.
+    const message = String(error);
+    const stack = error?.stack || message;
+    self.postMessage({ error: stack.startsWith(message) ? stack : message + '\n' + stack });
   }
 };

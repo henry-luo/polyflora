@@ -7,7 +7,8 @@ import * as bedding from '../flora/bedding.js';
 import * as site from './site.js';
 import * as bed from './bed.js';
 import * as s from '../lambda/scene.js';
-import * as tr from '../lambda/scene/transform.js';
+// The plant viewer may have cached the pre-garden module without matrix().
+import * as tr from '../lambda/scene/transform.js?v=d327f65';
 import { or, max, min, idiv, range } from '../lambda/core.js';
 
 export const ASSETS = 'assets';

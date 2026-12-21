@@ -96,7 +96,14 @@ function plant() {
     renderer.toneMappingExposure = next.exposure;
     controls = new OrbitControls(camera, canvas);
     controls.target.fromArray(eye.target);
-    Object.assign(controls, { enableDamping: true, minDistance: eye.lo, maxDistance: eye.hi, maxPolarAngle: eye.polar_max });
+    // Pan along the bed instead of pushing the orbit centre below the soil.
+    // Within five metres of the focus, a 5° pitch clears the sloping turf.
+    controls.cursor.copy(controls.target);
+    Object.assign(controls, {
+      enableDamping: true, minDistance: eye.lo, maxDistance: eye.hi,
+      screenSpacePanning: false, maxTargetRadius: 5,
+      maxPolarAngle: Math.min(eye.polar_max, THREE.MathUtils.degToRad(85)),
+    });
     resize();
     legend(data.palette, data.crowns);
     overlay(null);

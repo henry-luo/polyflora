@@ -75,6 +75,8 @@ PolyFlora is part of [PolyWorld](https://github.com/henry-luo/polyworld), an ope
 
 ## Start here
 
+**[PolyFlora 1.0 offline editor](RELEASE_NOTES.md)** · Extract `polyflora-1.0.0.zip` from [Releases](https://github.com/henry-luo/polyflora/releases) and open `index.html`. The ZIP includes all 1,194 presets and previews. It runs without a server or a network connection.
+
 1. Open the [live demo](https://henry-luo.github.io/polyflora/), or [run PolyFlora locally](doc/usage.md#run-it-locally).
 2. Pick a thumbnail or name on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
 3. Move a slider. The plant regrows when you release it. **Randomise** picks a new seed and variation seed, and **Reset** restores the preset.

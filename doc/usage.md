@@ -45,6 +45,12 @@ In the viewer, `window.polyflora` exposes the scene, the current state and the c
 
 ## Run it locally
 
+### Offline viewer and editor
+
+Extract `polyflora-1.0.0.zip` from [Releases](https://github.com/henry-luo/polyflora/releases) and open `index.html` in a desktop browser with WebGL 2. Keep `polyflora.js` beside it. The editor includes three.js, the generator and all 1,194 previews. It runs directly from disk on one worker. The wiki, gardens and links created by **Share** open on the public site. See the [1.0 release notes](../RELEASE_NOTES.md).
+
+### Run the source checkout
+
 You need a browser with WebGL 2, module workers and JSON import attributes, such as Chrome or Edge 123+, Safari 17.2+ or Firefox 138+. The tools and tests need Node.js 22 or later.
 
 ```bash
@@ -53,7 +59,7 @@ cd polyflora
 node tools/serve.mjs
 ```
 
-Then open <http://localhost:8080>, or <http://localhost:8080/garden.html> for the garden demos. Any static file server works, for example `python3 -m http.server`. Opening `index.html` directly from disk does not, because browsers block module workers on `file://`.
+Then open <http://localhost:8080>, or <http://localhost:8080/garden.html> for the garden demos. Any static file server works, for example `python3 -m http.server`. The checkout uses module workers and loads three.js from a CDN. Serve this copy of `index.html` over HTTP.
 
 The fitter uses extra threads only when the page is cross-origin isolated, since they share memory. `tools/serve.mjs` sends the two headers this needs. Where a server cannot send them, as on GitHub Pages, the small service worker `sw.js` adds them, and the first visit reloads once. It normally uses up to four threads. African marigold uses up to seven for dense leaves and petals, leaving a core for the page. Add `?lanes=0` to the address (`http://localhost:8080/?lanes=0#rose`) to fit on one thread, or `?lanes=n` for n extra threads (at most 6). The viewer's status line shows the time and the number of threads used.
 
@@ -69,4 +75,25 @@ The library loads 112 × 112 transparent WebP previews as you scroll. The previe
 npm install --no-save --package-lock=false puppeteer@24
 node tests/viewer.mjs --all   # include every preview in the browser check
 node tools/thumbnails.mjs rose cone-26   # omit IDs to rebuild all previews
+```
+
+## Build the offline ZIP
+
+From the repository root with Node.js 22 or later, run the following commands.
+
+```bash
+npm ci
+npm run release
+```
+
+This writes `dist/polyflora-1.0.0.zip` and its SHA-256 checksum. The ZIP includes the HTML page, bundled JavaScript, release notes and licences. The build resizes the picker previews to 64 × 64 pixels. Model geometry and export textures keep their original detail.
+
+To test a clean extraction with Puppeteer installed as above, run the following commands on macOS or Linux.
+
+```bash
+cd dist
+shasum -a 256 -c polyflora-1.0.0.zip.sha256
+dest=$(mktemp -d)
+unzip -q polyflora-1.0.0.zip -d "$dest"
+SITE="file://$dest/polyflora-1.0.0/index.html" node ../tests/viewer.mjs --all
 ```

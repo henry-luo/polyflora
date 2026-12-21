@@ -1,16 +1,23 @@
 {
   "name": "polyflora",
-  "version": "0.1.0",
-  "description": "Procedural flowers, succulents and garden plants for three.js: view, edit and export 306 Flora presets in the browser.",
+  "version": "1.0.0",
+  "description": "View, edit and export procedural flowers, succulents and garden plants in the browser with three.js.",
   "type": "module",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/henry-luo/polyflora.git" },
   "engines": { "node": ">=22" },
   "scripts": {
+    "release": "node tools/release.mjs",
     "start": "node tools/serve.mjs",
     "test": "node tests/smoke.mjs",
     "test:all": "node tests/smoke.mjs --all",
     "test:lanes": "node tests/lanes.mjs",
     "sync": "node tools/sync.mjs status"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "fflate": "0.8.3",
+    "sharp": "0.35.4",
+    "three": "0.187.0"
   }
 }

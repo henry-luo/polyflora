@@ -1,5 +1,5 @@
 // PolyFlora page: pick a preset, edit its recipe, view and export it.
-import { generator } from './generator.js';
+import { generator, shareLink, thumbnail } from './resources.js';
 import { Stage } from './scene.js';
 import * as catalog from '../flora/catalog.js';
 import { profile } from '../botany/reproduction.js';
@@ -40,6 +40,8 @@ function recipe() {
 }
 const hex = (rgb) => '#' + rgb.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 const unhex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const wikiRoot = $('#wiki-link').href;
+const fullEditor = $('#open-full').href;
 function writeHash() {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(state.overrides)) q.set(k, v);
@@ -50,9 +52,9 @@ function writeHash() {
   const rest = q.toString();
   history.replaceState(null, '', `#${state.id}${rest ? '&' + rest : ''}`);
   // In a frame (?embed), the link opens this plant in the full viewer.
-  $('#open-full').href = `./${location.hash}`;
+  $('#open-full').href = fullEditor + location.hash;
   // The cones and nuts have no wiki pages of their own.
-  $('#wiki-link').href = byId.get(state.id).collection === 'seed-organs' ? 'doc/wiki/' : 'doc/wiki/' + state.id + '.html';
+  $('#wiki-link').href = byId.get(state.id).collection === 'seed-organs' ? wikiRoot : wikiRoot + state.id + '.html';
 }
 function readHash() {
   const raw = location.hash.slice(1);
@@ -87,7 +89,7 @@ const rows = new Map();
 if (!document.documentElement.classList.contains('embed')) {
   for (const p of presets) {
     const item = el('li', { tabIndex: 0, role: 'button', title: [p.title, p.zh, p.latin, ...p.groups].filter(Boolean).join(' · ') },
-      el('img', { alt: '', loading: 'lazy', decoding: 'async', width: 54, height: 54, src: `docs/cards/${p.id}.webp` }),
+      el('img', { alt: '', loading: 'lazy', decoding: 'async', width: 54, height: 54, src: thumbnail(p.id) }),
       el('span', { className: 'title', textContent: p.title }),
       el('span', { className: 'latin', textContent: p.latin ?? '' }),
       el('span', { className: 'zh', textContent: p.zh ?? '', lang: 'zh' }));
@@ -282,7 +284,7 @@ function notify(message) {
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 2200);
 }
 $('#share').addEventListener('click', async () => {
-  const link = location.href;
+  const link = shareLink();
   try {
     await navigator.clipboard.writeText(link);
     notify('Plant link copied');

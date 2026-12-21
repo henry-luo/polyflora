@@ -10,6 +10,9 @@
 <script>
 // ?embed shows only the 3D view, for frames such as the wiki pages.
 if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+</script>
+<!-- Web editor bootstrap -->
+<script>
 // The fitter uses extra threads only on a cross-origin isolated page. Where
 // the server cannot send the headers (GitHub Pages), sw.js adds them; the
 // first visit reloads once it is in charge.
@@ -32,6 +35,7 @@ if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in 
 }
 </script>
 <script type="module" async src="src/viewer/generator.js"></script>
+<!-- End web editor bootstrap -->
 <style>
   :root {
     --bg: #f4f5f1; --panel: #ffffff; --ink: #1f2a22; --muted: #6b7568; --line: #e2e5dd;

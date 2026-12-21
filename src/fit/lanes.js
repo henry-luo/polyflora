@@ -19,17 +19,17 @@
 // A query reaches the helpers by postMessage while its thread blocks in
 // Atomics.wait. A browser may pass messages to a new nested worker only
 // once the thread that made it has run another task, so start() waits for
-// a reply from every helper before the pool is used. A helper that has not
-// joined a query when the caller needs its slot back sends the query, and
-// the ones after it, to the caller's thread alone (see Lanes.wait).
+// a reply from every helper before using the pool. A helper can still stall
+// after accepting work. Bound each wait for progress so the caller can retry
+// that query and subsequent fits on its own (see Lanes.wait).
 export const ABORTED = new Error('fit lanes aborted');
 // Thrown from inside a trial that can no longer be the answer (cancel.check).
 export const CANCELLED = new Error('fit trial cancelled');
 export const cancel = { check: null };
 
-const INF = 0x7fffffff, RING = 32, HEAD = 8, WORDS = 8, JOINED = 1, LATE = 20;
-// Control words: 0 abort (1 a lane failed, 2 the query is answered, 3 a
-// helper never joined), 1 helpers that have joined the query.
+const INF = 0x7fffffff, RING = 32, HEAD = 8, WORDS = 8;
+const WAIT_MS = 100, STALL_MS = 2000;
+// Control word 0: 1 a lane failed, 2 the query is answered, 3 a helper stalled.
 // Per slot: the placement it holds, the lowest clear trial found so far,
 // the next unclaimed trial, the first trial's record (0 open, 1 being
 // written, 2 written), lanes done with the slot, records written.
@@ -126,7 +126,7 @@ export class Lanes {
     // A helper still replaying an answered query stops here.
     if (last >= this.T || this.done()) throw ABORTED;
     const k = this.k++, s = k % RING, c = this.ctrl, o = HEAD + s * WORDS, rec = this.rec[s], tag = (k + 1) << 4;
-    this.wait(o + STAMP, (v) => v === k, this.w === 0);
+    this.wait(o + STAMP, (v) => v === k);
     const record = (m, hit) => {
       Atomics.store(rec, m, tag | hit | this.curTouched << 2 | this.curBlocked << 3);
       if (hit) for (let seen = Atomics.load(c, o + BEST); m < seen; seen = Atomics.load(c, o + BEST)) {
@@ -161,10 +161,9 @@ export class Lanes {
     // lies below it.
     let pick = -1;
     for (let m = first; m <= last;) {
-      const seen = Atomics.load(c, o + WRITTEN), r = Atomics.load(rec, m);
+      const r = Atomics.load(rec, m);
       if (r >> 4 !== k + 1) {
-        if (Atomics.load(c, 0)) throw ABORTED;
-        if (Atomics.load(rec, m) >> 4 !== k + 1) Atomics.wait(c, o + WRITTEN, seen, 100);
+        this.wait(o + WRITTEN, () => (Atomics.load(rec, m) >> 4) === k + 1);
         continue;
       }
       if (r & 4) this.touched = true;
@@ -195,23 +194,26 @@ export class Lanes {
       cancel.check = null;
     }
   }
-  // Waits until ok(word i). The caller (late true), waiting for a slot that
-  // a helper has to release, gives up after LATE tenths of a second if some
-  // helper has not even joined the query: its message has not reached it.
-  wait(i, ok, late = false) {
+  // A helper can disappear while holding the first trial, a later trial
+  // or a ring slot. Only the caller abandons a stalled query. Measure
+  // inactivity on this word, never the total time spent growing a plant.
+  wait(i, ok) {
     const c = this.ctrl;
-    for (let v = Atomics.load(c, i), n = 0; !ok(v); v = Atomics.load(c, i)) {
-      if (Atomics.load(c, 0)) throw ABORTED;
-      if (Atomics.wait(c, i, v, 100) === 'timed-out' && late && ++n >= LATE && Atomics.load(c, JOINED) < this.W - 1) {
+    let v = Atomics.load(c, i), idle = 0;
+    while (!ok(v)) {
+      if (this.done()) throw ABORTED;
+      const timedOut = Atomics.wait(c, i, v, WAIT_MS) === 'timed-out';
+      const next = Atomics.load(c, i);
+      if (next !== v) idle = 0;
+      else if (timedOut && this.w === 0 && (idle += WAIT_MS) >= STALL_MS && !ok(next)) {
         this.abort(3);
         throw ABORTED;
       }
+      v = next;
     }
   }
-  // A helper starting the query.
-  join() { Atomics.add(this.ctrl, JOINED, 1); }
   done() { return Atomics.load(this.ctrl, 0) !== 0; }
-  missing() { return Atomics.load(this.ctrl, 0) === 3; }
+  stalled() { return Atomics.load(this.ctrl, 0) === 3; }
   // A lane failed (1) or the query is answered (2): every lane stops.
   abort(why = 1) {
     const c = this.ctrl;

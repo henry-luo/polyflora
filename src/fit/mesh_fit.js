@@ -814,10 +814,9 @@ function fitInLanes(input, tag, trials) {
   } catch (e) {
     ctx.abort(1);
     if (e !== lanes.ABORTED) throw e;
-    // A helper failed or never started: the same query on this thread gives
-    // the same answer. A helper that never started makes later queries
-    // single-threaded too.
-    if (ctx.missing()) {
+    // Replay the original query from the start, without any partial results.
+    // Retire a stalled pool so the next query cannot hit the same wait.
+    if (ctx.stalled()) {
       lanes.stop();
       console.warn('PolyFlora: a fitter thread did not respond; fitting on one thread.');
     }
@@ -829,7 +828,6 @@ function fitInLanes(input, tag, trials) {
 export function lane({ args, ctrl, W, T, w, cur, tag }) {
   const ctx = new lanes.Lanes(ctrl, W, w, T);
   if (ctx.done()) return;
-  ctx.join();
   try {
     fit(Input.from(new Float64Array(args), cur), tag, ctx);
   } catch (e) {

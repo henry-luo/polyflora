@@ -127,7 +127,10 @@ $('#presets').addEventListener('keydown', (e) => {
 $('#search').addEventListener('input', renderList);
 groupSelect.addEventListener('change', renderList);
 function select(id) {
-  if (id === state.id) return;
+  if (id === state.id) {
+    if (!pending && !exporting && $('#export-glb').disabled) generate({ frame: true });
+    return;
+  }
   state.id = id;
   state.overrides = {};
   state.settings = null;
@@ -292,7 +295,7 @@ async function exportGLB(bake) {
     status(`Export failed: ${e.message}`, true);
   } finally {
     exporting = false;
-    enableDownloads(!busy && state.shown === state.id && !!state.model?.groups.length);
+    enableDownloads(!pending && state.shown === state.id && !!state.model?.groups.length);
   }
 }
 $('#export-glb').addEventListener('click', () => exportGLB(false));
@@ -325,36 +328,71 @@ $('#import-recipe').addEventListener('change', async (e) => {
 });
 
 // ---- Generation in a worker; a newer request replaces a running one ----
-let worker = null, busy = false, seq = 0, timer = null;
-function spawn() {
-  // ?lanes=n sets the number of extra fitter threads (0 for one thread).
-  const lanes = new URLSearchParams(location.search).get('lanes');
-  worker = new Worker(new URL(`./worker.js${lanes === null ? '' : `?lanes=${encodeURIComponent(lanes)}`}`, import.meta.url), { type: 'module' });
-  worker.onmessage = (e) => receive(e.data);
-  worker.onerror = (e) => { clearInterval(timer); busy = false; overlay(null); status(`Worker failed: ${e.message ?? 'see console'}`, true); };
+let worker = null, pending = null, seq = 0;
+// Allow a cold module download more time than a switch on a warm worker.
+// A lost message, terminated worker or stalled fit must not leave the old
+// specimen under a permanent spinner. Retry the same recipe once in isolation.
+const START_MS = 30000, IDLE_MS = 8000, RETRY_MS = 60000;
+function discard() {
+  worker?.terminate();
+  worker = null;
+}
+function send() {
+  const job = pending;
+  const url = new URL('./worker.js', import.meta.url);
+  const lanes = job.retry ? '0' : new URLSearchParams(location.search).get('lanes');
+  if (lanes !== null) url.searchParams.set('lanes', lanes);
+  job.deadline = performance.now() + (job.retry ? RETRY_MS : worker ? IDLE_MS : START_MS);
+  try {
+    const current = worker ??= new Worker(url, { type: 'module' });
+    current.onmessage = ({ data }) => {
+      if (worker !== current || job !== pending || data.id !== job.id) return;
+      if (data.progress) job.deadline = performance.now() + (job.retry ? RETRY_MS : IDLE_MS);
+      else receive(data);
+    };
+    current.onerror = current.onmessageerror = (event) => {
+      if (worker !== current) return;
+      if (job === pending) recover(event.message || 'Worker communication failed');
+      else discard();
+    };
+    current.postMessage({ id: job.id, recipe: job.recipe, reportProgress: true });
+  } catch (error) {
+    recover(error.message);
+  }
+}
+function recover(reason) {
+  discard();
+  if (pending.retry) {
+    receive({ ok: false, error: reason + '. Select the plant again to retry.' });
+    return;
+  }
+  pending.retry = true;
+  send();
 }
 function generate({ frame = false } = {}) {
   writeHash();
   renderControls();
-  if (busy) { worker.terminate(); worker = null; }
-  if (!worker) spawn();
-  busy = true;
+  if (pending) { clearInterval(pending.timer); discard(); }
   enableDownloads(false);
   $('#focus').disabled = true;
   for (const button of document.querySelectorAll('#levels button')) button.disabled = true;
   if (frame) state.head = -1;
-  const id = ++seq, started = performance.now(), title = byId.get(state.id).title;
   state.frameNext = state.frameNext || frame;
-  worker.postMessage({ id, recipe: recipe() });
-  clearInterval(timer);
-  const tick = () => overlay(`Growing ${title}… ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  const started = performance.now(), title = byId.get(state.id).title;
+  const job = pending = { id: ++seq, recipe: recipe(), retry: false, deadline: Infinity };
+  const tick = () => {
+    if (pending !== job) return;
+    const now = performance.now();
+    overlay(`${job.retry ? 'Retrying' : 'Growing'} ${title}… ${((now - started) / 1000).toFixed(1)} s`);
+    if (now >= job.deadline) recover('Worker stopped responding');
+  };
+  job.timer = setInterval(tick, 100);
   tick();
-  timer = setInterval(tick, 100);
+  send();
 }
 function receive(data) {
-  if (data.id !== seq) return;
-  busy = false;
-  clearInterval(timer);
+  clearInterval(pending.timer);
+  pending = null;
   overlay(null);
   if (!data.ok) { status(`Generation failed: ${data.error}`, true); return; }
   status('');

@@ -4,6 +4,7 @@
 // matrices, and each Plant group's raw RGBA maps (row zero first).
 import { geometry, meshLevel } from './levels.js';
 import * as compose from '../compose.js';
+import * as batch from '../flora/mesh_batch.js';
 import * as lanes from '../fit/lanes.js';
 
 // Extra fitter threads (src/fit/lanes.js). They need a cross-origin isolated
@@ -16,10 +17,21 @@ const ready = Promise.race([lanes.startBrowser(helpers), new Promise((resolve) =
 
 self.onmessage = async (event) => {
   await ready;
-  const { id, recipe } = event.data;
+  const { id, recipe, reportProgress } = event.data;
+  // Let the viewer distinguish a long series of successful fit queries
+  // from an unresponsive worker. Thumbnail jobs expect only the final data.
+  let last = -Infinity;
+  const progress = () => {
+    const now = performance.now();
+    if (now - last < 1000) return;
+    last = now;
+    self.postMessage({ id, progress: true });
+  };
+  if (reportProgress) { progress(); batch.observe(progress); }
   try {
     const t0 = performance.now();
     const source = compose.prepare(recipe);
+    if (reportProgress) progress();
     const model = compose.represent(source);
     const transfer = new Set();
     const parts = model.groups.filter(g => g.mesh.indices.length > 0 && g.matrices.length > 0);
@@ -60,5 +72,7 @@ self.onmessage = async (event) => {
     }, [...transfer]);
   } catch (error) {
     self.postMessage({ id, ok: false, error: String(error?.message ?? error) });
+  } finally {
+    if (reportProgress) batch.observe(null);
   }
 };

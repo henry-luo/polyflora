@@ -22,6 +22,8 @@ PolyFlora is part of [PolyWorld](https://github.com/henry-luo/polyworld), an ope
 | ![Snapdragon](docs/images/snapdragon.jpg) | ![Pansy](docs/images/pansy.jpg) | ![Crown anemone](docs/images/anemone.jpg) | ![African lily](docs/images/agapanthus.jpg) | ![Zinnia](docs/images/zinnia.jpg) |
 | Snapdragon | Pansy | Crown anemone | African lily | Zinnia |
 
+**[Explore 264 flower forms](doc/flower-forms.md)** in colour and with a neutral material. Ten close-up studies show how PolyFlora shapes tulip rims, chrysanthemum rays, orchid lips, filaments and spurs.
+
 ## What makes PolyFlora different
 
 | | |
@@ -199,6 +201,7 @@ assets/               ground and horizon textures for the gardens
 tests/                smoke test and PolyWorld parity harnesses
 tools/                local server, PolyWorld sync and wiki builder
 doc/usage.md          recipes, model usage and local setup
+doc/flower-forms.md   colour and neutral atlases, close-ups and design notes
 doc/wiki/             species wiki: generated pages, text/ sources and photos.json
 docs/images/          gallery renders
 ```

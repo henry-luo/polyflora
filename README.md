@@ -15,10 +15,12 @@ PolyFlora is the public release of **Flora**, the flower and garden-plant genera
 
 | | | | | |
 |:-:|:-:|:-:|:-:|:-:|
-| ![Garden rose](docs/images/rose.jpg) | ![Bougainvillea](docs/images/bougainvillea.jpg) | ![Queen Victoria agave](docs/images/queen-agave.jpg) | ![King protea, dried bunch](docs/images/king-protea.jpg) | ![Sunflower](docs/images/sunflower.jpg) |
+| ![Garden rose](docs/images/rose.jpg) | ![Bougainvillea](docs/images/bougainvillea.jpg) | ![Queen Victoria agave](docs/images/queen-agave.jpg) | ![King protea](docs/images/king-protea.jpg) | ![Sunflower](docs/images/sunflower.jpg) |
 | Garden rose | Bougainvillea | Queen Victoria agave | King protea | Sunflower |
 | ![Baby's breath](docs/images/babys-breath.jpg) | ![Golden barrel cactus](docs/images/golden-barrel.jpg) | ![Lavender](docs/images/lavender.jpg) | ![Anthurium](docs/images/anthurium.jpg) | ![Turkish sage](docs/images/turkish-sage.jpg) |
 | Baby's breath | Golden barrel | Lavender | Anthurium | Turkish sage |
+| ![Snapdragon](docs/images/snapdragon.jpg) | ![Pansy](docs/images/pansy.jpg) | ![Crown anemone](docs/images/anemone.jpg) | ![African lily](docs/images/agapanthus.jpg) | ![Zinnia](docs/images/zinnia.jpg) |
+| Snapdragon | Pansy | Crown anemone | African lily | Zinnia |
 
 ## What you can do
 

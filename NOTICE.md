@@ -75,8 +75,8 @@ distributed under the MIT License. It is not bundled in this repository.
 ## Floraison
 
 Eleven editable floral diagrams derive from [Floraison](https://github.com/Wally869/Floraison/tree/b709348dc59165a7b7c6f99568b1b8895bf323db).
-Homer added white campion. The diagram geometry and nine flower layouts
-follow the Lambda routines in Homer Plant and Flora v2. The seeded stream
+PolyWorld added white campion. The diagram geometry and nine flower layouts
+follow the Lambda routines in PolyWorld's Plant and Flora v2. The seeded stream
 in `src/flora/diagram_rng.js` uses [SeedThree](SEEDTHREE-LICENSE.txt),
 credited above. The editor builds each mesh from the whorl settings.
 

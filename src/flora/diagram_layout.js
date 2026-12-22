@@ -1,4 +1,4 @@
-// Homer Plant inflorescence.ls. Points in metres, Y up.
+// PolyWorld's Plant inflorescence.ls. Points in metres, Y up.
 import { add, cross, times, unit } from '../lambda/scene/camera.js';
 const up = [0, 1, 0], deg = Math.PI / 180;
 const radial = a => [Math.cos(a), 0, Math.sin(a)];

@@ -1,4 +1,4 @@
-// Normalise the export from Homer Flora v2 tools/floraison.ls.
+// Normalise the export from PolyWorld's Flora v2 tools/floraison.ls.
 // Keep source IDs out of the whole-plant alias lookup.
 import { readFileSync, writeFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));

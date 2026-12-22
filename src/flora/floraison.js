@@ -1,4 +1,4 @@
-// Port of Homer Flora v2 floraison.ls and Plant flowers.ls. Whorls
+// Port of PolyWorld's Flora v2 floraison.ls and Plant flowers.ls. Whorls
 // are tessellated once per level, then placed on every flowering site.
 import data from '../../data/flora/floraison.json' with { type: 'json' };
 import { add, subtract, cross, times, dot, unit } from '../lambda/scene/camera.js';

@@ -1,23 +1,74 @@
 {
   "name": "polyflora",
-  "version": "1.0.0",
-  "description": "View, edit and export procedural flowers, succulents and garden plants in the browser with three.js.",
+  "version": "1.0.1",
+  "description": "Procedural flowers, succulents and garden plants for three.js: a browser editor, and a command line that lists, searches and exports 1,206 models as GLB or PNG.",
+  "keywords": [
+    "procedural",
+    "3d",
+    "plants",
+    "flowers",
+    "botany",
+    "succulents",
+    "three.js",
+    "gltf",
+    "glb",
+    "generator",
+    "cli"
+  ],
   "type": "module",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/henry-luo/polyflora.git" },
-  "engines": { "node": ">=22" },
+  "homepage": "https://henry-luo.github.io/polyflora/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/henry-luo/polyflora.git"
+  },
+  "bugs": {
+    "url": "https://github.com/henry-luo/polyflora/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "polyflora": "bin/polyflora.js"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./library": "./src/library.js",
+    "./compose": "./src/compose.js",
+    "./src/*": "./src/*",
+    "./data/*": "./data/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "data/",
+    "docs/cards/",
+    "doc/usage.md",
+    "index.html",
+    "topbar.css",
+    "mark.svg",
+    "NOTICE.md",
+    "RELEASE_NOTES.md",
+    "SEEDTHREE-LICENSE.txt"
+  ],
   "scripts": {
     "release": "node tools/release.mjs",
     "start": "node tools/serve.mjs",
-    "test": "node tests/floraison.mjs && node tests/smoke.mjs",
-    "test:all": "node tests/floraison.mjs && node tests/smoke.mjs --all",
+    "test": "node tests/floraison.mjs && node tests/smoke.mjs && node tests/cli.mjs",
+    "test:all": "node tests/floraison.mjs && node tests/smoke.mjs --all && node tests/cli.mjs",
+    "test:cli": "node tests/cli.mjs",
     "test:lanes": "node tests/lanes.mjs",
-    "sync": "node tools/sync.mjs status"
+    "sync": "node tools/sync.mjs status",
+    "prepack": "node tools/names.mjs --check"
+  },
+  "dependencies": {
+    "three": "0.187.0"
   },
   "devDependencies": {
     "esbuild": "0.28.1",
     "fflate": "0.8.3",
-    "sharp": "0.35.4",
-    "three": "0.187.0"
+    "sharp": "0.35.4"
   }
 }

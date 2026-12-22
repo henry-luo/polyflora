@@ -79,7 +79,7 @@ PolyFlora has 264 unique, beautifully and detailly modelled flower forms. [Explo
 
 ## Start here
 
-**[PolyFlora 1.0 offline editor](RELEASE_NOTES.md)** · Extract `polyflora-1.0.0.zip` from [Releases](https://github.com/henry-luo/polyflora/releases) and open `index.html`. The ZIP includes all 1,194 presets and previews. It runs without a server or a network connection.
+**[PolyFlora 1.0.1 offline editor](RELEASE_NOTES.md)** · Extract `polyflora-1.0.1.zip` from [Releases](https://github.com/henry-luo/polyflora/releases) and open `index.html`. The ZIP includes all 1,206 models and previews. It runs without a server or a network connection.
 
 1. Open the [live demo](https://henry-luo.github.io/polyflora/), or [run PolyFlora locally](doc/usage.md#run-it-locally).
 2. Pick a thumbnail or name on the left. Filter by family or group, or search for `月季`, `Rosa`, `cactus` or `dried`.
@@ -104,6 +104,31 @@ Each preset, shared link and imported recipe opens at **L0 Full**. The default v
 | **L3 Billboard** | A two-triangle plane with a transparent 512 × 512 image. Orbiting or auto-rotating updates that image from L0. The GLB stores a static image of the chosen angle. |
 
 Both [GLB options](doc/usage.md#use-the-models) export the selected level. The viewer keeps the level when you edit a slider. **Frame plant** returns to the full view. The species wiki opens the selected plant’s page, or the index for cones and nuts.
+
+## Command line
+
+The [npm package](https://www.npmjs.com/package/polyflora) adds a `polyflora` command. It searches the library, exports models and runs the editor offline. You need Node.js 22 or later.
+
+```bash
+npm install -g polyflora
+polyflora query rose                        # search names, other names, groups and families
+polyflora export rose --level 1             # writes rose-27-L1.glb
+polyflora export lavender -f png -s 2048    # a 2048 × 2048 render
+polyflora ui sunflower                      # the editor at http://localhost:8080/#sunflower
+```
+
+To run a command without installing, use `npx polyflora`.
+
+| Command | What it does |
+|---|---|
+| `list` | Lists all 1,206 models. Narrow the list with `--group`, `--family`, `--order` or `--kind`. Print `--json` or `--ids`. |
+| `query <words>` | Matches IDs, English, Chinese and Latin names, other common names, families and groups. Use `--name`, `--alias`, `--group` or `--family` to match one field. |
+| `info <id>` | Shows names, facts, links and the recipe settings that `--set` accepts. |
+| `groups`, `families` | Lists group or family names with their model counts. |
+| `export <id>...` | Writes GLB at L0–L3 (`--level`, `--baked`) or PNG (`--size`, `--view`, `--background`). Change the recipe with `--set`, `--seed`, `--stage` or `--tint`. |
+| `ui [id]` | Serves the editor from the package with three.js included, then opens it in your browser. |
+
+GLB export at L0–L2 runs in Node and writes the same file as **Download GLB**. PNG images and L3 billboards are drawn by the editor in headless Chrome, Chromium or Edge. Use `--browser` to choose the browser if the command doesn't find it. [Command line](doc/usage.md#command-line) lists every option and the Node API.
 
 ## Floraison diagrams
 
@@ -192,6 +217,7 @@ PolyFlora goes through [PolyWorld's model QA](https://github.com/henry-luo/polyw
 | **Levels of detail** | `node tests/levels.mjs --all` checks the L0, L1 and L2 meshes of all 1,206 models. |
 | **Viewer and gardens** | `node tests/viewer.mjs --all` checks the viewer and every preview in a headless browser. `tests/switch.mjs` switches plants while requests are in flight, and `tests/garden.mjs` checks orbiting in the gardens. |
 | **Wiki** | `node tools/wiki.mjs --check` lists any preset without an article or a photo. |
+| **Command line** | `npm run test:cli` checks search, recipes, the editor server, GLB export, and PNG and billboard export in a headless browser. |
 
 Tests cannot tell whether a flower looks right, so PolyWorld also compares models with photographs of the real species: the silhouette, proportions, colours and surface detail, at every level and life stage. The [species wiki](https://henry-luo.github.io/polyflora/doc/wiki/) shows a photo beside every live model, so anyone can make the same comparison.
 
@@ -199,6 +225,7 @@ Tests cannot tell whether a flower looks right, so PolyWorld also compares model
 
 ```
 index.html            viewer page (importmap for three.js)
+bin/polyflora.js      command line (src/node/cli.js)
 garden.html           garden demos: three planted landscapes
 src/
   compose.js          recipe → fitted, surfaced specimen
@@ -209,10 +236,13 @@ src/
   fit/                organ fitter (port of the native mesh_fit helper; lanes.js adds threads)
   lambda/             Lambda runtime helpers used by the ports
   viewer/             three.js scene, page logic and generator workers, for the viewer and the gardens
-data/                 preset tables copied from PolyWorld
+  library.js          list and search the presets, cones and nuts
+  node/               command line: GLB export, headless browser renders and the editor server
+  index.js            Node API of the npm package
+data/                 preset tables copied from PolyWorld; names.json holds other names from the wiki
 assets/               ground and horizon textures for the gardens
 tests/                smoke test and PolyWorld parity harnesses
-tools/                local server, PolyWorld sync and wiki builder
+tools/                local server, PolyWorld sync, wiki and name index builders
 doc/usage.md          recipes, model usage and local setup
 doc/flower-forms.md   colour and neutral atlases, close-ups and design notes
 doc/wiki/             species wiki: generated pages, text/ sources and photos.json

@@ -7,10 +7,10 @@ import sharp from 'sharp';
 import { LIBRARY, ORGANS } from '../src/flora/catalog.js';
 
 const read = path => readFile(path, 'utf8');
-const { version, devDependencies } = JSON.parse(await read('package.json'));
+const { version, dependencies } = JSON.parse(await read('package.json'));
 const name = `polyflora-${version}`;
 const site = 'https://henry-luo.github.io/polyflora/';
-const three = devDependencies.three;
+const three = dependencies.three;
 
 // Keep the picker usable offline. The web cards are 112 px for a 54 px slot.
 // Compress only the picker images, never the generator's textures or meshes.

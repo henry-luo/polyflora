@@ -4,9 +4,9 @@
 // A Plant host's wood and foliage carry their own painted maps.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { lights, leafLight, studioBackdrop } from './studio.js';
+import { lights, studioBackdrop } from './studio.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bake as bakeInstances, geometryOf, mapTextures, specimenMeshes } from './meshes.js';
 
 export class Stage {
   constructor(canvas) {
@@ -84,49 +84,18 @@ export class Stage {
   show(data, { frame = true } = {}) {
     this.clear();
     const metres = data.metres ?? 0.001;
-    this.atlas = data.atlas ? mapTextures(data.atlas, this.renderer) : null;
+    const anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    this.atlas = data.atlas ? mapTextures(data.atlas, canvasMap, { anisotropy }) : null;
     this.root.scale.setScalar(metres);
-    const matrix = new THREE.Matrix4();
-    for (const g of data.groups) {
-      const mat = g.material ?? {};
-      const mapped = Boolean(mat.atlas && g.uvs && this.atlas);
-      const own = mat.maps != null && g.uvs ? mapTextures(mat.maps, this.renderer, g.kind === 'wood') : null;
-      if (own) this.maps.push(own);
-      const material = new THREE.MeshStandardMaterial({
-        name: g.kind, vertexColors: true, side: THREE.DoubleSide, metalness: 0,
-        roughness: mapped || own?.normal ? 1.0 : mat.roughness ?? 0.82, wireframe: this.wireframe,
-      });
-      if (own) {
-        // As plant/scene.ls: sRGB albedo, linear normal and ORM maps, and
-        // an alpha cutout on the leaf cards.
-        if (own.albedo) material.map = own.albedo;
-        if (own.normal) material.normalMap = own.normal;
-        if (own.orm) material.roughnessMap = material.metalnessMap = material.aoMap = own.orm;
-        if (mat.mask) material.alphaTest = mat.cutoff ?? 0.5;
-      }
-      if (mapped) {
-        material.map = this.atlas.albedo;
-        material.normalMap = this.atlas.normal;
-        material.normalScale.set(0.58, 0.58);
-        // ORM packs occlusion, roughness and a zero metal channel, so one
-        // image serves all three maps (and glTF shares it on export).
-        material.roughnessMap = this.atlas.orm;
-        material.metalnessMap = this.atlas.orm;
-        material.aoMap = this.atlas.orm;
-      }
-      const transmission = mat.transmission ?? (g.kind === 'foliage' ? 1 : 0);
-      if (transmission > 0) leafLight(material, transmission, this.scatter);
-      const count = g.matrices.length / 16;
-      const mesh = new THREE.InstancedMesh(geometryOf(g), material, count);
-      mesh.name = g.kind;
-      for (let i = 0; i < count; i++) mesh.setMatrixAt(i, matrix.fromArray(g.matrices, 16 * i));
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
+    const { meshes, maps } = specimenMeshes(data, { texture: canvasMap, atlas: this.atlas, wireframe: this.wireframe, scatter: this.scatter, anisotropy });
+    this.maps.push(...maps);
+    for (const mesh of meshes) {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.root.add(mesh);
     }
     this.model = data;
+    const matrix = new THREE.Matrix4();
     // Measure the fitted plant once. A box around every rotated leaf leaves
     // too much empty space, particularly for a spray of flowers.
     const center = this.box().getCenter(new THREE.Vector3()).divideScalar(metres);
@@ -327,24 +296,7 @@ export class Stage {
     const card = this.billboard && this.exportCard();
     let source = card ?? this.root;
     const merge = bake && !card;
-    if (merge) {
-      source = new THREE.Group();
-      source.name = this.root.name;
-      source.scale.copy(this.root.scale);
-      const m = new THREE.Matrix4();
-      for (const mesh of this.root.children) {
-        const parts = [];
-        for (let i = 0; i < mesh.count; i++) {
-          mesh.getMatrixAt(i, m);
-          parts.push(mesh.geometry.clone().applyMatrix4(m));
-        }
-        const merged = parts.length === 1 ? parts[0] : mergeGeometries(parts);
-        parts.forEach((p) => p !== merged && p.dispose());
-        const out = new THREE.Mesh(merged, mesh.material);
-        out.name = mesh.name;
-        source.add(out);
-      }
-    }
+    if (merge) source = bakeInstances(this.root);
     try {
       const result = await new GLTFExporter().parseAsync(source, { binary: true });
       return new Blob([result], { type: 'model/gltf-binary' });
@@ -357,16 +309,6 @@ export class Stage {
     }
   }
 }
-function geometryOf(g) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(g.positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(g.normals, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(g.colors, 3));
-  if (g.uvs) geometry.setAttribute('uv', new THREE.BufferAttribute(g.uvs, 2));
-  geometry.setIndex(new THREE.BufferAttribute(g.indices, 1));
-  return geometry;
-}
-
 // Canvas-backed so GLTFExporter can encode them. Map row 0 is v = 0;
 // with flipY off it is also the first (top) row of the exported PNG,
 // which is where glTF places v = 0.
@@ -381,12 +323,3 @@ function canvasMap(data, size, color) {
   return texture;
 }
 
-function mapTextures(maps, renderer, repeat = false) {
-  const make = (key) => {
-    const t = canvasMap(maps[key], maps.size, key === 'albedo');
-    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    return t;
-  };
-  return Object.fromEntries(['albedo', 'normal', 'orm'].filter(k => maps[k]).map(k => [k, make(k)]));
-}

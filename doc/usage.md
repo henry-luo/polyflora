@@ -1,6 +1,6 @@
 # Using PolyFlora
 
-[Back to the README](../README.md) · [Recipes](#recipes) · [Use the models](#use-the-models) · [Run it locally](#run-it-locally)
+[Back to the README](../README.md) · [Recipes](#recipes) · [Use the models](#use-the-models) · [Command line](#command-line) · [Run it locally](#run-it-locally)
 
 ## Recipes
 
@@ -43,11 +43,96 @@ for (const group of model.groups) {
 
 In the viewer, `window.polyflora` exposes the scene, the current state and the catalogue for scripting from the console.
 
+## Command line
+
+The npm package installs a `polyflora` command for Node.js 22 or later. Run `polyflora help <command>` for the full list of options.
+
+```bash
+npm install -g polyflora    # or prefix each command with npx
+```
+
+### Find a model
+
+`list` prints every model. `query` prints the models that match all of its words and filters. Words match the start of any word in a model's ID, English, Chinese or Latin name, other common names, family, order or groups. Case and accents don't matter, and Chinese names match anywhere. The best name matches come first.
+
+```bash
+polyflora query rose
+polyflora query --alias "jerusalem sage"           # other common names only
+polyflora query --group cacti --family cactaceae   # groups and families match a name or its start
+polyflora list --kind cone --ids                   # plant, fungus, cone or nut
+polyflora info lavender                            # names, facts, links and settings
+polyflora groups                                   # Floristry, Cacti, Orchids, Wildflowers, Cones…
+```
+
+`--json` prints each record with its `id`, `title`, `latin`, `zh`, `family`, `order`, `groups`, `also` (other common names), `kind` and `hosted` (grown on a Plant host). `--ids` prints one ID per line for scripts. A misspelt ID gets suggestions, such as `rose` for `rosee`.
+
+### Export GLB and PNG
+
+```bash
+polyflora export rose                                         # rose-27.glb, L0 with GPU instancing
+polyflora export rose --level 2 --baked -o rose-mobile.glb    # merged instances
+polyflora export rose --stage fruit --set stems=9 --seed 42   # change the recipe
+polyflora export my-rose.flora.json -o my-rose.glb            # a recipe saved from the editor
+polyflora export lavender -f png -s 1600x900 --view front --background transparent
+polyflora query --group orchids --ids | xargs polyflora export -f png -o orchids/
+```
+
+| Option | Effect |
+|---|---|
+| `-f`, `--format` | `glb` or `png`. Without it, the extension of `--out` decides, else GLB. |
+| `-o`, `--out` | A file; a directory, for several models or with a trailing `/`; or `-` for standard output. Without it, files are named as the editor's downloads, such as `rose-27-L1-baked.glb`, in the current folder. PNG names add the view unless it is three-quarter. |
+| `-l`, `--level` | `0` full, `1` game, `2` mobile or `3` billboard. |
+| `--baked` | GLB only: merge every instance into one mesh per organ group, for tools without `EXT_mesh_gpu_instancing`. |
+| `--set key=value` | Change a recipe setting. Repeat it for more settings. `polyflora info <id>` lists the keys and ranges. |
+| `--seed`, `--stage`, `--tint` | The seed; `bud`, `bloom`, `fruit` or `wither` (or 0–300); and a petal tint such as `d8336b`. |
+| `--standalone`, `--no-textures`, `--resolution` | As the [recipe fields](#recipes) of the same names. |
+| `-s`, `--size` | PNG size, such as `1024` (the default) or `1600x900`, up to 8192 pixels. |
+| `--view` | `three-quarter` (the editor's view), `front`, `side`, `back` or `top`, at the editor's framing distance. |
+| `--background` | `studio` (the editor's backdrop), `transparent` or a colour such as `#ffffff`. |
+| `--lighting`, `--no-ground` | `open` or `forest` light; no floor shadow or ground. |
+| `--threads` | Fitter threads, 1–4 (default 4). The models are identical on any count. |
+| `--json`, `-q` | Print a JSON summary of the files written; print no progress lines. |
+
+GLB export at L0–L2 runs in Node. It uses the editor's meshes and materials and writes the same glTF as **Download GLB**, with identical geometry and texture pixels. PNG images and L3 billboards are drawn by the editor itself in a headless browser, with its lights, backdrop and framing. The command looks for a browser in this order: `--browser <path>`; the `POLYFLORA_BROWSER`, `PUPPETEER_EXECUTABLE_PATH` or `CHROME_PATH` variable; an installed Chrome, Chromium, Edge or Brave; and a browser downloaded by Puppeteer. Where there is none, run `npx @puppeteer/browsers install chrome-headless-shell@stable` and pass the path that it prints. The browser runs without a window and talks to PolyFlora over a pipe, so no port is opened. Several models in one command share one browser.
+
+A recipe file must be a Flora v2 recipe. Explicit Plant host settings work in GLB export at L0–L2. The editor replaces them with the preset's own host, so PNG and billboard export stop with an error instead.
+
+### Open the editor
+
+```bash
+polyflora ui                     # http://localhost:8080, or the next free port
+polyflora ui rose --set stems=9  # open a plant with recipe changes
+polyflora ui --port 9000 --no-open
+```
+
+The package serves the editor with its own copy of three.js, so it works offline. It sends the cross-origin isolation headers that let the fitter use extra threads. The species wiki and garden links open the public site. `--host 0.0.0.0` lets other computers on your network open the editor. Without HTTPS, their browsers grow plants on a single thread.
+
+### Use from Node
+
+```js
+import { query, info, exportGLB, exportPNG, Renderer, makeRecipe } from 'polyflora';
+import { writeFile } from 'node:fs/promises';
+
+console.log(query({ group: 'cacti', limit: 3 }).map(r => r.id));
+await writeFile('rose.glb', await exportGLB('rose', { level: 1, set: { stems: 9 } }));
+await writeFile('agave.png', await exportPNG('queen-agave', { width: 800, height: 600, view: 'front' }));
+
+// Draw many images with one browser.
+const renderer = await Renderer.open();
+for (const id of ['rose', 'tulip']) {
+  const { bytes } = await renderer.render(makeRecipe(id), { format: 'png', background: 'transparent' });
+  await writeFile(`${id}.png`, bytes);
+}
+await renderer.close();
+```
+
+`polyflora/library` exports the search functions alone. `polyflora/compose` and the other `polyflora/src/…` modules run in the browser as well as in Node.
+
 ## Run it locally
 
 ### Offline viewer and editor
 
-Extract `polyflora-1.0.0.zip` from [Releases](https://github.com/henry-luo/polyflora/releases) and open `index.html` in a desktop browser with WebGL 2. Keep `polyflora.js` beside it. The editor includes three.js, the generator and all 1,194 previews. It runs directly from disk on one worker. The wiki, gardens and links created by **Share** open on the public site. See the [1.0 release notes](../RELEASE_NOTES.md).
+Extract `polyflora-1.0.1.zip` from [Releases](https://github.com/henry-luo/polyflora/releases) and open `index.html` in a desktop browser with WebGL 2. Keep `polyflora.js` beside it. The editor includes three.js, the generator and all 1,206 previews. It runs directly from disk on one worker. The wiki, gardens and links created by **Share** open on the public site. See the [1.0.1 release notes](../RELEASE_NOTES.md).
 
 ### Run the source checkout
 
@@ -65,8 +150,8 @@ The fitter uses extra threads only when the page is cross-origin isolated, since
 
 ```bash
 npm test            # builds 12 presets and the three gardens, and checks the meshes
-npm run test:all    # all 1,083 presets (several minutes)
-node tests/levels.mjs --all  # L0–L2 meshes for all 1,194 models
+npm run test:all    # all 1,095 presets (several minutes)
+node tests/levels.mjs --all  # L0–L2 meshes for all 1,206 models
 ```
 
 The library loads 112 × 112 transparent WebP previews as you scroll. The previews in `docs/cards/` come from the L0 models. To verify the viewer or rebuild these files, leave the server running and use a second terminal. Set `PORT` if the server uses a port other than 8080.
@@ -86,14 +171,14 @@ npm ci
 npm run release
 ```
 
-This writes `dist/polyflora-1.0.0.zip` and its SHA-256 checksum. The ZIP includes the HTML page, bundled JavaScript, release notes and licences. The build resizes the picker previews to 64 × 64 pixels. Model geometry and export textures keep their original detail.
+This writes `dist/polyflora-1.0.1.zip` and its SHA-256 checksum. The ZIP includes the HTML page, bundled JavaScript, release notes and licences. The build resizes the picker previews to 64 × 64 pixels. Model geometry and export textures keep their original detail.
 
 To test a clean extraction with Puppeteer installed as above, run the following commands on macOS or Linux.
 
 ```bash
 cd dist
-shasum -a 256 -c polyflora-1.0.0.zip.sha256
+shasum -a 256 -c polyflora-1.0.1.zip.sha256
 dest=$(mktemp -d)
-unzip -q polyflora-1.0.0.zip -d "$dest"
-SITE="file://$dest/polyflora-1.0.0/index.html" node ../tests/viewer.mjs --all
+unzip -q polyflora-1.0.1.zip -d "$dest"
+SITE="file://$dest/polyflora-1.0.1/index.html" node ../tests/viewer.mjs --all
 ```

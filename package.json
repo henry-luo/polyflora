@@ -9,8 +9,8 @@
   "scripts": {
     "release": "node tools/release.mjs",
     "start": "node tools/serve.mjs",
-    "test": "node tests/smoke.mjs",
-    "test:all": "node tests/smoke.mjs --all",
+    "test": "node tests/floraison.mjs && node tests/smoke.mjs",
+    "test:all": "node tests/floraison.mjs && node tests/smoke.mjs --all",
     "test:lanes": "node tests/lanes.mjs",
     "sync": "node tools/sync.mjs status"
   },

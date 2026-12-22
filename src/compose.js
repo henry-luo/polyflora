@@ -1,3 +1,4 @@
+import * as diagrams from './flora/floraison.js';
 // Port of flora/compose.ls: a Flora v2 recipe becomes a fitted,
 // surfaced specimen. Flora's own presets grow standalone. The Plant
 // presets grow on a whole TreeGen host (whole.request picks it), with
@@ -55,6 +56,8 @@ export function prepare(input_recipe) {
   // the botanical builders), which is not part of this release.
   if (req.version === 3 && req.generator === 'flora') raise(error('Botanical (version 3) Flora recipes are not ported in this release'));
   if (req.version !== 2 || req.generator !== 'flora' || req.plant?.id == null) raise(error('Expected a Flora v2 recipe'));
+  const form = diagrams.FORMS.find(s => s.id === req.plant.id);
+  if (form) return { form, model: diagrams.generate(form, req, req.level ?? 0) };
   if (req.host == null) {
     if (req.binding != null) raise(error('Missing Plant host'));
     const q = typeof req.plant.id === 'string' ? seeds.find(req.plant.id) : null;
@@ -99,6 +102,11 @@ function canopy(model, host, full) {
 // review.protect keeps the model as it is. The fern cards (ferns.reduce)
 // apply to reduced levels only.
 export function represent(source, n = 0, atlas_cache = null) {
+  if (source.form) {
+    const req = source.model.request;
+    const m = n === source.model.level ? source.model : diagrams.generate(source.form, { ...req, level: n }, n);
+    return surfaces.recolor(m, req.plant.tint);
+  }
   if (n !== 0) raise(error('PolyFlora builds the full-detail level only'));
   if (source.seedProfile != null) return surfaces.finish(source.model, { ...source.model.request, level: n }, atlas_cache);
   const model = source.host == null ? source.model : canopy(source.model, source.host, source.host);

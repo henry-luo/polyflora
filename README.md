@@ -1,10 +1,10 @@
 # PolyFlora
 
-Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **1,083 presets** or 111 cones and nuts, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
+Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **1,095 presets** or 111 cones and nuts, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
 **[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)** · **[Gardens](https://henry-luo.github.io/polyflora/garden.html)**
 
-PolyFlora is part of [PolyWorld](https://github.com/henry-luo/polyworld), an open library that aims to become the largest collection of procedural 3D models: photorealistic, physically and biologically accurate, modular, highly configurable, animated and rich in metadata, and as easy for AI agents to use as for people. PolyFlora releases **Flora**, PolyWorld's flower and garden-plant generator. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript. Its sibling, [PolyPlant](https://github.com/henry-luo/polyplant), does the same for Plant, PolyWorld's generator of trees, shrubs and grasses.
+PolyFlora is part of [PolyWorld](https://github.com/henry-luo/polyworld), an open library that aims to become the largest collection of procedural 3D models: photorealistic, physically and biologically accurate, modular, highly configurable, animated and rich in metadata, and as easy for AI agents to use as for people. PolyFlora releases **Flora**, PolyWorld's flower and garden-plant generator. Flora is developed in [Lambda Script](https://github.com/henry-luo/lambda) and ported here, module by module, to plain JavaScript. Its sibling, [PolyPlant](https://github.com/henry-luo/polyplant), offers all 1,549 presets from Plant, PolyWorld's vegetation generator.
 
 **[Garden demos](https://henry-luo.github.io/polyflora/garden.html)**: three planted landscapes grown from Flora's bedding forms. Click a picture to walk around it in 3D.
 
@@ -33,7 +33,7 @@ PolyFlora has 264 unique, beautifully and detailly modelled flower forms. [Explo
 | | |
 |---|---|
 | **Photorealistic** | Physically based materials, with light passing through the leaves. The 26 Plant-hosted species paint their own bark and leaf textures. |
-| **True to life** | 1,083 presets in 137 botanical families, each grown through **Bud**, **Bloom**, **Fruit** and **Wither** from the same seed. Named cultivars, such as the tulip 'Queen of Night', cut stems and dried bunches, and 111 cones and nuts, twelve of which open in cutaway. |
+| **True to life** | 1,095 presets in 137 botanical families. Whole plants grow through **Bud**, **Bloom**, **Fruit** and **Wither** from the same seed. Named cultivars, such as the tulip 'Queen of Night', cut stems and dried bunches, and 111 cones and nuts, twelve of which open in cutaway. |
 | **Collision-free** | A triangle-level fitter poses every leaf, flower, bud and fruit so that no two organs pass through each other. |
 | **Modular** | Flora shares PolyWorld's botany modules with Plant. 26 presets grow Flora's flowers and fruit on a whole plant from Plant, and the gardens plant 26 bedding forms together. |
 | **Highly configurable** | Every preset is a recipe: the seed, stems, height, spread, bloom size and opening, ageing, weathering, cultivar tint and more. Share the result as a link or as JSON. |
@@ -45,7 +45,7 @@ PolyFlora has 264 unique, beautifully and detailly modelled flower forms. [Explo
 <table>
   <tr>
     <th scope="row" align="left">Browse</th>
-    <td>1,083 presets in 137 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers, Urban gardens, Exotic species, Cones and Nuts. Search by English, Chinese (中文) or Latin name.</td>
+    <td>1,095 presets in 137 botanical families, plus groups such as Floristry, Succulents, Cacti, Orchids, Bromeliads, Ferns, Fungi, Wildflowers, Urban gardens, Exotic species, Cones and Nuts. Search by English, Chinese (中文) or Latin name.</td>
   </tr>
   <tr>
     <th scope="row" align="left">Edit</th>
@@ -73,7 +73,7 @@ PolyFlora has 264 unique, beautifully and detailly modelled flower forms. [Explo
   </tr>
   <tr>
     <th scope="row" align="left">Read</th>
-    <td>The <a href="https://henry-luo.github.io/polyflora/doc/wiki/">species wiki</a> has a page for each of the 1,083 presets, with a facts table and the live 3D model. Every page also has notes on the species, and 1,066 have a photo. Where no free photo of a named cultivar exists, the page shows a similar plant of the same species, or no photo: 17 tulip and chrysanthemum cultivars have none. The cones and nuts have no pages of their own.</td>
+    <td>The <a href="https://henry-luo.github.io/polyflora/doc/wiki/">species wiki</a> has a page for each of the 1,095 presets, with a facts table and the live 3D model. Every page also has notes on the species, and 1,066 have a photo. Where no free photo of a named cultivar exists, the page shows a similar plant of the same species, or no photo: 17 tulip and chrysanthemum cultivars have none. The cones and nuts have no pages of their own.</td>
   </tr>
 </table>
 
@@ -104,6 +104,16 @@ Each preset, shared link and imported recipe opens at **L0 Full**. The default v
 | **L3 Billboard** | A two-triangle plane with a transparent 512 × 512 image. Orbiting or auto-rotating updates that image from L0. The GLB stores a static image of the chosen angle. |
 
 Both [GLB options](doc/usage.md#use-the-models) export the selected level. The viewer keeps the level when you edit a slider. **Frame plant** returns to the full view. The species wiki opens the selected plant’s page, or the index for cones and nuts.
+
+## Floraison diagrams
+
+Search **Floraison** to edit a flower by whorl. Start with a [rose](https://henry-luo.github.io/polyflora/#floraison-rose) and change its outer guard petals, or try a different branching pattern on an [allium](https://henry-luo.github.io/polyflora/#floraison-allium). The other ten forms are garden tulip, common daisy, single lily, lily raceme, lavender spike, white campion, moth orchid, cherry umbel, hydrangea corymb and astilbe plume.
+
+These are 12 separate flower studies within the 1,095 presets. They share the Flora v2 recipe format and have their own `floraison-` IDs. Each exposes nine flower arrangements, individual organ counts, dimensions, angles and colors. The diagram controls take the place of the whole plant’s life stages. For example, load this recipe or share the edited URL.
+
+```json
+{"version":2,"generator":"flora","plant":{"id":"floraison-rose","seed":27,"whorl-guard-count":9}}
+```
 
 ## The flora library
 
@@ -178,8 +188,8 @@ PolyFlora goes through [PolyWorld's model QA](https://github.com/henry-luo/polyw
 |---|---|
 | **Parity with PolyWorld** | `tests/parity.sh` compares PolyFlora's models with PolyWorld's for the same recipes. Fitted models match to within 2e-9, the 26 Plant-hosted plants to within 3e-10 and the three gardens to within 2e-8. |
 | **Collision-free organs** | `tests/fit_check.mjs` confirms that the fitter returns exactly what PolyWorld's native fitter returns. `node tools/bench.mjs --all` fingerprints every model, to confirm that fitting on several threads stays bit-identical. |
-| **Grow every preset** | `npm run test:all` grows all 1,083 presets end to end and checks their meshes, instance matrices and fitting. |
-| **Levels of detail** | `node tests/levels.mjs --all` checks the L0, L1 and L2 meshes of all 1,194 models. |
+| **Grow every preset** | `npm run test:all` grows all 1,095 presets end to end and checks their meshes, instance matrices and fitting. |
+| **Levels of detail** | `node tests/levels.mjs --all` checks the L0, L1 and L2 meshes of all 1,206 models. |
 | **Viewer and gardens** | `node tests/viewer.mjs --all` checks the viewer and every preview in a headless browser. `tests/switch.mjs` switches plants while requests are in flight, and `tests/garden.mjs` checks orbiting in the gardens. |
 | **Wiki** | `node tools/wiki.mjs --check` lists any preset without an article or a photo. |
 
@@ -213,12 +223,15 @@ docs/images/          gallery renders
 
 | Project | Subjects | Models |
 |---|---|---:|
-| [PolyPlant](https://github.com/henry-luo/polyplant) | Trees, shrubs, grasses, ferns, crops and climbers | 978 |
-| [PolyFlora](https://github.com/henry-luo/polyflora) | Flowers, succulents, cacti, orchids, wildflowers, mushrooms, cones and nuts | 1,194 |
+| [PolyPlant](https://github.com/henry-luo/polyplant) | Trees, shrubs, grasses, ferns, crops, climbers, mosses and other plants | 1,549 |
+| [PolyFlora](https://github.com/henry-luo/polyflora) | Flowers, succulents, cacti, orchids, wildflowers, mushrooms, cones and nuts | 1,206 |
 | [PolyAqua](https://github.com/henry-luo/polyaqua) | Fish, corals, invertebrates, marine mammals, water plants and aquarium scenery | 626 |
 | [PolyAnimal](https://github.com/henry-luo/polyanimal) | Insects, arachnids, molluscs, reptiles, amphibians, myriapods and crustaceans, with their life stages | 1,553 |
+| **Total** | | **4,934** |
 
-PolyWorld's shared catalogue holds 6,421 models, and 2,098 of them are still to be released. Coming soon are **PolyGarden**, to design gardens and walk through them, **PolyInterior**, with 600 interior designs from around the world, and **PolyStudio**, an offline editor for every PolyWorld model, developed in Lambda Script. [Read more on PolyWorld](https://github.com/henry-luo/polyworld#coming-soon).
+After counting shared models once, the four libraries cover **4,906 of the 6,421 entries** in [PolyWorld's shared catalogue](https://github.com/henry-luo/polyworld#one-catalog). The remaining 1,515 entries await standalone release.
+
+Coming soon are **PolyGarden**, to design gardens and walk through them, **PolyInterior**, with 600 interior designs from around the world, and **PolyStudio**, an offline editor for every PolyWorld model, developed in Lambda Script. [Read more on PolyWorld](https://github.com/henry-luo/polyworld#coming-soon).
 
 ## Credits
 

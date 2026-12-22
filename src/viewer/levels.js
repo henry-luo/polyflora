@@ -1,3 +1,4 @@
+import { generate as diagram } from '../flora/floraison.js';
 // Sample the original fitted organs, retaining their instance transforms.
 // Plant hosts and native grids follow PolyPlant's patch and branch layouts.
 import * as heads from '../flora/seed_heads.js';
@@ -116,6 +117,7 @@ function leaves(group) {
 }
 
 export function meshLevel(source, model, parts, groups, level) {
+  if (source.form) return surfaces.recolor(diagram(source.form, model.request, level), model.request.plant.tint).groups.map(g => geometry(g));
   if (source.seedProfile) {
     const seed = heads.specimen(source.seedProfile, source.model.request, level);
     return [geometry(surfaces.recolor(seed, model.request.plant.tint).groups[0])];

@@ -1,3 +1,4 @@
+import { FORMS as diagrams } from './floraison.js';
 // Port of flora/catalog.ls. The Flora preset library: garden,
 // florist, succulent, arid, epiphyte, urban, fungus and wildflower presets,
 // with families and extra groups.
@@ -37,6 +38,7 @@ const PRESETS = [
   ...(bloom.ENABLED ? life.CULTIVARS.map((sp) => ({ ...sp, controls: garden.controls(sp) })) : []),
   ...(bloom.ENABLED ? IMPORTS.map((sp) => ({ ...sp, controls: sp.collection === 'succulents' ? desert.controls(sp) : garden.controls(sp) })) : []),
 ];
+PRESETS.push(...diagrams);
 // Botanical family always comes first. Extra groups can cross families.
 export const LIBRARY = PRESETS.map((sp) => {
   const link = owners.preset(sp.id);

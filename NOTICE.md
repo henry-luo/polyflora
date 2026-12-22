@@ -71,3 +71,33 @@ SOFTWARE.
 The viewer loads [three.js](https://threejs.org) 0.187.0 and its addons from
 the jsDelivr CDN at run time. three.js is © 2010–2026 three.js authors and is
 distributed under the MIT License. It is not bundled in this repository.
+
+## Floraison
+
+Eleven editable floral diagrams derive from [Floraison](https://github.com/Wally869/Floraison/tree/b709348dc59165a7b7c6f99568b1b8895bf323db).
+Homer added white campion. The diagram geometry and nine flower layouts
+follow the Lambda routines in Homer Plant and Flora v2. The seeded stream
+in `src/flora/diagram_rng.js` uses [SeedThree](SEEDTHREE-LICENSE.txt),
+credited above. The editor builds each mesh from the whorl settings.
+
+Floraison is MIT licensed. [Upstream license declaration](https://github.com/Wally869/Floraison/blob/b709348dc59165a7b7c6f99568b1b8895bf323db/README.md#license)
+
+Copyright (c) Floraison Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

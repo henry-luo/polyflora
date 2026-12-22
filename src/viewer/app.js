@@ -1,3 +1,4 @@
+import { controls as diagramControls } from '../flora/floraison.js';
 // PolyFlora page: pick a preset, edit its recipe, view and export it.
 import { generator, shareLink, thumbnail } from './resources.js';
 import { Stage } from './scene.js';
@@ -72,6 +73,7 @@ function readHash() {
   for (const key of ['standalone', 'textures', 'resolution']) q.delete(key);
   for (const [k, v] of q) {
     if (k === 'tint' && /^[0-9a-f]{6}$/i.test(v)) state.tint = unhex('#' + v);
+    else if (entry.collection === 'floraison' && /^#[0-9a-f]{6}$/i.test(v)) state.overrides[k] = v;
     else if (v !== '' && Number.isFinite(+v)) state.overrides[k] = +v;
   }
 }
@@ -190,13 +192,20 @@ function renderControls() {
   box.replaceChildren();
   // Stems, leaves, height and spread switch a Plant preset to its
   // standalone specimen (whole.request), as in PolyWorld.
-  for (const row of state.hostOnly ? p.controls.filter((r) => r[0] === 'seed') : p.controls) {
-    const [key, label, lo, hi, step, choices] = row;
+  const fields = p.collection === 'floraison' ? diagramControls(p, s.inflorescence)
+    : state.hostOnly ? p.controls.filter((r) => r[0] === 'seed') : p.controls;
+  let previous;
+  for (const [key, label, lo, hi, step, choices, group] of fields) {
+    if (p.collection === 'floraison' && group !== previous) {
+      box.append(el('strong', { textContent: group }));
+      previous = group;
+    }
     const known = state.overrides[key] ?? s[key] ?? lo;
     const value = typeof known === 'boolean' ? +known : known;
     const id = `c-${key}`;
     let input;
-    if (key === 'preparation' || Array.isArray(choices)) {
+    if (choices === 'color') input = el('input', { id, type: 'color', value });
+    else if (key === 'preparation' || Array.isArray(choices)) {
       input = el('select', { id });
       for (let v = lo; v <= hi; v += step) {
         const title = key === 'preparation' ? FORMS[v] : choices[v]?.title ?? String(v);
@@ -208,7 +217,7 @@ function renderControls() {
     const out = el('output', { textContent: input.tagName === 'SELECT' ? '' : value });
     input.addEventListener('input', () => { out.textContent = input.tagName === 'SELECT' ? '' : input.value; });
     input.addEventListener('change', () => {
-      state.overrides[key] = +input.value;
+      state.overrides[key] = choices === 'color' ? input.value : +input.value;
       generate();
     });
     const changed = state.overrides[key] != null;
@@ -351,7 +360,7 @@ $('#import-recipe').addEventListener('change', async (e) => {
     if (req.generator !== 'flora' || !entry) throw new Error('Expected a Flora v2 recipe with a known plant id');
     const { id, tint, ...rest } = plant;
     state.id = entry.id;
-    state.overrides = Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v === 'number'));
+    state.overrides = Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v === 'number' || (entry.collection === 'floraison' && /^#[0-9a-f]{6}$/i.test(v))));
     state.tint = Array.isArray(tint) && tint.length === 3 ? tint : null;
     state.textures = req.textures !== false;
     state.standalone = req.standalone === true;

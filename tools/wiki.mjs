@@ -184,7 +184,7 @@ ${text ? article(text.body) : '<p class="missing">No description yet.</p>'}
 </main>
 <footer>
 <a href="${prev.id}.html">← ${esc(prev.title)}</a>
-<a href="index.html">All ${presets.length} species</a>
+<a href="index.html">All ${presets.length} presets</a>
 <a href="${next.id}.html">${esc(next.title)} →</a>
 <p>Text written for PolyFlora (MIT licence). Photo credits are given under each photo.</p>
 </footer>
@@ -205,8 +205,8 @@ function index() {
     : `the procedural 3D model, generated in your browser, and a facts table. ${written} pages also have a photo and notes on the species.`;
   return `${head(`PolyFlora Wiki · ${presets.length} procedural plants`, 'Species pages for every PolyFlora preset: a photo, notes on the plant and its 3D model.')}
 <main class="index">
-<h1>PolyFlora species</h1>
-<p>One page for each of the ${presets.length} plants in <a href="../../">PolyFlora</a>: ${notes}</p>
+<h1>PolyFlora presets</h1>
+<p>One page for each of the ${presets.length} presets in <a href="../../">PolyFlora</a>: ${notes}</p>
 <input id="filter" type="search" placeholder="Filter by name, 中文, Latin or family…" aria-label="Filter species">
 <ul class="cards">
 ${cards.join('\n')}
@@ -275,4 +275,4 @@ if (!check) {
   writeFileSync(join(WIKI, 'wiki.css'), CSS);
 }
 if (check && missing.length) console.log(missing.join('\n'));
-console.log(`${presets.length} species: ${presets.length - noText} with text, ${presets.length - noPhoto} with a photo${check ? '' : '; pages written to doc/wiki'}.`);
+console.log(`${presets.length} presets: ${presets.length - noText} with text, ${presets.length - noPhoto} with a photo${check ? '' : '; pages written to doc/wiki'}.`);

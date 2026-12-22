@@ -152,8 +152,8 @@
   "garden/bed.ls": "476b9fb5accf3b3b4047aaa3bc737879055a5d59bf434bab4e68b7193049cd64",
   "garden/fittings.ls": "61e2cea3834a68513bceb60972aa4df6b6c5c9a61716b7a877118266b7345e09",
   "garden/landscapes.ls": "4229f6424c4af52cd92395ad63960d81899430a0d07469724a6964b9106e1e95",
-  "garden/scene.ls": "538bed509cf39348b5fe86cd0b72ef0062479ae15cef5d85ff90c847abbdfe89",
-  "garden/site.ls": "c1fd534ffe2851009c07815abb3e42530f9a4598a635fd9781008eccc1f5cc58",
+  "garden/scene.ls": "9fccc11c377e8f5250b4b88d6e03702b8c3fbb847679483b0cb0cd3d499fe3a4",
+  "garden/site.ls": "166dc05dd734afa610a2a46f6376041c0f14bb7cba68d8f333808fd927517dec",
   "plant/attachments.ls": "92cc36935ec58d5b742563d37d51b687c222f5d957989ec6eac55a3812283b33",
   "plant/autumn.ls": "792ffc3020d89a0ba23868813bd4038ebbf9d9cea38903795ab6e1fe1f430a18",
   "plant/axes.ls": "21544fe6e1ad8dc948966dda041a8f9eeca04c9fd440b536f5801e8e1a886e10",
@@ -1209,6 +1209,17 @@
     "garden/bed.ls",
     "garden/fittings.ls",
     "garden/landscapes.ls",
+    "garden/scene.ls",
+    "garden/site.ls"
+   ],
+   "uncommitted": []
+  },
+  {
+   "date": "2026-12-22",
+   "commit": "13a2759f8df73bc7a65aed2e89e7fcba766215cc",
+   "dirty": false,
+   "note": "The three garden studies use Plant summer views of white oak, sweetgum and red maple. The standalone gardens bundle these alongside their ground maps. Landscape parity covers both the scene trees and the three PNG files.",
+   "modules": [
     "garden/scene.ls",
     "garden/site.ls"
    ],

@@ -7,6 +7,9 @@ generator, several arid forms (outcrops, thicket, spurge, cactus organs and
 brush blooms) and the tissue atlas byte rounding are JavaScript ports of
 PolyWorld's Lambda Script ports of [TreeGen 2.15.0](https://github.com/SamG-Coder/ProcThreeTree/tree/591002a62b6807d3876162e8477370ed8c5f1d5d).
 The header comment of each such module names the TreeGen file it follows.
+The garden backgrounds in `assets/horizon/` are summer views of Plant's
+white oak (235), sweetgum (48) and red maple (2), rendered with PolyWorld's
+`plant/tools/landscape-maps.mjs`.
 
 ```
 MIT License
@@ -37,10 +40,7 @@ SOFTWARE.
 The garden page's ground maps in `assets/ground/` (grass, desert ground and
 rock) are resized copies of textures from
 [SeedThree](https://github.com/SkyeShark/SeedThree/tree/27638ed0e13d2f72ce2e4e807db2710020ae2c14)
-by SkyeShark, which generated them for that project. The horizon trees in
-`assets/horizon/` are captures of PolyWorld's Plant trees (white oak,
-sweetgum and red maple), drawn with SeedThree's generated bark and leaf
-textures.
+by SkyeShark, which generated them for that project.
 
 ```
 MIT License

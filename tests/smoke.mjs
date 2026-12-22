@@ -63,6 +63,10 @@ if (!arg || arg === '--all') {
       for (const c of e._ ?? []) walk(c);
     };
     walk(tree);
+    ['235-white-oak', '48-sweetgum', '2-red-maple'].forEach((name, i) => {
+      const id = 'grove' + i;
+      if (!used.has(id) || sources.get(id) !== `assets/horizon/${name}.png`) problems.push(`wrong Plant tree for ${id}`);
+    });
     if (doc.items.length !== crowns) problems.push(`${doc.items.length} crowns, expected ${crowns}`);
     for (const id of used) if (!existsSync(new URL(`../${sources.get(id)}`, import.meta.url))) problems.push(`missing ${sources.get(id) ?? id}`);
     const name = bed.record(doc).id;

@@ -11,6 +11,7 @@ import * as s from '../lambda/scene.js';
 import * as tr from '../lambda/scene/transform.js?v=d327f65';
 import { or, max, min, idiv, range } from '../lambda/core.js';
 
+// The standalone gardens bundle Plant's horizon and the ground maps under one root.
 export const ASSETS = 'assets';
 const SHADOW = { 'cast-shadow': true, 'receive-shadow': true };
 export const camera_pos = (o) => [o.target[0] + o.dist * Math.sin(o.polar) * Math.sin(o.yaw), o.target[1] + o.dist * Math.cos(o.polar),

@@ -176,7 +176,7 @@ PolyFlora follows [the standards that every PolyWorld model shares](https://gith
   </tr>
   <tr>
     <th scope="row" align="left">Provenance</th>
-    <td><a href="NOTICE.md">NOTICE.md</a> credits the ProcThreeTree brushes and forms and the SeedThree textures. Each wiki photo credits its author and licence.</td>
+    <td><a href="NOTICE.md">NOTICE.md</a> credits the ProcThreeTree brushes, forms and garden trees and the SeedThree ground textures. Each wiki photo credits its author and licence.</td>
   </tr>
 </table>
 
@@ -235,7 +235,7 @@ Coming soon are **PolyGarden**, to design gardens and walk through them, **PolyI
 
 ## Credits
 
-Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant. [NOTICE.md](NOTICE.md) has its MIT licence. The gardens' ground and horizon textures come from [SeedThree](https://github.com/SkyeShark/SeedThree) by SkyeShark, also under the MIT licence. The viewer uses [three.js](https://threejs.org).
+Many of Flora's botanical brushes, its random generator and several arid forms are ports of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (TreeGen Studio) by SamG-Coder and contributors, made by way of PolyWorld's Plant. [NOTICE.md](NOTICE.md) has its MIT licence. The garden backgrounds use Plant's white oak, sweetgum and red maple. The ground textures come from [SeedThree](https://github.com/SkyeShark/SeedThree) by SkyeShark, also under the MIT licence. The viewer uses [three.js](https://threejs.org).
 
 ## Licence
 

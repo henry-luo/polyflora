@@ -176,7 +176,7 @@ function green(study) {
       s.material('standard', { color: '#86847a', roughness: 0.97, side: 'double' })]) : null]);
 }
 export const resources = (root) =>
-  ['whiteOak', 'sweetgum', 'redMaple'].map((name, j) => s.texture(root + '/horizon/' + name + '-front.png',
+  ['235-white-oak', '48-sweetgum', '2-red-maple'].map((name, j) => s.texture(root + '/horizon/' + name + '.png',
     { id: 'grove' + String(j), 'min-filter': 9987, 'color-space': 'srgb' }));
 export function build(study) {
   const path = perimeter(study);

@@ -1,5 +1,7 @@
 # PolyFlora
 
+[![npm install polyflora](https://img.shields.io/npm/v/polyflora?logo=npm&label=npm%20install%20polyflora&color=cb3837)](https://www.npmjs.com/package/polyflora)
+
 Procedural flowers, cut stems, succulents, cacti, garden plants, wildflowers, orchids and other epiphytes, and mushrooms, grown in your browser with [three.js](https://threejs.org). Pick one of **1,095 presets** or 111 cones and nuts, edit its recipe, orbit the result and export it as glTF. Every model is generated locally in a Web Worker. There is no build step and nothing to install.
 
 **[Open the live demo](https://henry-luo.github.io/polyflora/)** · [Rose](https://henry-luo.github.io/polyflora/#rose) · [Queen Victoria agave](https://henry-luo.github.io/polyflora/#queen-agave) · [Golden barrel](https://henry-luo.github.io/polyflora/#golden-barrel) · [Cherry tree](https://henry-luo.github.io/polyflora/#cherry) · **[Species wiki](https://henry-luo.github.io/polyflora/doc/wiki/)** · **[Gardens](https://henry-luo.github.io/polyflora/garden.html)**

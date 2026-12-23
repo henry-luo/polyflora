@@ -182,7 +182,7 @@ The wiki's text is under the MIT licence with the rest of PolyFlora. Each photo 
 
 ## Model standards
 
-PolyFlora follows [the standards that every PolyWorld model shares](https://github.com/henry-luo/polyworld#one-standard-for-every-model), with PolyPlant, PolyAqua and PolyAnimal.
+PolyFlora follows [the standards that every PolyWorld model shares](https://github.com/henry-luo/polyworld#one-standard-for-every-model), with PolyPlant, PolyAqua, PolyAnimal and PolyInterior.
 
 <table>
   <tr>
@@ -259,11 +259,12 @@ docs/images/          gallery renders
 | [PolyFlora](https://github.com/henry-luo/polyflora) | Flowers, succulents, cacti, orchids, wildflowers, mushrooms, cones and nuts | 1,206 |
 | [PolyAqua](https://github.com/henry-luo/polyaqua) | Fish, corals, invertebrates, marine mammals, water plants and aquarium scenery | 626 |
 | [PolyAnimal](https://github.com/henry-luo/polyanimal) | Insects, arachnids, molluscs, reptiles, amphibians, myriapods and crustaceans, with their life stages | 1,553 |
-| **Total** | | **4,934** |
+| [PolyInterior](https://github.com/henry-luo/polyinterior) | Furniture, lighting, kitchenware, tools, office and classroom equipment, musical instruments, clothing, and designs from many periods and cultures | 1,001 |
+| **Total** | | **5,935** |
 
-After counting shared models once, the four libraries cover **4,906 of the 6,421 entries** in [PolyWorld's shared catalogue](https://github.com/henry-luo/polyworld#one-catalog). The remaining 1,515 entries await standalone release.
+After counting shared models once, the five libraries cover **5,907 of the 8,548 entries** in [PolyWorld's shared catalogue](https://github.com/henry-luo/polyworld#one-catalog). The remaining 2,641 entries await standalone release.
 
-Coming soon are **PolyGarden**, to design gardens and walk through them, **PolyInterior**, with 600 interior designs from around the world, and **PolyStudio**, an offline editor for every PolyWorld model, developed in Lambda Script. [Read more on PolyWorld](https://github.com/henry-luo/polyworld#coming-soon).
+Coming soon are **PolyGarden**, to design gardens and walk through them, and **PolyStudio**, an offline editor for every PolyWorld model, developed in Lambda Script. [Read more on PolyWorld](https://github.com/henry-luo/polyworld#coming-soon).
 
 ## Credits
 
